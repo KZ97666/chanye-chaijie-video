@@ -1,6 +1,6 @@
 ---
-name: finance-dark-video
-description: 一站式生成暗色黑金机构研报风财经/科技产业短视频（默认 3:4 1080×1440，支持 9:16 抖音安全区）。完整固化 5 关流水线：爆款文案 V3.9.1 改写与 qc.py 17 项全绿质检 → 豆包 Seed-TTS 2.0 渊博小叔提速版（字级时间戳 + -15 LUFS）→ A 小调 BGM 闪避与 3 种微音效 → 15 套防重样暗色组件 + 3–5 秒强动效节拍 → HyperFrames 渲染与关键帧视觉验收。触发词：用暗色财经流程做视频、做成暗色研报视频、用固定流程出片、finance-dark-video。
+name: 产业拆解视频
+description: 一站式生成暗色黑金机构研报风财经/科技产业短视频（默认 3:4 1080×1440，支持 9:16 抖音安全区）。完整固化 5 关流水线：爆款文案 V3.9.1 改写与 qc.py 17 项全绿质检 → 豆包 Seed-TTS 2.0 渊博小叔提速版（字级时间戳 + -15 LUFS）→ A 小调 BGM 闪避与 3 种微音效 → 15 套防重样暗色组件 + 3–5 秒强动效节拍 → HyperFrames 渲染与关键帧视觉验收。触发词：产业拆解视频、用产业拆解视频出片、用暗色财经流程做视频、做成暗色研报视频、用固定流程出片。
 ---
 
 # 暗色黑金机构研报短视频 · 固定生产管线
@@ -31,7 +31,7 @@ description: 一站式生成暗色黑金机构研报风财经/科技产业短视
    - 段 1 前 3 秒用泛用户秒懂的数字/反差钩（禁止报价式开头）；段 2 补齐至少 1 个“生活类比 + 划边界”；段 3 留可复算总账；段 5 落点在**东西/工序**，收口 = 三问自测 + 唯一金句 + 内容钩 + 固定签名。
 2. 必跑脚本质检：
    ```bash
-   python3 ~/.agents/skills/finance-dark-video/scripts/qc.py <script.md>
+   python3 ~/.agents/skills/产业拆解视频/scripts/qc.py <script.md>
    ```
    必须 **0 红** 才允许进入关 2。
 
@@ -39,11 +39,11 @@ description: 一站式生成暗色黑金机构研报风财经/科技产业短视
 1. 将 5 段口播稿拆成 `assets/audio/seg1.txt` ~ `seg5.txt`（英文缩写加空格如 `A I` 防误读）。
 2. 逐段调用豆包 2.0 生成标准化 `-15 LUFS` 音频与字级时间戳 JSON：
    ```bash
-   python3 ~/.agents/skills/finance-dark-video/scripts/vo_doubao.py assets/audio/seg1.txt -o assets/audio/seg1.mp3 --json assets/audio/seg1.json
+   python3 ~/.agents/skills/产业拆解视频/scripts/vo_doubao.py assets/audio/seg1.txt -o assets/audio/seg1.mp3 --json assets/audio/seg1.json
    ```
 3. 生成 A 小调 BGM 与 3 种微音效（如已有自定义商用 BGM 则直接复用）：
    ```bash
-   python3 ~/.agents/skills/finance-dark-video/scripts/audio_master.py --bgm assets/audio/bgm.mp3 --sfx-dir assets/sfx --duration <总秒数+5>
+   python3 ~/.agents/skills/产业拆解视频/scripts/audio_master.py --bgm assets/audio/bgm.mp3 --sfx-dir assets/sfx --duration <总秒数+5>
    ```
 
 ### 关 3 · 防重样组件选型 + 3–5 秒动效场景搭建
