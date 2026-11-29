@@ -16,7 +16,7 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解短
 | **配音引擎** | **豆包 Seed-TTS 2.0** | 脚本 `scripts/vo_doubao.py`，凭证读 `~/.config/vo/doubao.env` |
 | **锁定音色** | `zh_male_yuanboxiaoshu_uranus_bigtts` | 渊博小叔 2.0，`speech_rate=25` + `atempo=1.08`（~290 字/分） |
 | **音频响度** | **人声 `-15.0 LUFS / TP -1.5 dBTP`** | 终片成片实测须落在 `-14.5 ~ -16.5 LUFS`；金句前可留 `0.25s` 静默造反差 |
-| **BGM 与音效** | A 小调低频氛围垫底 + 3 微音效 | 若项目 `assets/bgm/` 有用户自定义商用 MP3 则优先使用并做人声闪避；切节 `whoosh` / 数字 `ding` / 清单 `click` |
+| **BGM 与音效** | 内置 3 首录音室级 BGM + 3 微音效 | 默认位于 `~/.agents/skills/产业拆解视频/assets/bgm/`：`01-tech-live.mp3`（科技硬件解说首选）/ `02-the-complex.mp3`（暗色深度调查）/ `03-inspired.mp3`（亮色简报/商业拆解），人声下压至 `data-volume="0.14"`（约 `-26 dB` 闪避），配 `whoosh / ding / click` 微音效 |
 | **视觉主题库** | **5 套高级主题按题材轮换** | 黑金研报（暗）/ 电路板（暗）/ 工程简报墙（亮）/ 杂志调查（暖纸）/ 工业蓝图（蓝灰），相邻两期不撞风 |
 
 ---
