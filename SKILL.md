@@ -47,8 +47,9 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解短
    ```
 
 ### 关 3 · 防重样组件选型 + 3–5 秒动效场景搭建
-1. **必读 `references/component-library.md`**：
-   - 从 15 套暗色组件（`T01–T15`）中按每段逻辑挑出最匹配的组合，**禁止与上一期项目使用同一套主模板组合**；
+1. **必读 `references/component-library.md` 与 `references/motion-vocabulary.md`**：
+   - 从 5 套主题 + 15 套组件（`T01–T15`）中按每段逻辑挑出最匹配的组合，**禁止与上一期项目使用同一套主模板组合**；
+   - 分镜动效直接调用 `motion-vocabulary.md` 的专业语法（如 `Overview-to-Detail`、`Spotlight Dim & Focus`、`Blur-in`、`3D Card Flip`、`Stamp Slam + Impact Shake`、`Light Sweep`、`Trim Paths`、`Marching Ants`、`Pattern Interrupt`），入场首选 `Expo Out` / `Back Out`；
    - 严守对应画幅的**上下左右安全边距**（3:4 左右 `88–100px`；9:16 左 `100px` 右 `148px` 顶 `210px` 底 `440px`）；
    - **3–5 秒一拍铁律**：借助豆包字级时间戳，确保每 3–5 秒都有一次明确元素动效（SVG 走线绘制、进度条生长、矩阵点亮、卡片吸附入场、唯一金色高亮切换），绝不出现超过 5 秒的静止画面。
 2. 如用户提供封面图，挂载 `compositions/cover.html` 放于 `0.00–0.60s`，保证第 0 帧即完整封面。
