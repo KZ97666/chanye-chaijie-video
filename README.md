@@ -14,3 +14,9 @@
 ```bash
 DOUBAO_API_KEY=你的API_Key
 ```
+
+## 短版爆款分支（`short-viral/`）
+仓库保留根目录原版「产业拆解视频」不变，同时在 [`short-viral/`](./short-viral/) 目录下提供独立的 **45–65 秒「产业快拆爆款视频」** Skill：
+- **核心定位**：电视新闻级黑金包装（外壳）+ 单点锋利产业链拆解（内核），0 秒掐头直入冲突、0.5 秒干脆收尾、2–3 秒高频动效。
+- **独立文档**：`short-viral/SKILL.md` 与 `short-viral/references/news-broadcast-pack.md`。
+- **风控校验**：直接复用 `scripts/qc.py --tier short`（4 拍快拆结构，0 红放行）。
