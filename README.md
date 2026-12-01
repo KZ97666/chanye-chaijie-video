@@ -20,3 +20,9 @@ DOUBAO_API_KEY=你的API_Key
 - **核心定位**：电视新闻级黑金包装（外壳）+ 单点锋利产业链拆解（内核），0 秒掐头直入冲突、0.5 秒干脆收尾、2–3 秒高频动效。
 - **独立文档**：`short-viral/SKILL.md` 与 `short-viral/references/news-broadcast-pack.md`。
 - **风控校验**：直接复用 `scripts/qc.py --tier short`（4 拍快拆结构，0 红放行）。
+
+## 独立双号隔离分支：「胖虎的花房」（`panghu-huafang/`）
+在 [`panghu-huafang/`](./panghu-huafang/) 目录下提供与「半只肥猫」**100% 彻底隔离**的全新账号生产管线，适用于同平台双号矩阵运营：
+- **视觉形态**：**一镜到底无限画布（手绘思维导图）**——暖米点阵素描纸大画布 + 虚拟摄像机沿手绘弧线箭头平滑平移推拉 + 结尾全景拉远，彻底告别切页 PPT 卡片。
+- **女声配音**：`panghu-huafang/scripts/vo_panghu.py` 锁定豆包 Seed-TTS 2.0 **小何 2.0** 真人口语女声（`zh_female_xiaohe_uranus_bigtts`，`speech_rate=3`）。
+- **合规与防串台校验**：`panghu-huafang/scripts/qc_panghu.py` 严守 L1 合规红线，并自动拦截一切 A 号口头禅；锁定干脆收口「这里是胖虎的花房，下期见。」。
