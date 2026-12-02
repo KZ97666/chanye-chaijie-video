@@ -14,10 +14,11 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解短
 | **默认画幅** | **`3:4`（`1080×1440`, 30fps）** | 视频号 / 小红书 / 公众号零遮挡通发；左右安全边距 `88–100px` |
 | **抖音切换** | `9:16`（`1080×1920`, 30fps） | 仅主攻抖音时启用：左 `100px`、**右 `148px`**、顶 `210px`、底 `440px` 严格避让 UI |
 | **配音引擎** | **豆包 Seed-TTS 2.0** | 脚本 `scripts/vo_doubao.py`，凭证读 `~/.config/vo/doubao.env` |
-| **锁定音色** | `zh_male_yuanboxiaoshu_uranus_bigtts` | 渊博小叔 2.0，`speech_rate=25` + `atempo=1.08`（~290 字/分） |
+| **锁定音色** | `zh_male_yuanboxiaoshu_uranus_bigtts` | 渊博小叔 2.0，`speech_rate=8` + `atempo=1.0`（~245 字/分，自然从容不赶场） |
 | **音频响度** | **人声 `-15.0 LUFS / TP -1.5 dBTP`** | 终片成片实测须落在 `-14.5 ~ -16.5 LUFS`；金句前可留 `0.25s` 静默造反差 |
 | **BGM 与音效** | 内置 3 首录音室级 BGM + 3 微音效 | 默认位于 `~/.agents/skills/产业拆解视频/assets/bgm/`：`01-tech-live.mp3`（科技硬件解说首选）/ `02-the-complex.mp3`（暗色深度调查）/ `03-inspired.mp3`（亮色简报/商业拆解），人声下压至 `data-volume="0.14"`（约 `-26 dB` 闪避），配 `whoosh / ding / click` 微音效 |
 | **视觉主题库** | **5 套高级主题按题材轮换** | 黑金研报（暗）/ 电路板（暗）/ 工程简报墙（亮）/ 杂志调查（暖纸）/ 工业蓝图（蓝灰），相邻两期不撞风 |
+| **手机端字号铁律** | **最小 `≥28px` / 字幕 `44px` / 巨数 `≤160px`** | **2026-12-02 全局硬红线（详见 `references/mobile-readability.md`）**：所有视频均面向手机观看，全片禁止 `<28px` 蚂蚁字（含顶栏/标签/图注/SVG标注/进度条），正文 `32–38px`、字幕 `44px`（单行 ≤15 字语义断句）、小标题 `40–48px`、主标题 `58–68px`、单列纵向大卡优先，确保 `text_below_floor = 0` |
 
 ---
 
@@ -46,25 +47,36 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解短
    python3 ~/.agents/skills/产业拆解视频/scripts/audio_master.py --bgm assets/audio/bgm.mp3 --sfx-dir assets/sfx --duration <总秒数+5>
    ```
 
-### 关 3 · 防重样组件选型 + 3–5 秒动效场景搭建
-1. **必读 `references/component-library.md` 与 `references/motion-vocabulary.md`**：
-   - 从 5 套主题 + 15 套组件（`T01–T15`）中按每段逻辑挑出最匹配的组合，**禁止与上一期项目使用同一套主模板组合**；
-   - 分镜动效直接调用 `motion-vocabulary.md` 的专业语法（如 `Overview-to-Detail`、`Spotlight Dim & Focus`、`Blur-in`、`3D Card Flip`、`Stamp Slam + Impact Shake`、`Light Sweep`、`Trim Paths`、`Marching Ants`、`Pattern Interrupt`），入场首选 `Expo Out` / `Back Out`；
+### 关 3 · 视觉编排表前置 + 防重样组件搭建（3–5 秒动效铁律）
+1. **关 3A · 输出《视觉编排表》（先定分镜再写代码，低成本防返工）**：
+   - **必读 `references/mobile-readability.md`、`references/component-library.md` 与 `references/motion-vocabulary.md`**（含第八节 `video-shotcraft` 轻量化镜头配方卡与第九节编排表模板）。
+   - 若用户额外提供一条「对标参考视频」，先用 `read_file` 原生看完该 MP4，拆出其配色、切换频率与镜头规则，再融入编排。
+   - 依据豆包字级时间戳（`words[].start`）生成 `<project>/storyboard.md`，逐拍标明：`时间段 | 卡点关键词 | 主题/组件编号 | 镜头配方(Card ID) | 画面变化与运镜 | 音效(SFX)`。
+   - **编排表自查 4 条红线**：① 与上一期主题/主模板不撞风，且片内任意连续 2 拍不复用相同构图；② 每 3–5 秒至少 1 次明确动效变化，无超 5 秒静止；③ 关键数字、印章、高亮精确卡在**关键词出口**而非句首；④ 坚持 2D / SVG / CSS 透视轻量化实现，禁止堆叠多个 WebGL 3D 画布防爆内存。
+   - 默认向用户展示精简版《视觉编排表》快速确认后再写代码；若用户明确要求「直接出片 / 一键出完」，则完成上述 4 条自查后直接进入关 3B。
+2. **关 3B · 搭建 HyperFrames 工程**：
+   - 从 5 套主题 + 15 套组件（`T01–T15`）及 `motion-vocabulary.md` 镜头配方（如 `Overview-to-Detail`、`Spotlight Dim & Focus`、`page-cam-2.5d`、`exploded-view`、`deck-deal-flyin`、`row-embed`、`digit-roll-odometer`、`card-fan-reveal`、`Stamp Slam + Impact Shake`、`Trim Paths`）中按编排表落地，入场首选 `Expo Out` / `Back Out`；
    - 严守对应画幅的**上下左右安全边距**（3:4 左右 `88–100px`；9:16 左 `100px` 右 `148px` 顶 `210px` 底 `440px`）；
-   - **3–5 秒一拍铁律**：借助豆包字级时间戳，确保每 3–5 秒都有一次明确元素动效（SVG 走线绘制、进度条生长、矩阵点亮、卡片吸附入场、唯一金色高亮切换），绝不出现超过 5 秒的静止画面。
-2. 如用户提供封面图，挂载 `compositions/cover.html` 放于 `0.00–0.60s`，保证第 0 帧即完整封面。
-3. 使用 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画一律用 `gsap.fromTo`。
+   - 如用户提供封面图，挂载 `compositions/cover.html` 放于 `0.00–0.60s`，保证第 0 帧即完整封面；
+   - 使用 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画一律用 `gsap.fromTo`；工程初版搭完建议在项目目录做一次 `git commit` 存档，便于后续修改随时回退。
 
-### 关 4 · 静态 Lint + 关键帧视觉验收
-1. 运行 `hyperframes check --json`，确保 `lint.errorCount === 0`。
-2. 运行 `hyperframes snapshot <project> --at <覆盖封面与全部5段的7个时间点> --out snapshots`，并用 `read_file` 逐张核验 `contact-sheet.jpg` 及重点单帧：
-   - 有无文字贴边/超出左右安全区？
-   - 有无 SVG 图形与文字重叠、单字孤行换行、数字被裁切？
+### 关 4 · 静态 Lint + 关键帧手机端视觉验收
+1. 运行 `hyperframes check --json`，确保 `lint.errorCount === 0` 且 **`text_below_floor`（28px 手机最小字号底线）为 0 命中**。
+2. 运行 `hyperframes snapshot <project> --at <覆盖封面与全部5段的7个时间点> --out snapshots`，并用 `read_file` **按手机缩略图视角**逐张核验 `contact-sheet.jpg` 及重点单帧：
+   - 无需放大，手机小屏上所有数字、标题、图注与底部进度条是否一眼看清、对比度足够？
+   - 有无 `<28px` 小字、文字贴边/超出左右安全区、或三列以上拥挤窄卡？
+   - 有无 SVG 线条压字、文字重叠、1–2 字孤行换行、字幕词中断行、数字裁切或空白帧？
    - 发现任何瑕疵必须先修再渲染。
 
-### 关 5 · 渲染成片 + 最终响度校验
-1. 渲染 30fps MP4：
+### 关 5 · 渲染成片 + 终片 MP4 动态自检 + 最终响度校验
+1. 顺序渲染 30fps MP4（**一次只渲一条**，避免并发渲染导致低内存环境崩溃）：
    ```bash
    hyperframes render <project> -o <project>/output-dark-3x4.mp4 --fps 30
    ```
-2. 用 `ffmpeg loudnorm` 实测最终 MP4 响度，确认落在 `-14.5 ~ -16.5 LUFS`、真峰值 ≤ `-1.0 dBTP` 后交付成片链接与关键帧总览。
+2. **终片 MP4 原生动态自检（补齐静态截图盲区）**：渲染完成后，直接调用 `read_file` 完整审看输出 `.mp4` 成片，重点核查 4 项动态表现：
+   - 动效与运镜是否顺滑（无明显卡顿、掉帧或异常闪跳）？
+   - 关键数字、印章、高亮是否精准卡在口播关键词上（没有系统性早一拍或慢半拍）？
+   - 声画是否同步、BGM 闪避与微音效衔接是否自然？
+   - 转场与结尾收口是否干脆无残影？
+   - 若发现动态瑕疵，先回修代码并重新渲染，确认无误再交付（通过后可在项目目录 `git commit` 归档终版）。
+3. 用 `ffmpeg loudnorm` 实测最终 MP4 响度，确认落在 `-14.5 ~ -16.5 LUFS`、真峰值 ≤ `-1.0 dBTP` 后交付成片链接、编排表与关键帧总览。

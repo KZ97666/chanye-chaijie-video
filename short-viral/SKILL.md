@@ -24,6 +24,7 @@ description: 一站式生成 45–65 秒强钩子、高完播的财经/科技「
 | **音频响度** | **人声 `-15.0 LUFS / TP -1.5 dBTP`** | 终片成片实测须落在 `-14.5 ~ -16.5 LUFS`；核心反转前留 `0.18–0.22s` 气口 |
 | **BGM 与音效** | `assets/bgm/` + 清脆新闻卡点微音效 | 首选 `01-tech-live.mp3`（科技紧迫节奏），人声下压 `data-volume="0.14"`，重音数据配合 `whoosh / ding / click` |
 | **默认视觉包** | **电视新闻级黑金快拆（首选）** | 规范见 `references/news-broadcast-pack.md`；可与工程简报墙（亮）、蓝图快拆轮换 |
+| **手机端字号铁律** | **最小 `≥28px` / 字幕 `44px` / 巨数 `≤160px`** | **2026-12-02 全局硬红线（详见 `references/mobile-readability.md`）**：所有视频均面向手机观看，全片禁止 `<28px` 蚂蚁字（含顶栏/来源角标/Lower Third/SVG标注），正文 `32–38px`、字幕 `44px`（单行 ≤15 字语义断句）、主标题 `58–72px`、单列纵向大卡优先，确保 `text_below_floor = 0` |
 
 ---
 
@@ -70,24 +71,37 @@ description: 一站式生成 45–65 秒强钩子、高完播的财经/科技「
    python3 ~/.gemini/config/skills/产业快拆爆款视频/scripts/audio_master.py --bgm assets/audio/bgm.mp3 --sfx-dir assets/sfx --duration <总秒数+2>
    ```
 
-### 关 3 · 新闻级视觉包装 + 2–3 秒高频动效搭建
-1. **必读 `references/news-broadcast-pack.md`、`references/component-library.md` 与 `references/motion-vocabulary.md`**：
+### 关 3 · 视觉编排表前置 + 新闻级高频动效搭建（2–3 秒一拍）
+1. **关 3A · 输出短版《视觉编排表》（先锁 2–3 秒卡点再写代码）**：
+   - **必读 `references/mobile-readability.md`、`references/news-broadcast-pack.md`、`references/component-library.md` 与 `references/motion-vocabulary.md`**（含第八节 `video-shotcraft` 短版镜头配方卡与第九节短版编排表模板）。
+   - 若用户提供了一条爆款「对标参考视频」，先用 `read_file` 原生审看该 MP4，拆出其钩子节奏、配色与切镜频率后再写编排表。
+   - 依据豆包提速版字级时间戳（`words[].start`）生成 `<project>/storyboard.md`，逐拍标明：`时间段 | 卡点关键词 | 所属节拍 | 新闻组件 | 镜头配方(Card ID) | 画面动作与 Lower Third 提炼 | 音效(SFX)`。
+   - **短版编排表 4 条红线**：① `0.00–1.00s` 直出主视觉与核心冲击数，严禁片头黑屏或空白过渡；② 每 2–3 秒必有一次明确视觉变化（杜绝静止 > `3.5s`），且连续 2 拍不复用相同版式；③ 重音动效精确卡在**关键词出口**而非句首；④ 纯 2D / SVG / CSS 透视轻量化实现，禁止堆叠多个 WebGL 3D 画布。
+   - 默认向用户展示精简版《视觉编排表》快速确认后再写代码；若用户明确要求「直接出片 / 一键出完」，则完成上述 4 条自查后直接进入关 3B。
+2. **关 3B · 搭建 HyperFrames 工程**：
    - 首选**电视新闻级黑金包装**：顶部来源/主题角标 + 主视觉数据/图表/地图舞台 + 底部常驻新闻信息条（Lower Third）；
-   - **2–3 秒一拍高频动效铁律**：短版节奏比长版更紧，每 2–3 秒必须有一次明确视觉变化（数据跳变、柱状图飙升、印章盖下、卡片翻页、地图高亮），杜绝静止超过 3.5 秒；
+   - 按编排表调用短版高频镜头配方（如 `flash-cut-beat`、`digit-roll-odometer`、`text-as-mask`、`card-fan-reveal`、`row-embed`、`spotlight-hero-card`、`Stamp Slam`）；
    - **严守安全边距**：3:4 左右 `88–100px`；9:16 左 `100px` 右 `148px` 顶 `210px` 底 `440px`；
-   - **掐头去尾**：无片头封面停留（如需封面图仅放 `0.00–0.10s` 或单帧导出做平台封面，不占用前 3 秒正片播放时间），尾帧在最后一句语音结束后 `0.5s` 干脆结束。
-2. 遵循 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画使用 `gsap.fromTo`。
+   - **掐头去尾**：无片头封面停留（如需封面图仅放 `0.00–0.10s` 或单帧导出做平台封面，不占用前 3 秒正片播放时间），尾帧在最后一句语音结束后 `0.5s` 干脆结束；
+   - 遵循 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画使用 `gsap.fromTo`；工程初版搭完建议在项目目录 `git commit` 存档以便随时回退。
 
-### 关 4 · 静态 Lint + 关键帧视觉验收
-1. 运行 `hyperframes check --json`，确保 `lint.errorCount === 0`。
-2. 运行 `hyperframes snapshot <project> --at <覆盖开头第1秒及全部4拍的6个时间点> --out snapshots`，并用 `read_file` 逐张核验 `contact-sheet.jpg`：
+### 关 4 · 静态 Lint + 关键帧手机端视觉验收
+1. 运行 `hyperframes check --json`，确保 `lint.errorCount === 0` 且 **`text_below_floor`（28px 手机最小字号底线）为 0 命中**。
+2. 运行 `hyperframes snapshot <project> --at <覆盖开头第1秒及全部4拍的6个时间点> --out snapshots`，并用 `read_file` **按手机缩略图视角**逐张核验 `contact-sheet.jpg`：
    - 第 1 秒是否已出现强冲击主视觉与核心大字（无黑屏/无空白过渡）？
-   - Lower Third 新闻条与主字幕是否冲突或被底部遮挡？
-   - 有无贴边、重叠、单字孤行换行、数字裁切？
+   - 无需放大，手机小屏上所有数字、标题、新闻条是否一眼看清且无 `<28px` 蚂蚁字？
+   - Lower Third 新闻条与 `44px` 主字幕是否冲突或被底部 UI 遮挡？
+   - 有无贴边、拥挤多列、SVG 线条压字、1–2 字孤行换行、字幕词中断行或数字裁切？
 
-### 关 5 · 渲染成片 + 最终响度校验
-1. 渲染 30fps MP4：
+### 关 5 · 渲染成片 + 终片 MP4 动态自检 + 响度校验
+1. 顺序渲染 30fps MP4（**一次只渲一条**，避免内存爆掉）：
    ```bash
    hyperframes render <project> -o <project>/output-short-3x4.mp4 --fps 30
    ```
-2. 用 `ffmpeg loudnorm` 实测最终 MP4 响度（目标 `-14.5 ~ -16.5 LUFS`，真峰值 ≤ `-1.0 dBTP`）及总时长（确认落在 45–75 秒内），交付成片链接、关键帧总览与平台标题建议。
+2. **终片 MP4 原生动态自检（核验短版节奏与卡点）**：渲染完成后，直接调用 `read_file` 从头审看输出 `.mp4` 成片，重点核查 4 项：
+   - 前 3 秒钩子是否足够炸裂（0.0s 直入无拖沓）？
+   - 每 2–3 秒视觉变化与重音动效是否精准踩在口播关键词上（不早一拍/不滞后）？
+   - 声画是否严丝合缝、转场无卡顿闪帧、音效与人声压低自然？
+   - 结尾最后一句说完后是否在 `0.5s` 内干脆收尾、无多余拖尾黑屏？
+   - 发现动态毛病须先修代码重渲，确认无误再交付（通过后可在项目目录 `git commit` 归档终版）。
+3. 用 `ffmpeg loudnorm` 实测最终 MP4 响度（目标 `-14.5 ~ -16.5 LUFS`，真峰值 ≤ `-1.0 dBTP`）及总时长（确认落在 45–75 秒内），交付成片链接、编排表、关键帧总览与平台标题建议。
