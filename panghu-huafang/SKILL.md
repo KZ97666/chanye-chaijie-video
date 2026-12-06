@@ -1,9 +1,9 @@
 ---
 name: 胖虎的花房视频
-description: 独立于「半只肥猫 / 产业拆解视频」的全新账号手绘视频生产管线，专供「胖虎的花房」使用。横屏 16:9 / 竖屏 9:16 通吃，内置 5 套零视频费手绘视觉引擎（默认日更主力：9:16 现代 Q 版蜡笔手绘 + 小胖虎 IP + HyperFrames 2.5D 纸片定格动效；内置 4 套 Lemo-Opuscar 全代码电影级手绘引擎：ipad-sketch 平板速写、stick-explainer 物理火柴人、sketchnote 速写海报、marker-paper 三色马克笔撕纸，通过 HyperFrames hf-seek 无缝渲染；并保留 3:4 白板与手账画报备选）+ 豆包 Seed-TTS 2.0 真人口语女声小何（zh_female_xiaohe_uranus_bigtts）+ 4 拍聊天体商业叙事 + 干脆收口（「这里是胖虎的花房，下期见。」）+ 严守合规与防串台校验。触发词：胖虎的花房、用胖虎做、胖虎视频、胖虎风格、平板速写、火柴人讲解、速写笔记、马克笔撕纸。
+description: 独立于「半只肥猫 / 产业拆解视频」的全新账号趣味财经与手绘视频生产管线，专供「胖虎的花房」使用。横屏 16:9 / 竖屏 9:16 通吃，内置 9 套零视频费主力视觉引擎（1 套 Q 版小胖虎蜡笔 2.5D 定格 + 4 套 Lemo-Opuscar 趣味爆款财经引擎：comic-history 纸偶搞笑漫画、rubber-hose 橡皮管魔性动画、pixel-rpg 16位像素RPG、isometric-picture-book 等距绘本微缩剧场 + 4 套暖系手绘引擎：ipad-sketch 平板速写、stick-explainer 物理火柴人、sketchnote 速写海报、marker-paper 三色马克笔撕纸，全部通过 HyperFrames hf-seek 无缝渲染；并保留 3:4 白板与手账画报备选）+ 豆包 Seed-TTS 2.0 真人口语女声小何（zh_female_xiaohe_uranus_bigtts）+ 4 拍聊天体商业叙事 + 干脆收口（「这里是胖虎的花房，下期见。」）+ 严守合规与防串台校验。触发词：胖虎的花房、用胖虎做、胖虎视频、胖虎风格、纸偶漫画、搞笑漫画、橡皮管动画、像素RPG、微缩剧场、等距绘本、平板速写、火柴人讲解、速写笔记、马克笔撕纸。
 ---
 
-# 胖虎的花房 · 多风格手绘短视频生产管线
+# 胖虎的花房 · 趣味财经 & 多风格手绘短视频生产管线
 
 本技能专为独立账号 **「胖虎的花房」** 打造，在**视觉骨架、暖纸材质、字体体系、女声声纹、BGM、叙事结构、口播词库与固定署名** 8 个维度上与「半只肥猫 / 产业拆解视频」**100% 彻底隔离**，确保同平台双号零同质化、零关联感。
 
@@ -17,24 +17,35 @@ description: 独立于「半只肥猫 / 产业拆解视频」的全新账号手�
 | **配音引擎** | 豆包 Seed-TTS 2.0 (`scripts/vo_panghu.py`) | 凭证读 `~/.config/vo/doubao.env` |
 | **锁定女声** | **`zh_female_xiaohe_uranus_bigtts`**（小何 2.0 · 真人口语女声） | `speech_rate=3`（黄金 ~275 字/分自然聊天语速，真人感强、不赶场不拖沓）；快节奏备选：`zh_female_shuangkuaisisi_uranus_bigtts` |
 | **BGM 与音效** | `03-inspired.mp3`（温暖明快商业质感） | 严禁复用 `01-tech-live.mp3`；人声下压 `data-volume="0.13"` |
-| **手绘视觉武器库** | **5 套零视频费主力手绘引擎（见第二节智能路由表）** + 2 套保留备选（`3:4` 逐笔白板 `whiteboard-comic-mode.md` / 轻奢手账 `visual-and-bookends.md`） | 全系暖白/奶油纸底 + 温润手绘质感，严禁出现黑金顶栏、网格蓝图、赛博暗黑流与等宽代码字 |
-| **专属字体** | 标题/关键词：`Songti SC / STSong`（衬线宋体）或手写感字；正文/字幕：`PingFang SC` | 严禁使用等宽代码字（SF Mono / JetBrains Mono） |
+| **视觉武器库** | **9 套零视频费主力引擎（见第二节智能路由表：4 套趣味爆款财经 + 4 套暖系手绘 + 1 套 Q 版小胖虎日更）** + 2 套保留备选（`3:4` 逐笔白板 `whiteboard-comic-mode.md` / 轻奢手账 `visual-and-bookends.md`） | 与主号「半只肥猫」彻底隔离，严禁出现黑金顶栏、网格蓝图、赛博暗黑研报风与等宽代码字 |
+| **专属字体** | 标题/关键词：`Songti SC / STSong`（衬线宋体）或手写/趣味圆体；正文/字幕：`PingFang SC` | 严禁使用等宽代码字（SF Mono / JetBrains Mono） |
 | **专属署名** | **`这里是胖虎的花房，下期见。`** | 干脆利落收口（说完 0.5s 结束，严禁文艺拖沓）；严禁出现任何「半只肥猫」「不声不响的卡点」「排雷三问」等串台词 |
 | **手机端字号铁律** | **最小 `≥28px` / 字幕 `44–48px` / 巨数 `≤160px`** | **全局硬红线（详见 `references/mobile-readability.md`）**：全片禁止 `<28px` 蚂蚁字，单行字幕 `9:16 ≤14 字` / `16:9 ≤18 字`（语义断句、零词中断行），所有文字与数字由确定性图层渲染，确保 `text_below_floor = 0` |
 
 ---
 
-## 二、5 套主力手绘引擎智能路由（按题材自动匹配，或由用户点名切换）
+## 二、9 套主力视觉引擎智能路由（按题材自动匹配，或由用户点名切换）
+
+### A. 4 套「趣味爆款财经」引擎（高完播 / 把财经讲成脱口秀、游戏与微缩剧场）
+
+| 风格代号 | 定位与推荐画幅 | 规范与内置引擎 | 核心视觉特点 | 最适合的爆款财经选题 |
+|---|---|---|---|---|
+| **`comic-history`（纸偶搞笑漫画）** | 商战脱口秀天花板（推荐 `9:16` 或 `16:9`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/comic-history/` | 复古暖纸底图 + 黄铜两脚钉拼接纸偶 + 夸张表情包换头 + 漫画吐槽气泡 + 剪纸/撕地盘/盖章动作 | 巨头商战、商业史瓜、份额争夺、品牌恩怨、规则博弈 |
+| **`rubber-hose`（橡皮管魔性动画）** | 魔性吐槽神技（推荐 `9:16` 或 `16:9`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/rubber-hose/` | 1930s 黑白复古手绘 + 万物长出笑脸与橡皮管手脚 + 白手套派眼 + 全屏踩鼓点弹性摇摆 | 9.9 咖啡/奶茶成本战、消费陷阱吐槽、打工人钱包、市场狂热反讽 |
+| **`pixel-rpg`（16位像素 RPG）** | 打怪式财经通关（推荐 `9:16` 或 `16:9`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/pixel-rpg/` | 纯正 16-bit 像素点阵 + 角色精灵/头像对话框/HP血条/金币掉落/升级特效/回合对战 | 赚钱逻辑拆解、护城河对决、理财避坑指南、商业模式升级打怪 |
+| **`isometric-picture-book`（等距绘本微缩剧场）** | 单店/供应链拆解神技（推荐 `16:9` 或 `9:16`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/isometric-picture-book/` | 暖纸等距 30° 三色调平涂 + 屋顶纸片掀开 + 成群小人按规则排队移动 + 思源宋体大字直接印在地面 | 奶茶店/超市怎么赚钱、翻台率与坪效、供应链瓶颈、排队经济学 |
+
+### B. 5 套「暖系手绘与日更 IP」引擎（温柔聊天体 / 算账推演 / 知识海报）
 
 | 风格代号 | 定位与推荐画幅 | 规范与内置引擎 | 核心视觉特点 | 最适合的选题 |
 |---|---|---|---|---|
-| **`q-doodle`（默认日更主力）** | 高频日更 · 萌趣有 IP（默认 `9:16`，约 5–8 分钟出片） | `references/q-doodle-9x16-mode.md` | `#F8F6EF` 暖白纸 + 粗黑蜡笔线 + 黄/蓝/红三色 + 内置 `image-generator` 批生无字静帧（可含 Q 版小胖虎橘猫出镜）+ HyperFrames 2.5D 纸片定格动效；附可选 Flow 替换包 | 日常商业洞察、消费故事、45–60s 高频短视频 |
+| **`q-doodle`（小胖虎蜡笔定格）** | 高频日更 · 萌趣有 IP（默认 `9:16`，约 5–8 分钟出片） | `references/q-doodle-9x16-mode.md` | `#F8F6EF` 暖白纸 + 粗黑蜡笔线 + 黄/蓝/红三色 + 内置 `image-generator` 批生无字静帧（可含 Q 版小胖虎橘猫出镜）+ HyperFrames 2.5D 纸片定格动效；附可选 Flow 替换包 | 日常商业洞察、消费故事、45–60s 高频短视频 |
 | **`ipad-sketch`（平板速写）** | 旗舰画报级 · 消费拆解（推荐 `16:9` 或 `9:16`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/ipad-sketch/` | 奶油纸 `#F3EADB` + 颗粒感铅笔线 + Risograph 错位粉彩色块 + 触控笔逐笔绘制 + 双指缩放旋转画布 | 消费品拆解、商业故事、置顶深度代表作 |
 | **`stick-explainer`（物理火柴人）** | 逻辑传导链天花板（推荐 `16:9` 或 `9:16`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/stick-explainer/` | 暖白纸 `#F3F0EA` + 弹簧骨骼流畅曲线火柴人 + 连续牵手曲线 + 唯一橘红 `#EB4A2A` 脉冲传导 + 缩放拉远 | 产业链传导、挤兑/羊群效应、复利倍增、供需关系 |
 | **`marker-paper`（三色马克笔撕纸）** | 算账破局 / 反常识推导（推荐 `16:9` 或 `9:16`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/marker-paper/` | 哑光白纸 `#FAF9F5` + 黑（结构）/ 蓝（已知）/ 红（结论）圆头粗马克笔真实墨水叠深 + 一页算完撕纸翻页 | 算成本账、财务拆解、破除消费误区、公式推演 |
 | **`sketchnote`（速写海报）** | 全景一图流干货（推荐 `16:9` 或 `9:16`） | `references/lemo-handdrawn-modes.md` + `lemo-styles/sketchnote/` | 点阵纸 `#FBFAF6` + 12fps 微抖针管笔 + 灰/黄半透明马克笔叠色 + 镜头跟笔书写，结尾拉远成一张完整知识海报 | 行业全景、三步看懂某模式、可同步截长图发图文 |
 
-- **默认路由规则**：用户未指定风格时，默认用 **`q-doodle`（9:16）**；若选题明显偏「传导链/挤兑/复利」「硬核算账」「一图流全景」或用户要横屏深度精品，可在关 3A 主动建议切对应 `lemo-opuscar` 手绘引擎；用户明确点名「白板风 / 手账风」时随时切回 `references/whiteboard-comic-mode.md` / `references/visual-and-bookends.md`。
+- **默认路由规则**：用户未指定风格时，优先按选题气质从 A 组趣味爆款（`comic-history` / `rubber-hose` / `pixel-rpg` / `isometric-picture-book`）或 B 组（`q-doodle` / `marker-paper` / `stick-explainer` / `ipad-sketch` / `sketchnote`）智能推荐最能爆的一款；用户明确点名任何风格代号或「白板风 / 手账风」时直接切换。
 
 ---
 
@@ -69,17 +80,17 @@ description: 独立于「半只肥猫 / 产业拆解视频」的全新账号手�
 ### 关 3 · 分镜编排 + 场景搭建（HyperFrames 统一渲染底座）
 
 1. **关 3A · 输出《分镜视觉编排表》（先锁风格、画幅、隐喻与卡点，再动手）**：
-   - 依据 `words[].start` 字级时间戳写出 `<project>/storyboard.md`，明确所选引擎（`q-doodle` / `ipad-sketch` / `stick-explainer` / `marker-paper` / `sketchnote` / 备选）与画幅（`9:16` 或 `16:9`）；
-   - **自查 4 条红线**：① 100% 隔离校验（零黑金顶栏、零 5 节进度条、零等宽代码字、零串台词）；② 关键词、数字与笔触落点精确对齐 `words[].start`；③ 文字与主体严格落在对应画幅安全区；④ 严格遵守 HyperFrames 确定性合约（禁用 `Math.random()` / `Date.now()` / `repeat: -1` / `requestAnimationFrame`）。
+   - 依据 `words[].start` 字级时间戳写出 `<project>/storyboard.md`，明确所选引擎（`comic-history` / `rubber-hose` / `pixel-rpg` / `isometric-picture-book` / `q-doodle` / `ipad-sketch` / `stick-explainer` / `marker-paper` / `sketchnote` / 备选）与画幅（`9:16` 或 `16:9`）；
+   - **自查 4 条红线**：① 100% 隔离校验（零黑金顶栏、零 5 节进度条、零等宽代码字、零串台词）；② 关键词、数字与笔触/角色动作落点精确对齐 `words[].start`；③ 文字与主体严格落在对应画幅安全区，并遵守第 0 帧内置封面铁律（`0.00–0.60s`）；④ 严格遵守 HyperFrames 确定性合约（禁用 `Math.random()` / `Date.now()` / `repeat: -1` / `requestAnimationFrame`）。
    - 默认向用户展示精简版分镜表确认后再制作；用户要求「直接出片 / 试跑样片」时自查完立即进入关 3B。
 
 2. **关 3B · 按所选引擎搭建 HyperFrames 工程**：
-   - **路线 A · `q-doodle`（默认日更主力，见 `references/q-doodle-9x16-mode.md`）**：
+   - **路线 A · `q-doodle`（Q 版小胖虎日更，见 `references/q-doodle-9x16-mode.md`）**：
      - 顺序调用内置 `image-generator` 批生无字 Q 版蜡笔手绘静帧（避开并发 503）至 `assets/stills/shot01.jpg` ...，同步生成 `blank-paper.png` 和可选 `<project>/flow-upgrade-prompts.md`；
      - 搭 HyperFrames 工程：`#F8F6EF` 暖白底 + `multiply` 无缝融合静帧（存在 `assets/clips/shotXX.mp4` 时自动优先加载）+ 5 套 2.5D 纸片定格动效 + 确定性大字关键词/算账数字/安全区字幕 + `03-inspired.mp3`。
-   - **路线 B · 4 套全代码电影级手绘引擎（`ipad-sketch` / `stick-explainer` / `sketchnote` / `marker-paper`，见 `references/lemo-handdrawn-modes.md`）**：
+   - **路线 B · 8 套全代码电影级引擎（`comic-history` / `rubber-hose` / `pixel-rpg` / `isometric-picture-book` / `ipad-sketch` / `stick-explainer` / `sketchnote` / `marker-paper`，见 `references/lemo-handdrawn-modes.md`）**：
      - 先读取对应 `references/lemo-styles/<风格>/STYLE.md` 与内置引擎参考源码（及 `lemo-styles/lib.js`）；
-     - 搭 HyperFrames 工程（`1920×1080` 或 `1080×1920`）：主画布 `compositions/stage.html` 通过 Canvas 2D + `window.addEventListener("hf-seek", (e) => render(e.detail.time))` 逐帧驱动原汁原味的手绘物理笔触与运镜 + 独立确定性中文大字幕层 `compositions/captions.html` + 豆包小何配音与 `03-inspired.mp3`。
+     - 搭 HyperFrames 工程（`1920×1080` 或 `1080×1920`）：主画布 `compositions/stage.html` 通过 Canvas 2D + `window.addEventListener("hf-seek", (e) => render(e.detail.time))` 逐帧驱动原汁原味的视觉/物理引擎与运镜 + 第 0 帧内置封面 `compositions/cover.html` + 独立确定性中文大字幕层 `compositions/captions.html` + 豆包小何配音与 `03-inspired.mp3`。
    - **路线 C · 保留备选**：用户点名「3:4 白板 / 手账」时按 `whiteboard-comic-mode.md` / `visual-and-bookends.md` 执行。
 
 ### 关 4 · 静态 Check + 关键帧手机端视觉验收

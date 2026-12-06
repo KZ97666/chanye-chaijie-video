@@ -23,7 +23,10 @@ DOUBAO_API_KEY=你的API_Key
 - **风控校验**：直接复用 `scripts/qc.py --tier short`（4 拍快拆结构，0 红放行）。
 
 ## 独立双号隔离分支：「胖虎的花房」（`panghu-huafang/`）
-在 [`panghu-huafang/`](./panghu-huafang/) 目录下提供与「半只肥猫」**100% 彻底隔离**的全新账号生产管线，适用于同平台双号矩阵运营：
-- **视觉形态**：**一镜到底无限画布（手绘思维导图）**——暖米点阵素描纸大画布 + 虚拟摄像机沿手绘弧线箭头平滑平移推拉 + 结尾全景拉远，彻底告别切页 PPT 卡片。
+在 [`panghu-huafang/`](./panghu-huafang/) 目录下提供与「半只肥猫」**100% 彻底隔离**的全新账号趣味财经与手绘生产管线，适用于同平台双号矩阵运营（横屏 `16:9` / 竖屏 `9:16` 通吃）：
+- **9 套零视频费主力视觉引擎 + 2 套备选**（全部纯 Canvas 2D / HyperFrames `hf-seek` 驱动，并强制第 0 帧内置带公司名封面）：
+  - **4 套趣味爆款财经引擎（2026-12-06 新增）**：`comic-history`（黄铜钉纸偶搞笑漫画）、`rubber-hose`（1930s 橡皮管魔性动画）、`pixel-rpg`（16位像素 RPG 打怪财经）、`isometric-picture-book`（等距绘本微缩剧场）；
+  - **4 套暖系手绘板书引擎**：`ipad-sketch`（平板速写）、`stick-explainer`（物理火柴人）、`marker-paper`（三色马克笔撕纸）、`sketchnote`（速写海报）；
+  - **1 套日更萌趣 IP 引擎**：`q-doodle`（Q 版小胖虎蜡笔 2.5D 定格）+ 2 套 `3:4` 备选（逐笔白板 / 轻奢手账）。
 - **女声配音**：`panghu-huafang/scripts/vo_panghu.py` 锁定豆包 Seed-TTS 2.0 **小何 2.0** 真人口语女声（`zh_female_xiaohe_uranus_bigtts`，`speech_rate=3`）。
 - **合规与防串台校验**：`panghu-huafang/scripts/qc_panghu.py` 严守 L1 合规红线，并自动拦截一切 A 号口头禅；锁定干脆收口「这里是胖虎的花房，下期见。」。
