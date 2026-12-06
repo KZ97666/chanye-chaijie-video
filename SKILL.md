@@ -57,7 +57,10 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解短
 2. **关 3B · 搭建 HyperFrames 工程**：
    - 从 5 套主题 + 15 套组件（`T01–T15`）及 `motion-vocabulary.md` 镜头配方（如 `Overview-to-Detail`、`Spotlight Dim & Focus`、`page-cam-2.5d`、`exploded-view`、`deck-deal-flyin`、`row-embed`、`digit-roll-odometer`、`card-fan-reveal`、`Stamp Slam + Impact Shake`、`Trim Paths`）中按编排表落地，入场首选 `Expo Out` / `Back Out`；
    - 严守对应画幅的**上下左右安全边距**（3:4 左右 `88–100px`；9:16 左 `100px` 右 `148px` 顶 `210px` 底 `440px`）；
-   - 如用户提供封面图，挂载 `compositions/cover.html` 放于 `0.00–0.60s`，保证第 0 帧即完整封面；
+   - **内置封面铁律（每期必加，不可省略）**：每条视频必须制作高冲击封面 `compositions/cover.html` 挂载于 `0.00–0.60s`（`z-index` 置于最顶层），保证第 0 帧即完整封面；**封面必须醒目出现主体公司名**（无股票代码、无 K 线），且公司名、主标题与视觉中心均落在中间 `1080×1080` 安全区内（公司名 `≥ 76–96px`、主标题 `≥ 96–128px`、零乱码），后续场景与配音统一顺延 `0.60s` 起跳；并同步导出一张 `cover.png` 备用；
+   - **2.0 极简少字与电影级视觉铁律（2026-12-06 用户定案，详见 `references/v2-cinematic-spec.md`）**：
+     - **画面极简少字**：严禁在画面卡片上堆砌复述口播的副标题、解释段与底部 `注：...` 冗长小字；每枚标签控制在 **3–6 字单行**，靠数字与动态图形承接信息，绝不把口播再抄一遍到屏幕上；
+     - **默认升级件**：机械里程表滚轮数字 + 迪士尼物理砸章/形变回弹 + 动态 SVG 硬件/工艺剖面（`Trim Paths` 流体/电路动效）+ 至少 1 处异质暖纸档案卡片（2.5D 倾斜 + 荧光笔划亮原话 + SVG 手绘红圈）+ 极简铜金「半只肥猫」徽标客串 + 核心反转前 `0.25s` BGM 真空静音与定制拟音（`boom / stamp / marker / type`）；
    - 使用 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画一律用 `gsap.fromTo`；工程初版搭完建议在项目目录做一次 `git commit` 存档，便于后续修改随时回退。
 
 ### 关 4 · 静态 Lint + 关键帧手机端视觉验收

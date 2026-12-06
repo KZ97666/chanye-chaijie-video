@@ -5,8 +5,8 @@
 ## 核心能力
 - **文案风控**：内置 `scripts/qc.py`（17 项定量 + 平台风控 + 固定签名自动质检）。
 - **豆包 Seed-TTS 2.0 配音**：`scripts/vo_doubao.py` 默认锁定渊博小叔 2.0 提速版（`speech_rate=25` + `atempo=1.08` + `-15 LUFS` + 字级时间戳）。
-- **BGM 与微音效**：`scripts/audio_master.py` 生成 A 小调低频氛围垫底 + `whoosh` / `ding` / `click` 三种微音效。
-- **防重样视觉体系**：`references/component-library.md` 内置 15 套组件、5 套视觉主题轮换、3–5 秒动效节拍铁律，以及 `3:4（1080×1440）` 与 `9:16（1080×1920）` 精确上下左右安全区规范。
+- **BGM 与 7 轨电影级拟音**：`scripts/audio_master.py` 生成 A 小调低频氛围垫底 + `whoosh / ding / click / boom / stamp / marker / type` 七种拟音，支持核心反转前 `0.25s` BGM 真空静音。
+- **防重样视觉体系与 2.0 升级标准（2026-12-06 定案）**：`references/component-library.md` 与 `references/v2-cinematic-spec.md` 内置 15 套组件、5 套视觉主题、**第 0 帧内置带公司名 3D 封面**、**画面极简少字铁律**（禁止复述口播与冗长脚注）、机械里程表滚轮数字、迪士尼物理砸章回弹、动态 SVG 硬件/液冷剖面、2.5D 倾斜暖纸档案（荧光笔 + 手绘红圈）及极简铜金 IP 徽标客串。
 - **手机端可读性硬规范（2026-12-02 全局红线）**：`references/mobile-readability.md`（同步覆盖长版、短版快拆与胖虎的花房三大管线），强制全片最小字号 `≥28px`（`text_below_floor = 0`）、口播字幕 `44px`（单行 ≤15 字语义断句）、巨数字上限 `160px`、单列纵向大卡优先与高对比留白，确保手机竖屏 0.3 秒看清。
 - **样板构建器**：`templates/build_v2_dark.py` 为 HyperFrames 3:4 暗色机构研报终端参考实现。
 

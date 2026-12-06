@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Generate dark A-minor contemplative BGM (or prepare custom BGM) + 3 restrained micro-SFX (whoosh, ding, click).
+Generate dark A-minor contemplative BGM + 7 cinematic Foley micro-SFX:
+whoosh, ding, click, boom, stamp, marker, type.
 """
 import argparse
 import math
@@ -15,7 +16,7 @@ SR = 44100
 def write_wav(path, samples):
     buf = bytearray()
     for v in samples:
-        s = max(-32767, min(32767, int(v * 32767)))
+        s = max(-32767, min(32767, int(max(-1.0, min(1.0, v)) * 32767)))
         buf += struct.pack("<hh", s, s)
     with wave.open(path, "wb") as wf:
         wf.setnchannels(2)
@@ -26,15 +27,66 @@ def write_wav(path, samples):
 def make_sfx(sfx_dir: str):
     os.makedirs(sfx_dir, exist_ok=True)
     rng = random.Random(42)
-    # whoosh (0.35s)
+    # 1. whoosh (0.35s)
     w = [(0.14 * math.sin(2 * math.pi * (220 + 680 * (i / (SR * 0.35))) * (i / SR)) + 0.08 * (rng.random() * 2 - 1)) * (math.sin(math.pi * (i / (SR * 0.35))) ** 1.6) for i in range(int(SR * 0.35))]
     write_wav(os.path.join(sfx_dir, "whoosh.wav"), w)
-    # ding (0.55s)
+    # 2. ding (0.55s)
     d = [(0.28 * math.sin(2 * math.pi * 880.0 * (i / SR)) + 0.14 * math.sin(2 * math.pi * 1318.5 * (i / SR))) * min(1.0, (i / SR) / 0.008) * math.exp(-(i / SR) * 7.5) for i in range(int(SR * 0.55))]
     write_wav(os.path.join(sfx_dir, "ding.wav"), d)
-    # click (0.08s)
+    # 3. click (0.08s)
     c = [0.25 * math.sin(2 * math.pi * 1600.0 * (i / SR)) * math.exp(-(i / SR) * 85.0) for i in range(int(SR * 0.08))]
     write_wav(os.path.join(sfx_dir, "click.wav"), c)
+    # 4. boom (0.75s): cinematic sub-bass drop + crisp punch
+    boom = []
+    phase = 0.0
+    for i in range(int(SR * 0.75)):
+        t = i / SR
+        freq = 125.0 * math.exp(-t * 6.5) + 38.0
+        phase += 2 * math.pi * freq / SR
+        env = min(1.0, t / 0.008) * math.exp(-t * 4.2)
+        punch = math.sin(2 * math.pi * 680.0 * t) * math.exp(-t * 55.0) * 0.35
+        boom.append((math.sin(phase) * 0.82 + punch) * env)
+    write_wav(os.path.join(sfx_dir, "boom.wav"), boom)
+    # 5. stamp (0.28s): heavy physical ink stamp slam + woody thud
+    rng_st = random.Random(42)
+    stamp = []
+    lp = 0.0
+    for i in range(int(SR * 0.28)):
+        t = i / SR
+        thud = math.sin(2 * math.pi * (145.0 * math.exp(-t * 14.0) + 52.0) * t) * math.exp(-t * 18.0)
+        lp = lp * 0.65 + (rng_st.uniform(-1.0, 1.0)) * 0.35
+        slap = lp * math.exp(-t * 36.0) * 0.85
+        stamp.append((thud * 0.75 + slap * 0.65) * min(1.0, t / 0.003))
+    write_wav(os.path.join(sfx_dir, "stamp.wav"), stamp)
+    # 6. marker (0.48s): felt-tip highlighter swipe on warm paper
+    rng_mk = random.Random(99)
+    marker = []
+    bp1, bp2 = 0.0, 0.0
+    for i in range(int(SR * 0.48)):
+        t = i / SR
+        noise = rng_mk.uniform(-1.0, 1.0)
+        bp1 = bp1 * 0.82 + noise * 0.18
+        bp2 = bp2 * 0.45 + (noise - bp1) * 0.55
+        env = math.sin(math.pi * min(1.0, t / 0.48)) ** 0.7
+        squeak = math.sin(2 * math.pi * (1750.0 + 220.0 * math.sin(2 * math.pi * 6.0 * t)) * t) * 0.07
+        marker.append((bp2 * 0.55 + squeak) * env * 0.75)
+    write_wav(os.path.join(sfx_dir, "marker.wav"), marker)
+    # 7. type (0.32s): 3 rapid mechanical ledger ticks
+    rng_tp = random.Random(7)
+    n_tp = int(SR * 0.32)
+    type_s = [0.0] * n_tp
+    for off_t in (0.0, 0.09, 0.18):
+        start = int(off_t * SR)
+        for j in range(int(0.05 * SR)):
+            if start + j < n_tp:
+                t = j / SR
+                tick = (
+                    math.sin(2 * math.pi * 2400.0 * t) * 0.38
+                    + math.sin(2 * math.pi * 920.0 * t) * 0.32
+                    + rng_tp.uniform(-1.0, 1.0) * 0.35
+                ) * math.exp(-t * 85.0)
+                type_s[start + j] += tick * 0.75
+    write_wav(os.path.join(sfx_dir, "type.wav"), type_s)
 
 def make_bgm(out_mp3: str, duration: int):
     chords = [
@@ -80,7 +132,7 @@ def main():
     args = ap.parse_args()
     make_sfx(args.sfx_dir)
     make_bgm(args.bgm, args.duration)
-    print(f"OK: BGM ({args.duration}s) + 3 SFX generated.")
+    print(f"OK: BGM ({args.duration}s) + 7 Foley SFX generated.")
 
 if __name__ == "__main__":
     main()
