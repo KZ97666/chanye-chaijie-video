@@ -290,7 +290,7 @@ def build_captions(segments: list, max_chars: int, keywords: list):
             if not ch or ch.isspace():
                 continue
             buf.append(w)
-            if ch in punc_break:
+            if any(c in punc_break for c in ch):
                 clauses.append(buf)
                 buf = []
         if buf:
@@ -323,13 +323,16 @@ def build_captions(segments: list, max_chars: int, keywords: list):
                     if stxt:
                         refined.append({"start": sub[0]["start"], "end": sub[-1]["end"], "txt": stxt})
 
-        for item in refined:
+        for idx_i, item in enumerate(refined):
             html = item["txt"]
             html = NUM_HL_RE.sub(r"<span class='hl'>\1</span>", html)
             for kw in keywords:
                 if kw and kw in html and f">{kw}<" not in html:
                     html = html.replace(kw, f"<span class='hl'>{kw}</span>")
-            lines.append([round(item["start"], 2), round(item["end"] + 0.08, 2), html])
+            end_t = item["end"] + 0.08
+            if idx_i + 1 < len(refined):
+                end_t = min(end_t, refined[idx_i + 1]["start"] - 0.01)
+            lines.append([round(item["start"], 2), round(max(item["start"] + 0.12, end_t), 2), html])
     return lines
 
 
@@ -353,7 +356,7 @@ def plan_acts(segments: list, cover_dur: float, total_dur: float):
             acts.append({"id": f"act{len(acts)+1:02d}", "segment": seg["label"], "start": round(seg_s, 2), "end": round(seg_e, 2), "text": seg["text"]})
             continue
         # Snap split points to sentence endings
-        ends = [w["end"] for w in seg["words"] if w["word"] in "。！？"]
+        ends = [w["end"] for w in seg["words"] if any(c in "。！？" for c in w["word"])]
         cur_s = seg_s
         for k in range(1, n_sub + 1):
             if k == n_sub:

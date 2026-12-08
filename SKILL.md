@@ -61,19 +61,20 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
      --vacuums "<反转秒数1>,<封顶秒数2>"
    ```
 
-### 关 4 · 一键守门 + 抽帧验收 + 渲染母带 + 交付
+### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 交付
 1. 静态护栏 + 抽帧拼图（一次最多 10 帧覆盖封面与各幕中点）：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full --snapshot
    ```
-   用 `read_file` 按手机缩略图视角审看 `<proj>/snapshots/contact-sheet.jpg`，有瑕疵修对应 `actXX.js` 后复验。
-2. 顺序渲染 30fps MP4（**一次只渲一条**）+ 自动母带响度修正 + 导出第 0 帧 `cover.png`：
+   用 `read_file` 按手机缩略图视角审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者 / 毒舌总编」，一票否决核查四项——①画面是否单调/PPT化/缺具象动态视觉隐喻与传播力；②画面/文字/字幕/内容是否有错漏、重叠、劈字或标点残渣；③凡判定偏素或枯燥，必须先自行升级画面与封面并复验抽帧；④是否达到一条合格好视频的标准。
+3. 顺序渲染 30fps MP4（**一次只渲一条**）+ 自动母带响度修正 + 导出第 0 帧 `cover.png`：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full \
      --render <proj>/output-3x4.mp4 --auto-master
    ```
-   （常规日更以 `contact-sheet.jpg` + `verify_ship.py` 时长/响度全绿即交付；新风格首跑或异常时再 `read_file` 抽看 MP4。）
-3. 交付物：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（紧跟标题后，共 5 个，严禁出现 `#A股 / #财经 / #研报 / #财报 / #投资`）。
+   （常规日更以 `contact-sheet.jpg` + 反对者自检全过 + `verify_ship.py` 时长/响度全绿即交付；新风格首跑或异常时再 `read_file` 抽看 MP4。）
+4. 交付物：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（紧跟标题后，共 5 个，严禁出现 `#A股 / #财经 / #研报 / #财报 / #投资`）+ 简明红队自检与返工记录。
 
 ---
 

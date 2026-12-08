@@ -59,18 +59,19 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
      --duration <总时长> --events <proj>/assets/audio/events.json --out <proj>/assets/audio/sfx.wav
    ```
 
-### 关 4 · 一键守门 + 抽帧验收 + 渲染母带 + 随片交付文案
+### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 随片交付文案
 1. 守门（含行数 ≤260 + 零串台词校验）+ 抽帧拼图：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu --snapshot
    ```
-   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 确认暖纸干净、字幕零遮挡、零串台。
-2. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
+   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者」，逐项审视①画面是否生动有趣有传播力、拒绝单调静态卡片；②画面/文字/字幕/内容是否零错误、零劈字、零串台；③偏素乏味即刻自行升级并复验；④确认达到合格好视频标准后再渲染交付。
+3. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu \
      --render <proj>/output-panghu-9x16.mp4 --auto-master
    ```
-3. **强制随片交付**：成片链接 + 独立 `cover.png` + **1 个主推标题 + 2 个备选标题 + 简短正文导语与 5 个标签**（导语末尾附同款 `ai_declare` 模态说明，提醒后台勾选「含 AI 生成内容」，严禁财经敏感词标签）。
+4. **强制随片交付**：成片链接 + 独立 `cover.png` + **1 个主推标题 + 2 个备选标题 + 简短正文导语与 5 个标签**（导语末尾附同款 `ai_declare` 模态说明，提醒后台勾选「含 AI 生成内容」，严禁财经敏感词标签）+ 简明红队自检与返工记录。
 
 ---
 

@@ -61,18 +61,19 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
      --vacuums "<反转秒数>"
    ```
 
-### 关 4 · 一键守门 + 抽帧验收 + 渲染母带 + 交付
+### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 交付
 1. 守门 + 抽帧拼图：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-short --snapshot
    ```
-   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg`（手机缩略视角确认无小字/贴边/压字幕）。
-2. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
+   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者」，逐项排查①画面是否单调/PPT化/有传播钩子；②画面/文字/字幕/内容是否有错漏、重叠、劈字或小字；③偏素枯燥即刻自行优化并复验抽帧；④确认达到一条合格好视频标准后再渲染交付。
+3. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-short \
      --render <proj>/output-short-3x4.mp4 --auto-master
    ```
-3. 交付：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（严禁 `#A股 / #财经 / #研报 / #财报 / #投资`）。
+4. 交付：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（严禁 `#A股 / #财经 / #研报 / #财报 / #投资`）+ 简明红队自检与返工记录。
 
 ---
 

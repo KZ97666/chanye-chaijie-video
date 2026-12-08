@@ -19,9 +19,9 @@ CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PANGHU_LEMO = os.path.expanduser("~/.gemini/config/skills/胖虎的花房视频/references/lemo-styles")
 
 ASPECTS = {
-    "3x4":  (1080, 1440, 84, 84, 150, 1210, 46),
-    "9x16": (1080, 1920, 84, 148, 210, 1384, 46),
-    "16x9": (1920, 1080, 110, 110, 84, 926, 46),
+    "3x4":  (1080, 1440, 64, 64, 150, 1204, 52),
+    "9x16": (1080, 1920, 64, 148, 210, 1384, 50),
+    "16x9": (1920, 1080, 110, 110, 84, 922, 50),
 }
 
 STYLE_THEMES = {
@@ -31,7 +31,7 @@ STYLE_THEMES = {
     "editorial-collage": {"bg": "#F2ECE0", "accent": "#DC2626", "danger": "#FDE047", "ink": "#1A1917", "cap_bg": "#1A1917", "cap_fg": "#FAF7F0", "cap_hl": "#FDE047", "bgm": "01-tech-live.mp3", "serif": False},
     "physics-sandbox":   {"bg": "#F8F4EC", "accent": "#E85D3F", "danger": "#10B981", "ink": "#1E293B", "cap_bg": "#1E293B", "cap_fg": "#FAF7F0", "cap_hl": "#FBBF24", "bgm": "03-inspired.mp3", "serif": False},
     "exploded-hardware": {"bg": "#F4F6F9", "accent": "#0284C7", "danger": "#D97706", "ink": "#0F172A", "cap_bg": "rgba(255,255,255,0.96)", "cap_fg": "#0F172A", "cap_hl": "#0284C7", "bgm": "01-tech-live.mp3", "serif": False},
-    "geo-tactical-map":  {"bg": "#DAE6F0", "accent": "#E85D3F", "danger": "#059669", "ink": "#181C24", "cap_bg": "#181C24", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "02-the-complex.mp3", "serif": False},
+    "geo-tactical-map":  {"bg": "#061120", "accent": "#F97316", "danger": "#34D399", "ink": "#F8FAFC", "cap_bg": "rgba(15,23,42,0.92)", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "02-the-complex.mp3", "serif": False},
     "boardgame-diorama": {"bg": "#EFE7D8", "accent": "#F27457", "danger": "#F59E0B", "ink": "#3E2C1C", "cap_bg": "#3E2C1C", "cap_fg": "#FFFBF2", "cap_hl": "#FDE68A", "bgm": "03-inspired.mp3", "serif": False},
     # 8 Panghu styles (胖虎的花房)
     "comic-history":          {"bg": "#F1E8D2", "accent": "#D13B27", "danger": "#C88A2E", "ink": "#1F1B18", "cap_bg": "rgba(31,27,24,0.92)", "cap_fg": "#FFFDF7", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},

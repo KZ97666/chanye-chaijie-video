@@ -1,4 +1,4 @@
-// _video-core/engines/geo-tactical-map.js (S6 · 电影级 3D 地图与航线推演)
+// _video-core/engines/geo-tactical-map.js (S6 · 电影级深海战术海图与动态航线引擎)
 (function () {
   const V = window.VFX;
   const FONT = V.FONT_SANS;
@@ -19,63 +19,198 @@
 
   function drawBackdrop(ctx, L, lt, gt, opts = {}) {
     const cam = opts.cam || { x: 820, y: 550, zoom: L.isWide ? 1.05 : 0.92 };
-    const og = ctx.createLinearGradient(0, 0, 0, L.H);
-    og.addColorStop(0, "#CBDCEB"); og.addColorStop(0.5, "#DAE6F0"); og.addColorStop(1, "#C5D7E6");
-    ctx.fillStyle = og; ctx.fillRect(0, 0, L.W, L.H);
-    ctx.save(); ctx.strokeStyle = "rgba(71,85,105,0.14)"; ctx.lineWidth = 1.5;
-    for (let mx = 0; mx <= 1600; mx += 120) { const a = mapToScreen(L, mx, 0, cam), b = mapToScreen(L, mx, 1200, cam); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-    for (let my = 0; my <= 1200; my += 120) { const a = mapToScreen(L, 0, my, cam), b = mapToScreen(L, 1600, my, cam); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-    for (const poly of LANDMASSES) {
-      ctx.beginPath(); poly.forEach((pt, i) => { const s = mapToScreen(L, pt[0], pt[1], cam); if (i === 0) ctx.moveTo(s.x, s.y + 8); else ctx.lineTo(s.x, s.y + 8); }); ctx.closePath();
-      ctx.fillStyle = "rgba(51,65,85,0.12)"; ctx.fill();
-      ctx.beginPath(); poly.forEach((pt, i) => { const s = mapToScreen(L, pt[0], pt[1], cam); if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y); }); ctx.closePath();
-      ctx.fillStyle = "#F2EFE6"; ctx.fill(); ctx.strokeStyle = "#8C98A8"; ctx.lineWidth = 2.5; ctx.stroke();
+    const og = ctx.createRadialGradient(L.cx, L.cy * 0.82, 80, L.cx, L.cy, L.H * 0.82);
+    og.addColorStop(0, "#132E4D");
+    og.addColorStop(0.55, "#0B1E36");
+    og.addColorStop(1, "#061120");
+    ctx.fillStyle = og;
+    ctx.fillRect(0, 0, L.W, L.H);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(56,189,248,0.11)";
+    ctx.lineWidth = 1.4;
+    for (let mx = 0; mx <= 1600; mx += 120) {
+      const a = mapToScreen(L, mx, 0, cam), b = mapToScreen(L, mx, 1200, cam);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
+    for (let my = 0; my <= 1200; my += 120) {
+      const a = mapToScreen(L, 0, my, cam), b = mapToScreen(L, 1600, my, cam);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    ctx.strokeStyle = "rgba(56,189,248,0.18)";
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    for (let i = 0; i < 18; i++) {
+      const row = 240 + (i % 6) * 115 + Math.sin(i * 1.7) * 28;
+      const baseX = ((i * 197 + gt * (28 + (i % 4) * 10)) % 1450) + 60;
+      const p1 = mapToScreen(L, baseX, row + Math.sin(baseX * 0.01 + i) * 14, cam);
+      const p2 = mapToScreen(L, baseX + 58, row + Math.sin((baseX + 58) * 0.01 + i) * 14, cam);
+      ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    }
+
+    for (const poly of LANDMASSES) {
+      ctx.beginPath();
+      poly.forEach((pt, i) => { const s = mapToScreen(L, pt[0], pt[1], cam); if (i === 0) ctx.moveTo(s.x + 4, s.y + 12); else ctx.lineTo(s.x + 4, s.y + 12); });
+      ctx.closePath();
+      ctx.fillStyle = "rgba(2,8,18,0.55)"; ctx.fill();
+
+      ctx.beginPath();
+      poly.forEach((pt, i) => { const s = mapToScreen(L, pt[0], pt[1], cam); if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y); });
+      ctx.closePath();
+      ctx.fillStyle = "#162B44"; ctx.fill();
+      ctx.strokeStyle = "rgba(56,189,248,0.52)"; ctx.lineWidth = 2.5; ctx.stroke();
+
+      ctx.save(); ctx.clip();
+      ctx.strokeStyle = "rgba(148,163,184,0.09)"; ctx.lineWidth = 1.6;
+      for (let d = 18; d <= 54; d += 18) {
+        ctx.beginPath();
+        poly.forEach((pt, i) => { const s = mapToScreen(L, pt[0], pt[1], cam); if (i === 0) ctx.moveTo(s.x, s.y - d); else ctx.lineTo(s.x, s.y - d); });
+        ctx.closePath(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const scanY = ((gt * 75) % (L.H + 180)) - 90;
+    const sg = ctx.createLinearGradient(0, scanY - 40, 0, scanY + 40);
+    sg.addColorStop(0, "rgba(56,189,248,0)");
+    sg.addColorStop(0.5, "rgba(56,189,248,0.07)");
+    sg.addColorStop(1, "rgba(56,189,248,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, scanY - 40, L.W, 80);
+
+    const vg = ctx.createRadialGradient(L.cx, L.cy, L.W * 0.36, L.cx, L.cy, L.H * 0.78);
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(2,6,14,0.55)");
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, L.W, L.H);
     ctx.restore();
   }
 
   function drawMapPillar(ctx, L, cam, mx, my, heightPx, widthPx, colors, label = "", valText = "") {
     const base = mapToScreen(L, mx, my, cam), hw = widthPx * 0.5, hd = widthPx * 0.28, topY = base.y - heightPx;
     ctx.save();
-    ctx.fillStyle = "rgba(15,23,42,0.18)"; ctx.beginPath(); ctx.ellipse(base.x + 8, base.y + 4, hw * 1.15, hd * 1.25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = colors.top || "#38BDF8"; ctx.globalAlpha = 0.45; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(base.x, base.y + 4, hw * 1.25, hd * 1.35, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(0,0,0,0.45)"; ctx.beginPath(); ctx.ellipse(base.x + 8, base.y + 6, hw * 1.15, hd * 1.25, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.moveTo(base.x - hw, base.y); ctx.lineTo(base.x, base.y + hd); ctx.lineTo(base.x, topY + hd); ctx.lineTo(base.x - hw, topY); ctx.closePath(); ctx.fillStyle = colors.left; ctx.fill();
     ctx.beginPath(); ctx.moveTo(base.x + hw, base.y); ctx.lineTo(base.x, base.y + hd); ctx.lineTo(base.x, topY + hd); ctx.lineTo(base.x + hw, topY); ctx.closePath(); ctx.fillStyle = colors.right; ctx.fill();
     ctx.beginPath(); ctx.moveTo(base.x, topY - hd); ctx.lineTo(base.x + hw, topY); ctx.lineTo(base.x, topY + hd); ctx.lineTo(base.x - hw, topY); ctx.closePath(); ctx.fillStyle = colors.top; ctx.fill();
-    if (valText && heightPx > 12) { ctx.fillStyle = colors.text || "#0F172A"; ctx.font = `900 50px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(valText, base.x, topY - hd - 14); }
-    if (label) { ctx.fillStyle = "#1E293B"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.fillText(label, base.x, base.y + hd + 14); }
+    if (valText && heightPx > 12) {
+      ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 12;
+      ctx.fillStyle = colors.text || "#FFFFFF"; ctx.font = `900 52px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(valText, base.x, topY - hd - 14);
+      ctx.shadowBlur = 0;
+    }
+    if (label) {
+      ctx.fillStyle = "#E2E8F0"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(label, base.x, base.y + hd + 14);
+    }
     ctx.restore();
+  }
+
+  function evalArc(L, cam, a, b, u, lift) {
+    const sA = mapToScreen(L, a.x, a.y, cam), sB = mapToScreen(L, b.x, b.y, cam);
+    const cx = (sA.x + sB.x) * 0.5, cy = Math.min(sA.y, sB.y) - lift;
+    const x = (1 - u) * (1 - u) * sA.x + 2 * (1 - u) * u * cx + u * u * sB.x;
+    const y = (1 - u) * (1 - u) * sA.y + 2 * (1 - u) * u * cy + u * u * sB.y;
+    const dx = 2 * (1 - u) * (cx - sA.x) + 2 * u * (sB.x - cx);
+    const dy = 2 * (1 - u) * (cy - sA.y) + 2 * u * (sB.y - cy);
+    return { x, y, ang: Math.atan2(dy, dx), sA, sB, cx, cy };
   }
 
   function drawRouteArc(ctx, L, cam, a, b, progress, opts = {}) {
     const p = V.clamp(progress, 0, 1); if (p <= 0.01) return;
-    const sA = mapToScreen(L, a.x, a.y, cam), sB = mapToScreen(L, b.x, b.y, cam), cx = (sA.x + sB.x) * 0.5, cy = Math.min(sA.y, sB.y) - (opts.lift ?? 150);
-    ctx.save(); ctx.strokeStyle = opts.color || "#059669"; ctx.lineWidth = opts.width || 6; ctx.globalAlpha = opts.alpha ?? 1;
-    if (opts.dashed) ctx.setLineDash([10, 10]); ctx.lineCap = "round";
-    const steps = 40, maxS = Math.floor(steps * p); let lx = sA.x, ly = sA.y;
+    const lift = opts.lift ?? 150, col = opts.color || "#34D399";
+    ctx.save();
+    ctx.globalAlpha = opts.alpha ?? 1;
+    ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16;
+    ctx.lineWidth = (opts.width || 6) + 2; ctx.lineCap = "round";
+    if (opts.dashed) ctx.setLineDash([12, 10]);
+    const steps = 40, maxS = Math.floor(steps * p);
+    let last = evalArc(L, cam, a, b, 0, lift);
     ctx.beginPath();
     for (let i = 0; i <= maxS; i++) {
-      const u = i / steps, x = (1 - u) * (1 - u) * sA.x + 2 * (1 - u) * u * cx + u * u * sB.x, y = (1 - u) * (1 - u) * sA.y + 2 * (1 - u) * u * cy + u * u * sB.y;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); lx = x; ly = y;
+      last = evalArc(L, cam, a, b, i / steps, lift);
+      if (i === 0) ctx.moveTo(last.x, last.y); else ctx.lineTo(last.x, last.y);
     }
     ctx.stroke();
-    if (opts.showDot) { ctx.setLineDash([]); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(lx, ly, 8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = opts.color || "#059669"; ctx.lineWidth = 4; ctx.stroke(); }
+    ctx.shadowBlur = 0; ctx.strokeStyle = "#FFFFFF"; ctx.globalAlpha = (opts.alpha ?? 1) * 0.45;
+    ctx.lineWidth = Math.max(2, (opts.width || 6) * 0.32); ctx.stroke();
+    if (opts.showDot) {
+      ctx.globalAlpha = opts.alpha ?? 1; ctx.setLineDash([]);
+      ctx.fillStyle = "#FFFFFF"; ctx.shadowColor = col; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(last.x, last.y, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke();
+    }
     ctx.restore();
   }
 
-  function drawRadarPulse(ctx, L, cam, mx, my, t, color = "#E85D3F", label = "") {
+  function drawVesselOnArc(ctx, L, cam, a, b, u, opts = {}) {
+    if (u <= 0.02 || u >= 0.99) return;
+    const pt = evalArc(L, cam, a, b, V.clamp(u, 0, 1), opts.lift ?? 150);
+    const col = opts.color || "#FBBF24", kind = opts.kind || "plane";
+    ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.ang);
+    ctx.shadowColor = col; ctx.shadowBlur = 16; ctx.fillStyle = "#FFFFFF";
+    if (kind === "plane") {
+      ctx.beginPath();
+      ctx.moveTo(22, 0); ctx.lineTo(-4, -18); ctx.lineTo(-10, -16); ctx.lineTo(-2, -4);
+      ctx.lineTo(-18, -5); ctx.lineTo(-22, -11); ctx.lineTo(-24, -11); ctx.lineTo(-20, 0);
+      ctx.lineTo(-24, 11); ctx.lineTo(-22, 11); ctx.lineTo(-18, 5); ctx.lineTo(-2, 4);
+      ctx.lineTo(-10, 16); ctx.lineTo(-4, 18); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(24, 0); ctx.lineTo(12, -10); ctx.lineTo(-22, -10); ctx.lineTo(-22, 10); ctx.lineTo(12, 10); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-14, -6, 12, 12);
+      ctx.fillStyle = "#38BDF8"; ctx.fillRect(0, -6, 9, 12);
+    }
+    ctx.restore();
+  }
+
+  function drawGlassPanel(ctx, x, y, w, h, accent = "#38BDF8", alpha = 1) {
+    if (alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = "rgba(10, 23, 40, 0.86)";
+    ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+    V.roundRect(ctx, x, y, w, h, 20); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = "rgba(148,163,184,0.24)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = accent; V.roundRect(ctx, x + 24, y, w - 48, 5, 3); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 3.5;
+    const m = 18;
+    ctx.beginPath();
+    ctx.moveTo(x, y + m); ctx.lineTo(x, y); ctx.lineTo(x + m, y);
+    ctx.moveTo(x + w - m, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + m);
+    ctx.moveTo(x, y + h - m); ctx.lineTo(x, y + h); ctx.lineTo(x + m, y + h);
+    ctx.moveTo(x + w - m, y + h); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w, y + h - m);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRadarPulse(ctx, L, cam, mx, my, t, color = "#F97316", label = "") {
     const s = mapToScreen(L, mx, my, cam);
     ctx.save();
     for (let k = 0; k < 2; k++) {
-      const rp = (t * 0.8 + k * 0.5) % 1;
-      ctx.strokeStyle = color; ctx.globalAlpha = (1 - rp) * 0.7; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(s.x, s.y, 14 + rp * 64, 0, Math.PI * 2); ctx.stroke();
+      const rp = (t * 0.85 + k * 0.5) % 1;
+      ctx.strokeStyle = color; ctx.globalAlpha = (1 - rp) * 0.8; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 14 + rp * 68, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.globalAlpha = 1; ctx.fillStyle = color; ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
-    if (label) { ctx.fillStyle = "#181C24"; ctx.font = `900 32px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(label, s.x, s.y - 24); }
+    ctx.globalAlpha = 1; ctx.shadowColor = color; ctx.shadowBlur = 16;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    if (label) {
+      ctx.font = `900 30px ${FONT}`;
+      const tw = ctx.measureText(label).width + 28;
+      ctx.fillStyle = "rgba(8,18,32,0.84)";
+      V.roundRect(ctx, s.x - tw / 2, s.y - 60, tw, 42, 10); ctx.fill();
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#F8FAFC"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, s.x, s.y - 38);
+    }
     ctx.restore();
   }
 
-  function drawChrome(ctx, L, t) { V.drawBrandChrome(ctx, L, t, { dark: false, accent: "#E85D3F" }); }
+  function drawChrome(ctx, L, t) { V.drawBrandChrome(ctx, L, t, { dark: true, accent: "#F97316" }); }
 
-  V.style = { mapToScreen, drawBackdrop, drawMapPillar, drawRouteArc, drawRadarPulse, drawChrome };
+  V.style = { mapToScreen, drawBackdrop, drawMapPillar, drawRouteArc, drawVesselOnArc, drawGlassPanel, drawRadarPulse, drawChrome };
 })();
