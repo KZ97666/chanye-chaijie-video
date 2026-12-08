@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+_video-core/scripts/scaffold_video.py
+Zero-boilerplate HyperFrames project scaffolder for short (45-65s) AND long (3-4+ min)
+videos across 3:4, 9:16, and 16:9.
+
+Copies pre-built static engine.js + core.js + gsap.min.js + BGM, writes thin
+stage.html (28 lines), captions.html (64 lines), cover.html (<=145 lines),
+index.html, and per-act starter stubs (act01.js .. actNN.js) from timeline.json.
+"""
+import argparse
+import json
+import os
+import shutil
+import sys
+
+CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PANGHU_LEMO = os.path.expanduser("~/.gemini/config/skills/胖虎的花房视频/references/lemo-styles")
+
+ASPECTS = {
+    "3x4":  (1080, 1440, 84, 84, 150, 1210, 46),
+    "9x16": (1080, 1920, 84, 148, 210, 1384, 46),
+    "16x9": (1920, 1080, 110, 110, 84, 926, 46),
+}
+
+STYLE_THEMES = {
+    # 7 Industry styles (Feimao / 逻辑黑箱)
+    "news-blackgold":    {"bg": "#0B0E14", "accent": "#E6B85C", "danger": "#E11D48", "ink": "#F8FAFC", "cap_bg": "rgba(11,14,20,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#E6B85C", "bgm": "01-tech-live.mp3", "serif": False},
+    "factory-3d":        {"bg": "#F4F6F9", "accent": "#F26419", "danger": "#0EA5E9", "ink": "#161A22", "cap_bg": "rgba(255,255,255,0.96)", "cap_fg": "#141820", "cap_hl": "#F26419", "bgm": "03-inspired.mp3", "serif": False},
+    "editorial-collage": {"bg": "#F2ECE0", "accent": "#DC2626", "danger": "#FDE047", "ink": "#1A1917", "cap_bg": "#1A1917", "cap_fg": "#FAF7F0", "cap_hl": "#FDE047", "bgm": "01-tech-live.mp3", "serif": False},
+    "physics-sandbox":   {"bg": "#F8F4EC", "accent": "#E85D3F", "danger": "#10B981", "ink": "#1E293B", "cap_bg": "#1E293B", "cap_fg": "#FAF7F0", "cap_hl": "#FBBF24", "bgm": "03-inspired.mp3", "serif": False},
+    "exploded-hardware": {"bg": "#F4F6F9", "accent": "#0284C7", "danger": "#D97706", "ink": "#0F172A", "cap_bg": "rgba(255,255,255,0.96)", "cap_fg": "#0F172A", "cap_hl": "#0284C7", "bgm": "01-tech-live.mp3", "serif": False},
+    "geo-tactical-map":  {"bg": "#DAE6F0", "accent": "#E85D3F", "danger": "#059669", "ink": "#181C24", "cap_bg": "#181C24", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "02-the-complex.mp3", "serif": False},
+    "boardgame-diorama": {"bg": "#EFE7D8", "accent": "#F27457", "danger": "#F59E0B", "ink": "#3E2C1C", "cap_bg": "#3E2C1C", "cap_fg": "#FFFBF2", "cap_hl": "#FDE68A", "bgm": "03-inspired.mp3", "serif": False},
+    # 8 Panghu styles (胖虎的花房)
+    "comic-history":          {"bg": "#F1E8D2", "accent": "#D13B27", "danger": "#C88A2E", "ink": "#1F1B18", "cap_bg": "rgba(31,27,24,0.92)", "cap_fg": "#FFFDF7", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
+    "rubber-hose":            {"bg": "#EAE5D9", "accent": "#1A1A1A", "danger": "#D93829", "ink": "#1A1A1A", "cap_bg": "#1A1A1A", "cap_fg": "#FAF6ED", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
+    "pixel-rpg":              {"bg": "#181425", "accent": "#FEE761", "danger": "#E43B44", "ink": "#FFFDF7", "cap_bg": "rgba(24,20,37,0.94)", "cap_fg": "#FFFDF7", "cap_hl": "#FEE761", "bgm": "03-inspired.mp3", "serif": False},
+    "isometric-picture-book": {"bg": "#F3EBDC", "accent": "#D95D39", "danger": "#2E7D6F", "ink": "#2B2520", "cap_bg": "rgba(43,37,32,0.92)", "cap_fg": "#FFFDF7", "cap_hl": "#FDE68A", "bgm": "03-inspired.mp3", "serif": True},
+    "ipad-sketch":            {"bg": "#F3EADB", "accent": "#D96B43", "danger": "#4A7C7E", "ink": "#43362E", "cap_bg": "rgba(67,54,46,0.92)", "cap_fg": "#FFFBF2", "cap_hl": "#FDE68A", "bgm": "03-inspired.mp3", "serif": True},
+    "stick-explainer":        {"bg": "#F3F0EA", "accent": "#EB4A2A", "danger": "#24242C", "ink": "#24242C", "cap_bg": "rgba(36,36,44,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FF8A65", "bgm": "03-inspired.mp3", "serif": True},
+    "marker-paper":           {"bg": "#FAF9F5", "accent": "#D62828", "danger": "#1D4ED8", "ink": "#1C1C1C", "cap_bg": "rgba(28,28,28,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
+    "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
+}
+
+
+def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool):
+    font_css = (
+        '@font-face { font-family: "CJKDisplay"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
+        if serif else
+        '@font-face { font-family: "CJKDisplay"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }'
+    )
+    html = f"""<template>
+  <style>
+    {font_css}
+    #root {{ position: absolute; inset: 0; overflow: hidden; background: {bg}; }}
+    canvas#c {{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }}
+  </style>
+  <div id="root" data-composition-id="stage" data-width="{w}" data-height="{h}">
+    <canvas id="c" width="{w}" height="{h}" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {{
+      const c = document.getElementById("c");
+      const g = c.getContext("2d");
+      function render(t) {{
+        if (window.VFX && window.VFX.renderFrame) window.VFX.renderFrame(g, t);
+      }}
+      window.addEventListener("hf-seek", function (e) {{ render(e.detail.time); }});
+      render(0);
+      window.__timelines = window.__timelines || {{}};
+      window.__timelines["stage"] = gsap.timeline({{ paused: true }});
+    }})();
+  </script>
+</template>
+"""
+    open(path, "w", encoding="utf-8").write(html)
+
+
+def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict):
+    cap_w = w - safe_l - safe_r
+    html = f"""<template>
+  <style>
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }}
+    #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
+    .cap-wrap {{ position: absolute; left: {safe_l}px; top: {cap_y}px; width: {cap_w}px; height: 96px; display: flex; align-items: center; justify-content: center; }}
+    .cap-box {{
+      display: none; padding: 14px 32px; border-radius: 18px;
+      background: {th['cap_bg']}; color: {th['cap_fg']};
+      border: 2px solid rgba(255,255,255,0.14);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+      font-size: {cap_fs}px; font-weight: 800; line-height: 1.22;
+      letter-spacing: 1px; white-space: nowrap; text-align: center;
+    }}
+    .cap-box.show {{ display: inline-block; }}
+    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; }}
+  </style>
+  <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
+    <div class="cap-wrap"><div id="cap" class="cap-box"></div></div>
+  </div>
+  <script>
+    (function () {{
+      const el = document.getElementById("cap");
+      function seek(t) {{
+        const lines = window.__CAPTIONS || [];
+        let lo = 0, hi = lines.length - 1, html = "";
+        while (lo <= hi) {{
+          const mid = (lo + hi) >> 1;
+          if (t < lines[mid][0]) hi = mid - 1;
+          else if (t >= lines[mid][1]) lo = mid + 1;
+          else {{ html = lines[mid][2]; break; }}
+        }}
+        if (html) {{ el.innerHTML = html; el.classList.add("show"); }}
+        else {{ el.innerHTML = ""; el.classList.remove("show"); }}
+      }}
+      window.addEventListener("hf-seek", function (e) {{ seek(e.detail.time); }});
+      seek(0);
+      window.__timelines = window.__timelines || {{}};
+      window.__timelines["captions"] = gsap.timeline({{ paused: true }});
+    }})();
+  </script>
+</template>
+"""
+    open(path, "w", encoding="utf-8").write(html)
+
+
+def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str):
+    is_panghu = profile == "panghu"
+    brand_top = "胖虎的花房" if is_panghu else "半只肥猫"
+    brand_bot = "趣味商业拆解" if is_panghu else "逻辑黑箱"
+    font_face = (
+        '@font-face { font-family: "CoverFont"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
+        if th["serif"] else
+        '@font-face { font-family: "CoverFont"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }'
+    )
+    font_fam = '"CoverFont", serif' if th["serif"] else '"CoverFont", sans-serif'
+    # Safe box centered for 1:1 / 6:7 / 3:4 / 9:16 / 16:9
+    pad_x = 92 if w == 1080 else 160
+    safe_top = 210 if h >= 1440 else 110
+    safe_bot = 220 if h == 1440 else (420 if h == 1920 else 120)
+    title_html = title.replace("|", "<br/>")
+    html = f"""<template>
+  <style>
+    {font_face}
+    #cv {{ position: absolute; inset: 0; overflow: hidden; background: {th['bg']}; color: {th['ink']}; font-family: {font_fam}; }}
+    .grid {{ position: absolute; inset: 0; opacity: 0.14; background-image: linear-gradient({th['ink']} 1px, transparent 1px), linear-gradient(90deg, {th['ink']} 1px, transparent 1px); background-size: 64px 64px; }}
+    .glow {{ position: absolute; left: 50%; top: 48%; width: 820px; height: 820px; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, {th['accent']}33 0%, transparent 68%); }}
+    .safe {{ position: absolute; left: {pad_x}px; right: {pad_x}px; top: {safe_top}px; bottom: {safe_bot}px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 34px; }}
+    .brand-row {{ display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 800; letter-spacing: 3px; opacity: 0.85; }}
+    .dot {{ width: 14px; height: 14px; border-radius: 50%; background: {th['accent']}; }}
+    .company {{ font-size: 88px; font-weight: 900; line-height: 1.1; color: {th['accent']}; letter-spacing: 4px; padding: 12px 38px; border: 4px solid {th['accent']}; border-radius: 18px; }}
+    .title {{ font-size: 108px; font-weight: 900; line-height: 1.16; letter-spacing: 2px; }}
+    .sub {{ font-size: 44px; font-weight: 800; line-height: 1.3; padding: 16px 34px; border-radius: 16px; background: {th['cap_bg']}; color: {th['cap_fg']}; }}
+    .foot {{ position: absolute; left: {pad_x}px; bottom: 72px; font-size: 30px; font-weight: 800; opacity: 0.56; }}
+  </style>
+  <div id="cv" data-composition-id="cover" data-width="{w}" data-height="{h}">
+    <div class="grid"></div>
+    <div class="glow"></div>
+    <div class="safe">
+      <div class="brand-row"><span class="dot"></span><span>{brand_top}</span></div>
+      <div class="company">{company}</div>
+      <div class="title">{title_html}</div>
+      <div class="sub">{sub}</div>
+    </div>
+    <div class="foot">{brand_bot}</div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {{}};
+    window.__timelines["cover"] = gsap.timeline({{ paused: true }});
+  </script>
+</template>
+"""
+    open(path, "w", encoding="utf-8").write(html)
+
+
+def write_act_stub(path: str, act: dict, idx: int, total_acts: int):
+    snippet = act["text"].replace("*/", "").replace("\n", " ")[:180]
+    js = f"""// {act['id']}.js | {act['segment']} | {act['start']:.2f}s - {act['end']:.2f}s ({idx}/{total_acts})
+// Spoken: {snippet}
+(function () {{
+  const V = window.VFX;
+  const E = V.style;
+  V.registerAct({{
+    id: "{act['id']}",
+    label: "{act['segment']}",
+    start: {act['start']:.2f},
+    end: {act['end']:.2f},
+    transition: "fade",
+    draw(ctx, lt, gt, p) {{
+      const L = V.layout(ctx);
+      if (E && E.drawBackdrop) E.drawBackdrop(ctx, L, lt, gt);
+      // TODO: Fill bespoke visual metaphor & beat animations synced to timeline.json (keep file <= 220 lines)
+      V.drawCenteredCard(ctx, L, "{act['segment']}", "待填充本幕核心视觉", p);
+    }}
+  }});
+}})();
+"""
+    open(path, "w", encoding="utf-8").write(js)
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Scaffold modular HyperFrames video project")
+    ap.add_argument("--proj", required=True)
+    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "panghu"], required=True)
+    ap.add_argument("--style", choices=list(STYLE_THEMES.keys()), required=True)
+    ap.add_argument("--aspect", choices=["3x4", "9x16", "16x9"], default=None)
+    ap.add_argument("--company", default="主体公司名")
+    ap.add_argument("--title", default="核心标题|四字两行")
+    ap.add_argument("--sub", default="关键反差事实一句")
+    ap.add_argument("--acts", type=int, default=0, help="Override act count when no timeline.json")
+    ap.add_argument("--duration", type=float, default=60.0)
+    ap.add_argument("--overwrite-acts", action="store_true")
+    args = ap.parse_args()
+
+    aspect = args.aspect or ("9x16" if args.profile == "panghu" else "3x4")
+    w, h, safe_l, safe_r, safe_t, cap_y, cap_fs = ASPECTS[aspect]
+    th = STYLE_THEMES[args.style]
+
+    proj = args.proj
+    os.makedirs(os.path.join(proj, "assets", "audio"), exist_ok=True)
+    os.makedirs(os.path.join(proj, "assets", "bgm"), exist_ok=True)
+    os.makedirs(os.path.join(proj, "compositions"), exist_ok=True)
+
+    # 1. Copy static vendor + core + engine + BGM
+    shutil.copyfile(os.path.join(CORE_DIR, "assets", "vendor", "gsap.min.js"), os.path.join(proj, "assets", "gsap.min.js"))
+    shutil.copyfile(os.path.join(CORE_DIR, "engines", "core.js"), os.path.join(proj, "assets", "core.js"))
+
+    eng_src = os.path.join(CORE_DIR, "engines", f"{args.style}.js")
+    if not os.path.exists(eng_src):
+        sys.exit(f"Missing pre-built engine: {eng_src}")
+    shutil.copyfile(eng_src, os.path.join(proj, "assets", "engine.js"))
+
+    bgm_file = th["bgm"]
+    if args.profile == "panghu":
+        bgm_file = "03-inspired.mp3"
+    shutil.copyfile(os.path.join(CORE_DIR, "assets", "bgm", bgm_file), os.path.join(proj, "assets", "bgm", bgm_file))
+
+    # 2. Load timeline.json or synthesize fallback
+    tl_path = os.path.join(proj, "assets", "audio", "timeline.json")
+    if os.path.exists(tl_path):
+        tl = json.load(open(tl_path, encoding="utf-8"))
+        total_dur = tl["total_duration"]
+        cover_dur = tl["cover_dur"]
+        segs = tl["segments"]
+        acts = tl["suggested_acts"]
+        bgm_vol = tl.get("bgm_vol", 0.13 if args.profile == "panghu" else 0.14)
+    else:
+        total_dur, cover_dur = args.duration, 0.60
+        segs, bgm_vol = [], (0.13 if args.profile == "panghu" else 0.14)
+        n = args.acts or 4
+        span = (total_dur - cover_dur) / n
+        acts = [{"id": f"act{i+1:02d}", "segment": f"Act {i+1}", "start": round(cover_dur + i * span, 2), "end": round(cover_dur + (i + 1) * span, 2), "text": ""} for i in range(n)]
+
+    # Ensure captions.js exists
+    cap_js = os.path.join(proj, "assets", "captions.js")
+    if not os.path.exists(cap_js):
+        open(cap_js, "w", encoding="utf-8").write("window.__CAPTIONS = [];\n")
+
+    # 3. Write thin compositions (zero bloat!)
+    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"])
+    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th)
+    write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub)
+
+    # 4. Write starter act stubs
+    act_scripts = []
+    for idx, act in enumerate(acts, 1):
+        apath = os.path.join(proj, "assets", f"{act['id']}.js")
+        if args.overwrite_acts or not os.path.exists(apath):
+            write_act_stub(apath, act, idx, len(acts))
+        act_scripts.append(f'  <script src="assets/{act["id"]}.js"></script>')
+
+    # 5. Wire index.html
+    vo_tags = [
+        f'  <audio id="vo-{s["id"]}" class="clip" src="{s["file"]}" data-start="{s["start"]:.2f}" data-duration="{s["duration"]:.2f}" data-volume="1" data-track-index="4"></audio>'
+        for s in segs
+    ]
+    bgm_src = "assets/audio/bgm_ducked.mp3" if os.path.exists(os.path.join(proj, "assets", "audio", "bgm_ducked.mp3")) else f"assets/bgm/{bgm_file}"
+    sfx_tag = ""
+    if os.path.exists(os.path.join(proj, "assets", "audio", "sfx.wav")):
+        sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{total_dur:.2f}" data-volume="0.32" data-track-index="6"></audio>'
+
+    meta_js = json.dumps({
+        "profile": args.profile, "style": args.style, "aspect": aspect,
+        "company": args.company, "coverDur": cover_dur, "totalDur": total_dur,
+        "brandTop": "胖虎的花房" if args.profile == "panghu" else "半只肥猫",
+        "brandBottom": "" if args.profile == "panghu" else "逻辑黑箱",
+    }, ensure_ascii=False)
+
+    idx_html = f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>{args.company} · {args.style}</title>
+  <style>
+    * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+    html, body {{ width: {w}px; height: {h}px; overflow: hidden; background: {th['bg']}; }}
+    #root {{ position: relative; width: {w}px; height: {h}px; overflow: hidden; }}
+    .clip {{ position: absolute; inset: 0; }}
+  </style>
+  <script>window.__VIDEO_META = {meta_js};</script>
+  <script src="assets/gsap.min.js"></script>
+  <script src="assets/core.js"></script>
+  <script src="assets/engine.js"></script>
+  <script src="assets/captions.js"></script>
+{chr(10).join(act_scripts)}
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}">
+  <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
+       data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:10;"></div>
+  <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html"
+       data-track-kind="captions" data-track-index="2" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:50;"></div>
+  <div id="cover" class="clip" data-composition-id="cover" data-composition-src="compositions/cover.html"
+       data-track-kind="graphics" data-track-index="3" data-start="0" data-duration="{cover_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:90;"></div>
+{chr(10).join(vo_tags)}
+  <audio id="bgm-main" class="clip" src="{bgm_src}" data-start="0" data-duration="{total_dur:.2f}" data-volume="{bgm_vol}" data-fade-in="0.3" data-fade-out="0.6" data-track-index="5"></audio>{sfx_tag}
+</div>
+<script>
+  window.__timelines = window.__timelines || {{}};
+  window.__timelines["main"] = gsap.timeline({{ paused: true }});
+</script>
+</body>
+</html>
+"""
+    open(os.path.join(proj, "index.html"), "w", encoding="utf-8").write(idx_html)
+    print(f"SCAFFOLDED: {proj} | style={args.style} | {aspect} ({w}x{h}) | {total_dur:.2f}s | {len(acts)} acts")
+
+
+if __name__ == "__main__":
+    main()

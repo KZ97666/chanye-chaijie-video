@@ -1,89 +1,83 @@
 ---
 name: 产业拆解视频
-description: 一站式生成高质感、强动效的财经/科技产业拆解短视频（默认 3:4 1080×1440，支持 9:16 抖音安全区）。不拘泥单一暗色，内置 5 套高级视觉主题（黑金研报 / 电路板 / 工程简报墙 / 杂志调查 / 蓝图拆解）+ 15 套防重样组件 + lemo-opuscar 电影级镜头与 3–5 秒动效铁律 + 豆包 Seed-TTS 2.0 渊博小叔提速版 + qc.py 17 项全绿质检 + HyperFrames 渲染验收。触发词：产业拆解视频、用产业拆解视频出片、用固定流程出片、做成产业拆解视频。
+description: 一站式生成高质感、强动效的财经/科技产业拆解中短视频（支持 60–90 秒常规版与 3–4 分钟深度长片，默认 3:4 1080×1440，支持 9:16 抖音与 16:9 横屏）。基于 _video-core 工业级流水线与「七大静态预置视觉引擎」（S1 news-blackgold / S2 factory-3d / S3 editorial-collage / S4 physics-sandbox / S5 exploded-hardware / S6 geo-tactical-map / S7 boardgame-diorama），动态多幕架构（短片 4 幕 / 3–4 分钟长片 8–12 幕，单文件硬限 ≤220 行永不断流）+ vo_batch.py 自动分块配音/字幕 + scaffold_video.py 一键脚手架 + mix_sfx.py 整轨拟音与真空静音 + verify_ship.py 全自动质检渲染母带。触发词：产业拆解视频、用产业拆解视频出片、用固定流程出片、做成产业拆解视频、3D微缩工厂风、桌面拼贴风、物理沙盒风、硬件爆炸解剖风、3D地图航线风、微缩桌游棋盘风、日更风格轮换。
 ---
 
-# 产业拆解视频 · 多风格电影级固定生产管线
+# 产业拆解视频 · 工业级多幕电影流水线（支持 1–4 分钟长片）
 
-本技能将「爆款文案风控 + 豆包 2.0 固定音色 + 5 套高级视觉主题轮换 + 15 套防重样组件 + 电影级镜头/动效语法 + HyperFrames 渲染」固化为可重复批量执行的标准产线。**不强制每期暗色，以画面精美、信息丰富、动效生动、贴合题材为最高标准。**
+本技能接入共享底座 `~/.gemini/config/skills/_video-core/`，将底层引擎、配音分块、字幕生成、脚手架装配、音效混音与响度母带全部脚本化——**模型只专注剧本与分幕创意动画（每幕 ≤220 行），3–4 分钟长片同样稳如磐石、零断流。**
 
-## 一、固定默认参数（除非用户当次明确覆盖）
+## 一、默认锁定参数
 
 | 项 | 默认锁定值 | 说明 |
 |---|---|---|
-| **默认画幅** | **`3:4`（`1080×1440`, 30fps）** | 视频号 / 小红书 / 公众号零遮挡通发；左右安全边距 `88–100px` |
-| **抖音切换** | `9:16`（`1080×1920`, 30fps） | 仅主攻抖音时启用：左 `100px`、**右 `148px`**、顶 `210px`、底 `440px` 严格避让 UI |
-| **配音引擎** | **豆包 Seed-TTS 2.0** | 脚本 `scripts/vo_doubao.py`，凭证读 `~/.config/vo/doubao.env` |
-| **锁定音色** | `zh_male_yuanboxiaoshu_uranus_bigtts` | 渊博小叔 2.0，`speech_rate=8` + `atempo=1.0`（~245 字/分，自然从容不赶场） |
-| **音频响度** | **人声 `-15.0 LUFS / TP -1.5 dBTP`** | 终片成片实测须落在 `-14.5 ~ -16.5 LUFS`；金句前可留 `0.25s` 静默造反差 |
-| **BGM 与音效** | 内置 3 首录音室级 BGM + 3 微音效 | 默认位于 `~/.agents/skills/产业拆解视频/assets/bgm/`：`01-tech-live.mp3`（科技硬件解说首选）/ `02-the-complex.mp3`（暗色深度调查）/ `03-inspired.mp3`（亮色简报/商业拆解），人声下压至 `data-volume="0.14"`（约 `-26 dB` 闪避），配 `whoosh / ding / click` 微音效 |
-| **视觉主题库** | **5 套高级主题按题材轮换** | 黑金研报（暗）/ 电路板（暗）/ 工程简报墙（亮）/ 杂志调查（暖纸）/ 工业蓝图（蓝灰），相邻两期不撞风 |
-| **手机端字号铁律** | **最小 `≥28px` / 字幕 `44px` / 巨数 `≤160px`** | **2026-12-02 全局硬红线（详见 `references/mobile-readability.md`）**：所有视频均面向手机观看，全片禁止 `<28px` 蚂蚁字（含顶栏/标签/图注/SVG标注/进度条），正文 `32–38px`、字幕 `44px`（单行 ≤15 字语义断句）、小标题 `40–48px`、主标题 `58–68px`、单列纵向大卡优先，确保 `text_below_floor = 0` |
+| **支持时长** | **90 秒 – 4 分钟深度拆解**（亦可做 60s） | 3–4 分钟长片自动切分 **8–12 幕**（每幕 ~18–24s），避免大文件与长 TTS 超时 |
+| **默认画幅** | **`3:4`（`1080×1440`, 30fps）** | 同步支持 `9:16`（抖音避让右 148 / 底 440）与 `16:9`（横屏深度片） |
+| **配音与响度** | 豆包 2.0 渊博小叔 `rate=8` · **`-15.0 LUFS`** | 凭证读 `~/.config/vo/doubao.env`，终片实测 `-14.5 ~ -16.5 LUFS`、TP `≤ -1.0 dBTP` |
+| **七大视觉引擎** | `news-blackgold` / `factory-3d` / `editorial-collage` / `physics-sandbox` / `exploded-hardware` / `geo-tactical-map` / `boardgame-diorama` | **开工仅需读 1 份精简表**：`~/.gemini/config/skills/_video-core/docs/INDUSTRY-ENGINES-API.md`（禁止再重抄底层引擎源码） |
+| **品牌与合规** | 右上角 **`半只肥猫`** · 左下角 **`逻辑黑箱`** | 严禁出现 `快拆 / 产业快拆 / 60S / 产业拆解` 等废标签；第 0 帧内置封面（`0.00–0.60s`）必含主体公司名且落中间 `1080×1080` 安全区 |
+
+> 手机端字号底线（最小 `≥28px` / 字幕 `46px` / 极简少字不复述口播）已由全局规则与 `core.js` / `captions.html` 自动锁死。
 
 ---
 
-## 二、标准五关执行流程（串行，不可跳关）
+## 二、四关工业流水线（高稳、零胶水手写）
 
-### 关 1 · 文案改写与 `qc.py` 全绿质检
-1. 将用户丢入的原始文章/研报改写为 5 段口播稿（`【1 落差】`…`【5 封顶】`），严守 L1 红线：
-   - **同一支视频点名上市公司 ≤2 家**（防“产业链股票清单”风控），其余换回零件/工序主语；
-   - **盈利/估值口径 ≤1 次**（目标 0 次），用工程/可复算硬件账替代财报归因；
-   - 剔除所有证券指向硬档词（拐点/爆发/估值等）、预测句式、站外导流、承诺性表述（如“保本”）、涉外对抗词；
-   - **前 3 秒铁律（段 1）**：必须同时完成 **`[具体公司名 / 核心硬件名]` + `[反常识数字反差]`**（≤ 18 字、2.5 秒内说完）；**严禁**念财报体（“9个月卖了XX亿同比涨XX%”），也**严禁**藏公司名玩谜语人；
-   - **机理与硬账（段 2–3）**：段 2 优先讲透物理/工程/商业卡点，最多用 **1 个** 贴合商业本质的精准类比（不低幼化）；段 3 留 **成对反差硬账**（如 `2000颗 vs 3万颗`、`854亿 vs 1%`），**砍掉一切与母问题无关的支线数字**；
-   - **锋利收口（段 5）**：落点在**东西/工序/格局**，给出 1 句带锋芒的核心判断 + 极简落款（≤ 3.5 秒，如 `我是半只肥猫，下期拆XXX。`），**严禁硬塞假互动问句或冗长片尾**（评论引导留给置顶第一条评论），说完 `0.4–0.5s` 干脆收尾；
-   - **选题配比铁律**：`40%` 热门焦点公司掀底牌 + `40%` 物理卡点落地 1–2 家真实承压/受益主体 + `20%` 产业链贫富/路线对决，严禁脱离商业账的纯泛数码科普。
-2. 必跑脚本质检：
+### 关 1 · 5 段脚本改写 + `qc.py` 0 红放行
+1. 将素材改写为 5 段口播稿（`【1 落差】` `【2 拆解】` `【3 算账】` `【4 人】` `【5 封顶】`），严守 L1 红线：
+   - 同一视频点名上市公司 **≤2 家**；盈利/估值口径 **≤1 次**（目标 0 次），用工程/硬件可复算硬账替代财报归因；
+   - 零证券指向硬档词、零预测句式、零站外导流、零承诺性表述、零涉外对抗词；
+   - **前 3 秒（段 1）**：`[具体公司/核心硬件]` + `[反常识数字反差]`（≤18 字），严禁念财报体或谜语人；
+   - **锋利收口（段 5）**：落点在东西/工序/格局 + 极简落款（如 `我是半只肥猫，下期拆XXX。`），说完 `0.5s` 干脆结束。
+2. 必跑质检（**0 红**才放行）：
    ```bash
-   python3 ~/.agents/skills/产业拆解视频/scripts/qc.py <script.md>
-   ```
-   必须 **0 红** 才允许进入关 2。
-
-### 关 2 · 豆包 2.0 配音 + 字级时间戳 + 音频母带
-1. 将 5 段口播稿拆成 `assets/audio/seg1.txt` ~ `seg5.txt`（英文缩写加空格如 `A I` 防误读）。
-2. 逐段调用豆包 2.0 生成标准化 `-15 LUFS` 音频与字级时间戳 JSON：
-   ```bash
-   python3 ~/.agents/skills/产业拆解视频/scripts/vo_doubao.py assets/audio/seg1.txt -o assets/audio/seg1.mp3 --json assets/audio/seg1.json
-   ```
-3. 生成 A 小调 BGM 与 3 种微音效（如已有自定义商用 BGM 则直接复用）：
-   ```bash
-   python3 ~/.agents/skills/产业拆解视频/scripts/audio_master.py --bgm assets/audio/bgm.mp3 --sfx-dir assets/sfx --duration <总秒数+5>
+   python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md
    ```
 
-### 关 3 · 视觉编排表前置 + 防重样组件搭建（3–5 秒动效铁律）
-1. **关 3A · 输出《视觉编排表》（先定分镜再写代码，低成本防返工）**：
-   - **必读 `references/mobile-readability.md`、`references/component-library.md` 与 `references/motion-vocabulary.md`**（含第八节 `video-shotcraft` 轻量化镜头配方卡与第九节编排表模板）。
-   - 若用户额外提供一条「对标参考视频」，先用 `read_file` 原生看完该 MP4，拆出其配色、切换频率与镜头规则，再融入编排。
-   - 依据豆包字级时间戳（`words[].start`）生成 `<project>/storyboard.md`，逐拍标明：`时间段 | 卡点关键词 | 主题/组件编号 | 镜头配方(Card ID) | 画面变化与运镜 | 音效(SFX)`。
-   - **编排表自查 4 条红线**：① 与上一期主题/主模板不撞风，且片内任意连续 2 拍不复用相同构图；② 每 3–5 秒至少 1 次明确动效变化，无超 5 秒静止；③ 关键数字、印章、高亮精确卡在**关键词出口**而非句首；④ 坚持 2D / SVG / CSS 透视轻量化实现，禁止堆叠多个 WebGL 3D 画布防爆内存。
-   - 默认向用户展示精简版《视觉编排表》快速确认后再写代码；若用户明确要求「直接出片 / 一键出完」，则完成上述 4 条自查后直接进入关 3B。
-2. **关 3B · 搭建 HyperFrames 工程**：
-   - 从 5 套主题 + 15 套组件（`T01–T15`）及 `motion-vocabulary.md` 镜头配方（如 `Overview-to-Detail`、`Spotlight Dim & Focus`、`page-cam-2.5d`、`exploded-view`、`deck-deal-flyin`、`row-embed`、`digit-roll-odometer`、`card-fan-reveal`、`Stamp Slam + Impact Shake`、`Trim Paths`）中按编排表落地，入场首选 `Expo Out` / `Back Out`；
-   - 严守对应画幅的**上下左右安全边距**（3:4 左右 `88–100px`；9:16 左 `100px` 右 `148px` 顶 `210px` 底 `440px`）；
-   - **内置封面铁律（每期必加，不可省略）**：每条视频必须制作高冲击封面 `compositions/cover.html` 挂载于 `0.00–0.60s`（`z-index` 置于最顶层），保证第 0 帧即完整封面；**封面必须醒目出现主体公司名**（无股票代码、无 K 线），且公司名、主标题与视觉中心均落在中间 `1080×1080` 安全区内（公司名 `≥ 76–96px`、主标题 `≥ 96–128px`、零乱码），后续场景与配音统一顺延 `0.60s` 起跳；并同步导出一张 `cover.png` 备用；
-   - **2.0 极简少字与电影级视觉铁律（2026-12-06 用户定案）**：
-     - **画面极简少字**：严禁在画面卡片上堆砌复述口播的副标题、解释段与底部 `注：...` 冗长小字；每枚标签控制在 **3–6 字单行**，靠数字与动态图形承接信息，绝不把口播再抄一遍到屏幕上；
-     - **去无效标签 + 双账号上下联动（2026-12-07 用户定案）**：画面顶栏、角标、页脚**严禁出现** `快拆`、`产业快拆`、`60S`、`60秒拆解`、`产业拆解` 等无效形式标签；统一替换为账号名且**上下不重复**——默认右上角写 **`半只肥猫`**、左下角页脚写 **`逻辑黑箱`**（或上下互换），页脚不加任何后缀；
-     - **默认升级件**：机械里程表滚轮数字 + 迪士尼物理砸章/形变回弹 + 动态 SVG 硬件/工艺剖面（`Trim Paths` 流体/电路动效）+ 至少 1 处异质暖纸档案卡片（2.5D 倾斜 + 荧光笔划亮原话 + SVG 手绘红圈）+ 极简铜金「半只肥猫」徽标客串 + 核心反转前 `0.25s` BGM 真空静音与定制拟音（`boom / stamp / marker / type`）；
-   - 使用 HyperFrames 规范（`index.html` + `compositions/*.html` + `compositions/captions.html`），所有动画一律用 `gsap.fromTo`；工程初版搭完建议在项目目录做一次 `git commit` 存档，便于后续修改随时回退。
+### 关 2 · 一键批量配音 + 长片自动分块 + 自动字幕（1 条命令）
+```bash
+python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md \
+  --profile feimao-full --out <proj> --max-chars 14 --keywords "公司名,核心词1,核心词2"
+```
+- 自动完成：拆段 → 英文缩写防误读 → 长段超 210 字自动按句分块调用豆包（45s 超时 + 3 次重试 + 缓存复用）→ 拼合 `-15 LUFS` → 输出含全局时间戳与 `suggested_acts`（3–4 分钟自动划 8–12 幕）的 `assets/audio/timeline.json` → 自动生成 `assets/captions.js`（**零手写字幕**）。
 
-### 关 4 · 静态 Lint + 关键帧手机端视觉验收
-1. 运行 `hyperframes check --json`，确保 `lint.errorCount === 0` 且 **`text_below_floor`（28px 手机最小字号底线）为 0 命中**。
-2. 运行 `hyperframes snapshot <project> --at <覆盖封面与全部5段的7个时间点> --out snapshots`，并用 `read_file` **按手机缩略图视角**逐张核验 `contact-sheet.jpg` 及重点单帧：
-   - 无需放大，手机小屏上所有数字、标题、图注与底部进度条是否一眼看清、对比度足够？
-   - 有无 `<28px` 小字、文字贴边/超出左右安全区、或三列以上拥挤窄卡？
-   - 有无 SVG 线条压字、文字重叠、1–2 字孤行换行、字幕词中断行、数字裁切或空白帧？
-   - 发现任何瑕疵必须先修再渲染。
-
-### 关 5 · 渲染成片 + 终片 MP4 动态自检 + 最终响度校验
-1. 顺序渲染 30fps MP4（**一次只渲一条**，避免并发渲染导致低内存环境崩溃）：
+### 关 3 · 一键脚手架 + 只写分幕创意 `act01.js..actNN.js` + 整轨拟音
+1. 按题材选定风格（同一天连发不撞风；硬件→`exploded-hardware`、版图→`geo-tactical-map`、洗牌→`physics-sandbox`、商战→`boardgame-diorama`、公告→`editorial-collage`、产线→`factory-3d`、快讯硬账→`news-blackgold`），一键生成工程骨架：
    ```bash
-   hyperframes render <project> -o <project>/output-dark-3x4.mp4 --fps 30
+   python3 ~/.gemini/config/skills/_video-core/scripts/scaffold_video.py \
+     --proj <proj> --profile feimao-full --style <style_id> --aspect 3x4 \
+     --company "<公司名>" --title "<四字上行|四字下行>" --sub "<反差事实一句>"
    ```
-2. **终片 MP4 原生动态自检（补齐静态截图盲区）**：渲染完成后，直接调用 `read_file` 完整审看输出 `.mp4` 成片，重点核查 4 项动态表现：
-   - 动效与运镜是否顺滑（无明显卡顿、掉帧或异常闪跳）？
-   - 关键数字、印章、高亮是否精准卡在口播关键词上（没有系统性早一拍或慢半拍）？
-   - 声画是否同步、BGM 闪避与微音效衔接是否自然？
-   - 转场与结尾收口是否干脆无残影？
-   - 若发现动态瑕疵，先回修代码并重新渲染，确认无误再交付（通过后可在项目目录 `git commit` 归档终版）。
-3. 用 `ffmpeg loudnorm` 实测最终 MP4 响度，确认落在 `-14.5 ~ -16.5 LUFS`、真峰值 ≤ `-1.0 dBTP` 后交付成片链接、独立封面与**单行「标题 + 5 个标签」**（标签紧跟标题后，共 5 个，严禁出现 `A股 / 财经 / 研报 / 财报` 等词）。
+   - 自动拷贝静态 `core.js`、`engine.js`、`gsap.min.js`、`bgm`，并生成 28 行 `stage.html`、62 行 `captions.html`、内置封面 `cover.html`、`index.html` 与全部 `assets/act01.js..actNN.js` 桩文件。
+2. 输出 **15 行精简节拍清单**（时间段｜关键词｜画面动作｜SFX；用户要求直接出片则自查后直接开工），再逐批编写 `assets/act01.js`..`actNN.js`：
+   - 善用 `VFX.style.*` 与 `VFX.drawOdometer` / `drawStampSlam` / `drawWarmArchiveCard` / `drawHalfCatBadge`；
+   - **每 3–5 秒必有明确动效变化**，核心数字与砸章精确踩在 `timeline.json` 的 `words[].start` 上；
+   - 画面极简少字（单标签 3–6 字），严禁复述口播或写 `注：...`。
+3. 写 `assets/audio/events.json`，一键合成整轨 `sfx.wav` 并自动在反转/金句前切出 `0.25s` BGM 真空静音（再重跑一次 `scaffold_video.py` 自动挂载 `sfx.wav` 与 `bgm_ducked.mp3`，加不覆写 act 默认保护）：
+   ```bash
+   python3 ~/.gemini/config/skills/_video-core/scripts/mix_sfx.py \
+     --duration <总时长> --events <proj>/assets/audio/events.json --out <proj>/assets/audio/sfx.wav \
+     --bgm-in <proj>/assets/bgm/<bgm>.mp3 --bgm-out <proj>/assets/audio/bgm_ducked.mp3 \
+     --vacuums "<反转秒数1>,<封顶秒数2>"
+   ```
+
+### 关 4 · 一键守门 + 抽帧验收 + 渲染母带 + 交付
+1. 静态护栏 + 抽帧拼图（一次最多 10 帧覆盖封面与各幕中点）：
+   ```bash
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full --snapshot
+   ```
+   用 `read_file` 按手机缩略图视角审看 `<proj>/snapshots/contact-sheet.jpg`，有瑕疵修对应 `actXX.js` 后复验。
+2. 顺序渲染 30fps MP4（**一次只渲一条**）+ 自动母带响度修正 + 导出第 0 帧 `cover.png`：
+   ```bash
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full \
+     --render <proj>/output-3x4.mp4 --auto-master
+   ```
+   （常规日更以 `contact-sheet.jpg` + `verify_ship.py` 时长/响度全绿即交付；新风格首跑或异常时再 `read_file` 抽看 MP4。）
+3. 交付物：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（紧跟标题后，共 5 个，严禁出现 `#A股 / #财经 / #研报 / #财报 / #投资`）。
+
+---
+
+## 三、稳定出片硬护栏（防卡死 / 防断流，全局强制）
+1. **单文件 ≤220 行、单轮最多写 2 个 `actXX.js`**：严禁把整片塞进单个大 HTML，3–4 分钟长片必须拆成 8–12 个小幕分轮落盘。
+2. **禁止读取大体积旧源码**：常规出片只需看 `_video-core/docs/INDUSTRY-ENGINES-API.md`，不读冗余旧文档。
+3. **多条视频隔离执行**：若同一次指令需产多条视频或叠加长公众号，务必用独立子任务/独立会话逐条隔离执行，且渲染严格串行。

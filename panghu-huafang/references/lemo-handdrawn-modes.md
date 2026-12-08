@@ -34,46 +34,84 @@
 
 ---
 
-## 二、Canvas 2D × HyperFrames 原生 `hf-seek` 桥接模板（核心技术）
+## 二、Canvas 2D × HyperFrames 原生 `hf-seek` 模块化桥接模板（核心技术 · 防断流版）
 
-`lemo-opuscar` 的画布合约是 `render(t)`，与 HyperFrames 原生 Canvas `hf-seek` 协议 **100% 天然兼容**。搭建工程时，无需使用 `lemo-opuscar` 的 `build.sh` / `mux.sh`，直接按以下标准架构写进 HyperFrames 项目即可（硬件 GPU 秒级渲染）：
+`lemo-opuscar` 的画布合约是 `render(t)`，与 HyperFrames 原生 Canvas `hf-seek` 协议 **100% 天然兼容**。
+
+> **⚠️ 模块化小文件硬铁律（2026-12-08 定案，彻底根治长代码输出断流）**：
+> - **严禁**再把整支 60–80 秒视频的全部 4 拍动画硬塞进单个 `700–1100` 行的 `compositions/stage.html`（单次输出过长极易触发流式连接断流并反复重试卡死，也会触发 HyperFrames `composition_file_too_large` 警告）。
+> - **必须拆成「公共引擎 + 4 拍独立 JS 模块 + 极薄 `stage.html` 调度壳」**：
+>   - `assets/engine.js`（**≤250 行**）：确定性工具（`clamp / lerp / seg / spring / mulberry`）、暖纸纹理预烘焙、本风格核心绘制原语（纸偶/等距/橡皮管/画笔），全部挂到 `window.PANGHU`。
+>   - `assets/act1.js` ~ `assets/act4.js`（**每个 ≤240 行，每轮最多写 1–2 个文件**）：分别注册 `window.PANGHU.drawAct1(g, t)` ~ `drawAct4(g, t)`，共享同一块 Canvas 2D 世界坐标，既保证小文件秒级落盘，又 100% 保留跨拍连续运镜与撕纸过渡。
+>   - `compositions/stage.html`（**≤60 行**）：极薄调度壳，只放 `<canvas id="c" data-layout-allow-overflow>` 和 `hf-seek` 事件分发。
+
+搭建工程时，无需使用 `lemo-opuscar` 的 `build.sh` / `mux.sh`，直接按以下模块化标准架构写进 HyperFrames 项目即可（硬件 GPU 秒级渲染）：
 
 ```html
-<!-- index.html（以 16:9 1920×1080 或 9:16 1080×1920 为例） -->
-<div id="root" data-composition-id="main" data-start="0" data-duration="<总时长>" data-width="1920" data-height="1080">
-  <!-- 1. 全代码手绘 Canvas 2D 主舞台 -->
+<!-- index.html（以 9:16 1080×1920 或 16:9 1920×1080 为例） -->
+<head>
+  <meta charset="UTF-8">
+  <script src="assets/gsap.min.js"></script>
+  <!-- 按顺序加载模块化纯函数引擎与 4 拍场景（HyperFrames 自动打包并共享到 window.PANGHU） -->
+  <script src="assets/engine.js"></script>
+  <script src="assets/act1.js"></script>
+  <script src="assets/act2.js"></script>
+  <script src="assets/act3.js"></script>
+  <script src="assets/act4.js"></script>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="<总时长>" data-width="1080" data-height="1920">
+  <!-- 1. 全代码手绘 Canvas 2D 主舞台（极薄调度壳 ≤60 行） -->
   <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
        data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="<总时长>"
-       data-width="1920" data-height="1080" style="position:absolute;inset:0;z-index:10;"></div>
+       data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:10;"></div>
 
   <!-- 2. 胖虎确定性大字字幕层（独立于画布运镜，始终清晰稳固） -->
   <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html"
        data-track-kind="captions" data-track-index="2" data-start="0" data-duration="<总时长>"
-       data-width="1920" data-height="1080" style="position:absolute;inset:0;z-index:50;"></div>
+       data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:50;"></div>
 
-  <!-- 3. 豆包小何配音 + 温暖 BGM -->
-  <audio id="vo-seg1" class="clip" src="assets/audio/seg1.mp3" data-start="0" data-duration="..." data-volume="1" data-track-index="3"></audio>
+  <!-- 3. 第 0 帧内置封面（0.00–0.60s，含主体公司名） -->
+  <div id="cover" class="clip" data-composition-id="cover" data-composition-src="compositions/cover.html"
+       data-track-kind="graphics" data-track-index="3" data-start="0" data-duration="0.60"
+       data-width="1080" data-height="1920" style="position:absolute;inset:0;z-index:90;"></div>
+
+  <!-- 4. 豆包小何配音 + 温暖 BGM + 拟音 -->
+  <audio id="vo-seg1" class="clip" src="assets/audio/seg1.mp3" data-start="0.60" data-duration="..." data-volume="1" data-track-index="4"></audio>
   <audio id="bgm-main" class="clip" src="assets/bgm/03-inspired.mp3" data-start="0" data-duration="<总时长>"
-         data-volume="0.13" data-fade-in="0.3" data-fade-out="0.6" data-track-index="4"></audio>
+         data-volume="0.13" data-fade-in="0.3" data-fade-out="0.6" data-track-index="5"></audio>
 </div>
+</body>
 ```
 
-在 `compositions/stage.html`（`<template>` 内）接入 `hf-seek`：
+在 `compositions/stage.html`（`<template>` 内，保持 **≤60 行**）接入 `hf-seek`：
 
 ```html
-<canvas id="c" width="1920" height="1080" style="position:absolute;inset:0;width:100%;height:100%;display:block;"></canvas>
-<script>
-  // 1. 引入/内联 references/lemo-styles/lib.js 的确定性工具（禁用裸 Math.random / Date.now / requestAnimationFrame）
-  // 2. 按所选风格的 engine-ref（PEN/BLOB、joints/simulate、inkDraw/markerDraw、Stroke/Ink）编写纯函数 render(t)
-  function render(t) {
-    // 任意时刻 t 的画面完全由 t 唯一决定，支持任意跳帧与并发渲染
-  }
-  window.addEventListener("hf-seek", (e) => { render(e.detail.time); });
-  render(0);
-  // 注册空 paused timeline（避免 HyperFrames 等待超时）
-  window.__timelines = window.__timelines || {};
-  window.__timelines["stage"] = gsap.timeline({ paused: true });
-</script>
+<template>
+  <style>
+    @font-face { font-family: "PanghuSerif"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }
+    @font-face { font-family: "PanghuSans";  src: local("PingFang SC"), local("Heiti SC"), local("STHeiti");  font-weight: 100 900; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F1E8D2; }
+    canvas#c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  </style>
+  <div id="root" data-composition-id="stage" data-width="1080" data-height="1920">
+    <canvas id="c" width="1080" height="1920" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {
+      const c = document.getElementById("c");
+      const g = c.getContext("2d");
+      const P = window.PANGHU;
+      function render(t) {
+        P.renderFrame(g, t); // 内部按 t 分发到 P.drawAct1 ~ P.drawAct4（纯函数、零随机）
+      }
+      window.addEventListener("hf-seek", (e) => { render(e.detail.time); });
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["stage"] = gsap.timeline({ paused: true });
+    })();
+  </script>
+</template>
 ```
 
 ---

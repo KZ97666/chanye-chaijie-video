@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Style Template · 物理机关 / 弹珠沙盒风 (physics-sandbox)</title>
+<style>
+  @font-face {
+    font-family: "CJKDisplay";
+    src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti");
+    font-weight: 400 900;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 1080px;
+    height: 1440px;
+    overflow: hidden;
+    background: #F8F4EC;
+    font-family: "Inter", "CJKDisplay", sans-serif;
+  }
+  #root { position: relative; width: 1080px; height: 1440px; overflow: hidden; background: #F8F4EC; }
+  #stage { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+</style>
+</head>
+<body>
+<div id="root"
+  data-composition-id="main"
+  data-start="0"
+  data-duration="15"
+  data-width="1080"
+  data-height="1440"
+  data-no-timeline>
+  <canvas id="stage" width="1080" height="1440"></canvas>
+  <audio id="audio-mix" class="clip" src="assets/audio/mix.mp3" data-start="0" data-duration="15" data-volume="1" data-track-index="2"></audio>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const W = 1080, H = 1440;
+  const FONT = '"Inter", "CJKDisplay", sans-serif';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1, x = clamp(t, 0, 1); return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); };
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r);
+    c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+  }
+
+  // Reusable Galton Board deterministic 60Hz pre-simulator
+  function buildGaltonSim({ numBalls = 100, winnerIndices = [14,31,46,60,74,86], dur = 4.6, seed = 20261208 }) {
+    const fps = 60, steps = Math.ceil(fps * dur);
+    const ballR = 13.5, pegR = 9.5, left = 110, right = 970, floorY = 1090, binTop = 835, winL = 462, winR = 618;
+    const pegs = [];
+    for (let row = 0; row < 6; row++) {
+      const count = 4 + row, spacing = 108, startX = W/2 - ((count-1)*spacing)/2, py = 445 + row * 64;
+      for (let c = 0; c < count; c++) pegs.push({ x: startX + c * spacing, y: py });
+    }
+    const winSet = new Set(winnerIndices);
+    const rng = mulberry32(seed);
+    const balls = Array.from({ length: numBalls }, (_, i) => ({
+      x: W/2 + (rng() - 0.5) * 26, y: 350, vx: (rng() - 0.5) * 35, vy: 30 + rng() * 35,
+      spawnTime: 0.08 + (i / numBalls) * (dur * 0.56), active: false,
+      isWin: winSet.has(i), sideBias: (i % 2 === 0 ? -1 : 1) * (120 + rng() * 110)
+    }));
+    const frames = [], dt = 1 / fps, sdt = dt / 2;
+    for (let step = 0; step <= steps; step++) {
+      const st = step * dt;
+      for (let ss = 0; ss < 2; ss++) {
+        for (const b of balls) {
+          if (st < b.spawnTime) continue;
+          b.active = true; b.vy += 1280 * sdt;
+          if (b.y > 420 && b.y < binTop + 20) {
+            if (b.isWin) { b.vx += (W/2 - b.x) * 6.5 * sdt; b.vx *= 0.985; }
+            else if (b.y > 690 && Math.abs(b.x - W/2) < 105) b.vx += (b.x >= W/2 ? 1 : -1) * 1450 * sdt;
+            else b.vx += b.sideBias * 0.75 * sdt;
+          }
+          b.x += b.vx * sdt; b.y += b.vy * sdt;
+          for (const peg of pegs) {
+            const dx = b.x - peg.x, dy = b.y - peg.y, d = Math.hypot(dx, dy), minD = ballR + pegR;
+            if (d < minD && d > 0.001) {
+              const nx = dx / d, ny = dy / d;
+              b.x = peg.x + nx * minD; b.y = peg.y + ny * minD;
+              const vn = b.vx * nx + b.vy * ny;
+              if (vn < 0) { b.vx -= 1.52*vn*nx; b.vy -= 1.52*vn*ny; b.vx += (b.isWin ? (W/2 - b.x)*0.5 : (rng()-0.5)*85); }
+            }
+          }
+          if (b.x < left + ballR) { b.x = left + ballR; b.vx = Math.abs(b.vx)*0.55; }
+          if (b.x > right - ballR) { b.x = right - ballR; b.vx = -Math.abs(b.vx)*0.55; }
+          if (b.y > binTop) {
+            for (const wx of [winL, winR]) {
+              const dx = b.x - wx;
+              if (Math.abs(dx) < ballR + 5) {
+                if (b.isWin) { b.x = clamp(b.x, winL + ballR + 5, winR - ballR - 5); b.vx *= -0.4; }
+                else { b.x = dx < 0 ? wx - ballR - 5 : wx + ballR + 5; b.vx = (dx < 0 ? -1 : 1) * Math.abs(b.vx) * 0.5; }
+              }
+            }
+          }
+          if (b.y > floorY - ballR) { b.y = floorY - ballR; b.vy = -Math.abs(b.vy)*0.25; b.vx *= 0.86; }
+        }
+        for (let i = 0; i < numBalls; i++) {
+          const a = balls[i]; if (!a.active || a.y < binTop - 25) continue;
+          for (let j = i + 1; j < numBalls; j++) {
+            const b = balls[j]; if (!b.active || b.y < binTop - 25) continue;
+            const dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy, minD = ballR * 2.02;
+            if (d2 < minD*minD && d2 > 0.0001) {
+              const dist = Math.sqrt(d2), nx = dx/dist, ny = dy/dist, ov = (minD - dist)*0.5;
+              a.x -= nx*ov; a.y -= ny*ov; b.x += nx*ov; b.y += ny*ov;
+              const vn = (b.vx - a.vx)*nx + (b.vy - a.vy)*ny;
+              if (vn < 0) { const imp = -vn*0.42; a.vx -= imp*nx; a.vy -= imp*ny; b.vx += imp*nx; b.vy += imp*ny; }
+            }
+          }
+        }
+      }
+      const snap = []; let winCount = 0;
+      for (const b of balls) { if (!b.active) continue; if (b.isWin && b.y > binTop + 25) winCount++; snap.push({ x: b.x, y: b.y, isWin: b.isWin }); }
+      frames.push({ balls: snap, winCount });
+    }
+    return { pegs, frames, fps, ballR, pegR, left, right, floorY, binTop, winL, winR };
+  }
+
+  function drawSandboxBackdrop() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#FAF7F0"); bg.addColorStop(1, "#EFE8DA");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(120,108,88,0.11)";
+    for (let x = 54; x < W; x += 54) for (let y = 54; y < H; y += 54) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI*2); ctx.fill(); }
+  }
+
+  function drawMarble(x, y, r, colorMain, colorLight, colorDark) {
+    ctx.save();
+    ctx.fillStyle = "rgba(30,24,18,0.16)"; ctx.beginPath(); ctx.ellipse(x+3, y+5, r*0.96, r*0.88, 0, 0, Math.PI*2); ctx.fill();
+    const g = ctx.createRadialGradient(x - r*0.34, y - r*0.36, r*0.12, x, y, r);
+    g.addColorStop(0, colorLight); g.addColorStop(0.55, colorMain); g.addColorStop(1, colorDark);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.68)"; ctx.beginPath(); ctx.ellipse(x - r*0.32, y - r*0.35, r*0.28, r*0.17, -0.5, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawGear(cx, cy, outerR, teeth, angle, fillColor, rimColor, label = "") {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    ctx.shadowColor = "rgba(30,24,18,0.16)"; ctx.shadowBlur = 18; ctx.shadowOffsetY = 9;
+    const innerR = outerR - 22;
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = (i/teeth)*Math.PI*2, a1 = a0+(0.22/teeth)*Math.PI*2, a2 = a0+(0.48/teeth)*Math.PI*2, a3 = a0+(0.72/teeth)*Math.PI*2;
+      if (i === 0) ctx.moveTo(Math.cos(a0)*innerR, Math.sin(a0)*innerR); else ctx.lineTo(Math.cos(a0)*innerR, Math.sin(a0)*innerR);
+      ctx.lineTo(Math.cos(a1)*outerR, Math.sin(a1)*outerR); ctx.lineTo(Math.cos(a2)*outerR, Math.sin(a2)*outerR); ctx.lineTo(Math.cos(a3)*innerR, Math.sin(a3)*innerR);
+    }
+    ctx.closePath(); ctx.fillStyle = fillColor; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = rimColor; ctx.lineWidth = 4; ctx.stroke();
+    ctx.fillStyle = "#F5F0E6";
+    for (let k = 0; k < 4; k++) { const a = (k/4)*Math.PI*2; ctx.beginPath(); ctx.arc(Math.cos(a)*innerR*0.56, Math.sin(a)*innerR*0.56, innerR*0.17, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle = "#FAF7F0"; ctx.beginPath(); ctx.arc(0, 0, innerR*0.28, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = rimColor; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();
+    if (label) {
+      ctx.save(); ctx.fillStyle = "#1E293B"; ctx.font = `900 32px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(label, cx, cy + outerR + 36); ctx.restore();
+    }
+  }
+
+  function drawBrandChrome(t, subject = "主体公司名") {
+    ctx.save();
+    if (t >= 0.60) {
+      ctx.fillStyle = "#E8E2D6"; roundRect(ctx, 76, 68, 226, 52, 26); ctx.fill();
+      ctx.fillStyle = "#1E293B"; ctx.font = `800 30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(subject, 189, 95);
+    }
+    ctx.fillStyle = "#10B981"; ctx.beginPath(); ctx.arc(W - 224, 94, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#1E293B"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText("半只肥猫", W - 76, 95);
+    ctx.fillStyle = "rgba(30,41,59,0.52)"; ctx.font = `800 28px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("逻辑黑箱", 76, H - 72);
+    ctx.restore();
+  }
+
+  function drawSubtitle(text, alpha = 1) {
+    if (!text || alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 46px ${FONT}`;
+    const pw = Math.min(W - 110, ctx.measureText(text).width + 68), ph = 84, px = (W - pw) / 2, py = 1220;
+    ctx.shadowColor = "rgba(30,24,18,0.14)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = "#1E293B"; roundRect(ctx, px, py, pw, ph, 22); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = "#FAF7F0"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, W / 2, py + ph / 2 + 1);
+    ctx.restore();
+  }
+
+  const galton = buildGaltonSim({});
+
+  // Replace renderAt(t) scenes per episode storyboard & Doubao Seed-TTS timestamps
+  function renderAt(t) {
+    ctx.clearRect(0, 0, W, H);
+    drawSandboxBackdrop();
+    drawGear(335, 710, 142, 14, t * 2.0, "#2563EB", "#1D4ED8", "核心引擎");
+    drawGear(600, 650, 110, 11, -t * 2.0 * (14/11) + 0.25, "#D97706", "#B45309", "传导环节");
+    drawBrandChrome(t, "主体公司名");
+  }
+
+  window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+  renderAt(0);
+})();
+</script>
+</body>
+</html>

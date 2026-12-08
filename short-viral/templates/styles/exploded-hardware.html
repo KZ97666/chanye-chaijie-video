@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Style Template · Apple 发布会级 3D 硬件爆炸解剖风 (exploded-hardware)</title>
+<style>
+  @font-face {
+    font-family: "CJKDisplay";
+    src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti");
+    font-weight: 400 900;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1440px; overflow: hidden; background: #F4F6F9; font-family: "Inter", "CJKDisplay", sans-serif; }
+  #root { position: relative; width: 1080px; height: 1440px; overflow: hidden; background: #F4F6F9; }
+  #stage { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1440" data-no-timeline>
+  <canvas id="stage" width="1080" height="1440"></canvas>
+  <audio id="audio-mix" class="clip" src="assets/audio/mix.mp3" data-start="0" data-duration="15" data-volume="1" data-track-index="2"></audio>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const W = 1080, H = 1440;
+  const FONT = '"Inter", "CJKDisplay", sans-serif';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeInOutCubic = (t) => { const x = clamp(t, 0, 1); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x+2, 3)/2; };
+  const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1, x = clamp(t, 0, 1); return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); };
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r);
+    c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+  }
+
+  function isoProj(cx, cy, x, y, z, yaw = 0, pitch = 0.46, scale = 1.0) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const rx = x * c - z * s, rz = x * s + z * c;
+    return { x: cx + (rx - rz) * 0.866 * scale, y: cy + (rx + rz) * pitch * scale - y * scale };
+  }
+
+  function drawIsoSlab(cx, cy, x0, x1, z0, z1, yBot, yTop, colors, opts = {}) {
+    const yaw = opts.yaw || 0, pitch = opts.pitch || 0.46, sc = opts.scale || 1;
+    const p = (x, y, z) => isoProj(cx, cy, x, y, z, yaw, pitch, sc);
+    const t0 = p(x0,yTop,z0), t1 = p(x1,yTop,z0), t2 = p(x1,yTop,z1), t3 = p(x0,yTop,z1);
+    const b1 = p(x1,yBot,z0), b2 = p(x1,yBot,z1), b3 = p(x0,yBot,z1);
+    ctx.save(); ctx.globalAlpha = opts.alpha ?? 1;
+    ctx.beginPath(); ctx.moveTo(t3.x,t3.y); ctx.lineTo(t2.x,t2.y); ctx.lineTo(b2.x,b2.y); ctx.lineTo(b3.x,b3.y); ctx.closePath();
+    ctx.fillStyle = colors.left; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(t1.x,t1.y); ctx.lineTo(t2.x,t2.y); ctx.lineTo(b2.x,b2.y); ctx.lineTo(b1.x,b1.y); ctx.closePath();
+    ctx.fillStyle = colors.right; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(t0.x,t0.y); ctx.lineTo(t1.x,t1.y); ctx.lineTo(t2.x,t2.y); ctx.lineTo(t3.x,t3.y); ctx.closePath();
+    if (colors.topGrad) { const g = ctx.createLinearGradient(t0.x,t0.y,t2.x,t2.y); g.addColorStop(0,colors.topGrad[0]); g.addColorStop(1,colors.topGrad[1]); ctx.fillStyle = g; }
+    else ctx.fillStyle = colors.top;
+    ctx.fill(); ctx.strokeStyle = colors.rim || "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawStudioBg() {
+    const g = ctx.createRadialGradient(W*0.5, H*0.42, 60, W*0.5, H*0.46, 980);
+    g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#F2F4F8"); g.addColorStop(1, "#DFE5EE");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = "rgba(100,116,139,0.16)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(76, 152); ctx.lineTo(W-76, 152); ctx.moveTo(76, 1185); ctx.lineTo(W-76, 1185); ctx.stroke(); ctx.restore();
+  }
+
+  function drawLayerBase(cx, cy, yOff, sc, yaw, flowT) {
+    drawIsoSlab(cx, cy, -185, 185, -135, 135, yOff, yOff+24, { topGrad: ["#E2E8F0","#CBD5E1"], left: "#94A3B8", right: "#64748B", rim: "#FFFFFF" }, { scale: sc, yaw });
+    drawIsoSlab(cx, cy, 135, 172, -120, 120, yOff+24, yOff+42, { topGrad: ["#38BDF8","#0284C7"], left: "#0284C7", right: "#0369A1", rim: "#BAE6FD" }, { scale: sc, yaw });
+    for (let k = 0; k < 4; k++) {
+      const pt = isoProj(cx, cy, 154, yOff+44, lerp(-105, 105, (flowT*0.8 + k*0.25)%1), yaw, 0.46, sc);
+      ctx.fillStyle = "#E0F2FE"; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5.5*sc, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  function drawLayerPCB(cx, cy, yOff, sc, yaw, heat = 0) {
+    drawIsoSlab(cx, cy, -180, 180, -130, 130, yOff, yOff+16, { topGrad: ["#1E293B","#0F172A"], left: "#0F172A", right: "#020617", rim: "rgba(148,163,184,0.35)" }, { scale: sc, yaw });
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) {
+      const gx = -118 + c*78, gz = -52 + r*104;
+      drawIsoSlab(cx, cy, gx-28, gx+28, gz-30, gz+30, yOff+16, yOff+28, {
+        topGrad: heat > 0.3 ? ["#FB923C","#EF4444"] : ["#38BDF8","#0284C7"],
+        left: heat > 0.3 ? "#DC2626" : "#0369A1", right: heat > 0.3 ? "#991B1B" : "#075985",
+        rim: heat > 0.3 ? "#FED7AA" : "#BAE6FD"
+      }, { scale: sc, yaw });
+    }
+  }
+
+  function drawLayerCopperPlate(cx, cy, yOff, sc, yaw) {
+    drawIsoSlab(cx, cy, -168, 168, -118, 118, yOff, yOff+18, { topGrad: ["#F59E0B","#B45309"], left: "#B45309", right: "#78350F", rim: "#FDE68A" }, { scale: sc, yaw });
+    ctx.save(); ctx.strokeStyle = "#38BDF8"; ctx.lineWidth = 5.5*sc; ctx.lineCap = "round"; ctx.beginPath();
+    for (let r = 0; r < 4; r++) {
+      const zz = -72 + r*48, pL = isoProj(cx,cy,-135,yOff+21,zz,yaw,0.46,sc), pR = isoProj(cx,cy,135,yOff+21,zz,yaw,0.46,sc);
+      if (r === 0) ctx.moveTo(pL.x, pL.y); ctx.lineTo(r%2===0 ? pR.x : pL.x, r%2===0 ? pR.y : pL.y);
+    }
+    ctx.stroke(); ctx.restore();
+  }
+
+  function drawLayerLid(cx, cy, yOff, sc, yaw, alpha = 1) {
+    drawIsoSlab(cx, cy, -188, 188, -138, 138, yOff, yOff+18, { topGrad: ["#FFFFFF","#DCE3EC"], left: "#CBD5E1", right: "#94A3B8", rim: "#FFFFFF" }, { scale: sc, yaw, alpha });
+  }
+
+  function drawCallout(ax, ay, lx, ly, title, sub, accent = "#0284C7", alignRight = false, alpha = 1) {
+    if (alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(ax, ay, 8, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = accent; ctx.lineWidth = 2.8; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(lerp(ax,lx,0.45), ly); ctx.lineTo(lx, ly); ctx.stroke();
+    ctx.textAlign = alignRight ? "right" : "left"; ctx.textBaseline = "bottom"; ctx.fillStyle = "#0F172A"; ctx.font = `900 34px ${FONT}`;
+    ctx.fillText(title, alignRight ? lx-12 : lx+12, ly-4);
+    if (sub) { ctx.textBaseline = "top"; ctx.fillStyle = accent; ctx.font = `800 28px ${FONT}`; ctx.fillText(sub, alignRight ? lx-12 : lx+12, ly+4); }
+    ctx.restore();
+  }
+
+  function drawBrandChrome(t, subject = "主体公司名") {
+    ctx.save();
+    if (t >= 0.60) {
+      ctx.fillStyle = "rgba(15,23,42,0.06)"; roundRect(ctx, 76, 68, 226, 52, 26); ctx.fill();
+      ctx.fillStyle = "#0F172A"; ctx.font = `800 30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(subject, 189, 95);
+    }
+    ctx.fillStyle = "#0284C7"; ctx.beginPath(); ctx.arc(W-224, 94, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#0F172A"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText("半只肥猫", W-76, 95);
+    ctx.fillStyle = "rgba(15,23,42,0.46)"; ctx.font = `700 28px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("逻辑黑箱", 76, H-72);
+    ctx.restore();
+  }
+
+  function drawSubtitle(text, alpha = 1) {
+    if (!text || alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 46px ${FONT}`;
+    const pw = Math.min(W-110, ctx.measureText(text).width+68), ph = 82, px = (W-pw)/2, py = 1222;
+    ctx.shadowColor = "rgba(15,23,42,0.10)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = "rgba(255,255,255,0.95)"; roundRect(ctx, px, py, pw, ph, 20); ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(15,23,42,0.08)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#0F172A"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(text, W/2, py+ph/2+1); ctx.restore();
+  }
+
+  // Replace renderAt(t) scenes per episode storyboard & Doubao Seed-TTS timestamps
+  function renderAt(t) {
+    ctx.clearRect(0, 0, W, H); drawStudioBg();
+    const exp = easeOutCubic(invLerp(0.6, 2.2, t));
+    drawLayerBase(W/2, 920, 0, 1.15, 0.14, t);
+    drawLayerPCB(W/2, 920, 60 + 80*exp, 1.15, 0.14, 0);
+    drawLayerCopperPlate(W/2, 920, 120 + 180*exp, 1.15, 0.14);
+    drawLayerLid(W/2, 920, 180 + 280*exp, 1.15, 0.14, 0.65);
+    drawBrandChrome(t, "主体公司名");
+  }
+
+  window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+  renderAt(0);
+})();
+</script>
+</body>
+</html>

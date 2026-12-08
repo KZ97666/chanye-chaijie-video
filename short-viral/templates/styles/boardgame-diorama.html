@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Style Template · 微缩桌游 / 黏土棋盘沙盘风 (boardgame-diorama)</title>
+<style>
+  @font-face {
+    font-family: "CJKDisplay";
+    src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti");
+    font-weight: 400 900;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1080px; height: 1440px; overflow: hidden; background: #EFE7D8; font-family: "Inter", "CJKDisplay", sans-serif; }
+  #root { position: relative; width: 1080px; height: 1440px; overflow: hidden; background: #EFE7D8; }
+  #stage { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1080" data-height="1440" data-no-timeline>
+  <canvas id="stage" width="1080" height="1440"></canvas>
+  <audio id="audio-mix" class="clip" src="assets/audio/mix.mp3" data-start="0" data-duration="15" data-volume="1" data-track-index="2"></audio>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  const W = 1080, H = 1440;
+  const FONT = '"Inter", "CJKDisplay", sans-serif';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1, x = clamp(t, 0, 1); return 1 + c3*Math.pow(x-1,3) + c1*Math.pow(x-1,2); };
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x+r, y); c.arcTo(x+w, y, x+w, y+h, r);
+    c.arcTo(x+w, y+h, x, y+h, r); c.arcTo(x, y+h, x, y, r); c.arcTo(x, y, x+w, y, r); c.closePath();
+  }
+
+  function drawTabletopBg() {
+    const bg = ctx.createRadialGradient(W*0.5, H*0.45, 100, W*0.5, H*0.5, 980);
+    bg.addColorStop(0, "#FAF4E8"); bg.addColorStop(0.65, "#EFE5D2"); bg.addColorStop(1, "#DFCFAE");
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.strokeStyle = "rgba(138,108,72,0.08)"; ctx.lineWidth = 2;
+    for (let y = 120; y < H; y += 160) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+    ctx.restore();
+  }
+
+  function boardIso(cx, cy, gx, gy, tileS = 98) {
+    return { x: cx + (gx - gy) * tileS, y: cy + (gx + gy) * tileS * 0.54 };
+  }
+
+  function drawClayTile(cx, cy, gx, gy, tileS, thickness, colors, liftY = 0, scale = 1) {
+    if (scale <= 0.01) return;
+    const s = tileS * 0.92 * scale, p = boardIso(cx, cy, gx, gy, tileS), x = p.x, y = p.y - liftY, hw = s, hd = s*0.54;
+    ctx.save();
+    ctx.fillStyle = "rgba(86,62,36,0.14)";
+    ctx.beginPath(); ctx.moveTo(x,y+thickness+hd+10); ctx.lineTo(x+hw+6,y+thickness+10); ctx.lineTo(x,y+thickness-hd+10); ctx.lineTo(x-hw-6,y+thickness+10); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x-hw,y); ctx.lineTo(x,y+hd); ctx.lineTo(x,y+hd+thickness); ctx.lineTo(x-hw,y+thickness); ctx.closePath(); ctx.fillStyle = colors.left; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+hw,y); ctx.lineTo(x,y+hd); ctx.lineTo(x,y+hd+thickness); ctx.lineTo(x+hw,y+thickness); ctx.closePath(); ctx.fillStyle = colors.right; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x,y-hd); ctx.lineTo(x+hw,y); ctx.lineTo(x,y+hd); ctx.lineTo(x-hw,y); ctx.closePath(); ctx.fillStyle = colors.top; ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.65)"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+  }
+
+  function drawClayPawn(x, y, scale, mainCol, lightCol, darkCol, crowned = false) {
+    if (scale <= 0.01) return;
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.fillStyle = "rgba(60,42,24,0.22)"; ctx.beginPath(); ctx.ellipse(0, 4, 24, 12, 0, 0, Math.PI*2); ctx.fill();
+    const bg = ctx.createLinearGradient(-18,-40,18,0); bg.addColorStop(0,lightCol); bg.addColorStop(0.55,mainCol); bg.addColorStop(1,darkCol);
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(-20,0); ctx.quadraticCurveTo(-18,-36,0,-44); ctx.quadraticCurveTo(18,-36,20,0); ctx.ellipse(0,0,20,9,0,0,Math.PI); ctx.closePath(); ctx.fill();
+    const hg = ctx.createRadialGradient(-6,-58,3,0,-52,17); hg.addColorStop(0,lightCol); hg.addColorStop(0.6,mainCol); hg.addColorStop(1,darkCol);
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0,-52,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,0.68)"; ctx.beginPath(); ctx.ellipse(-5,-58,5,3,-0.4,0,Math.PI*2); ctx.fill();
+    if (crowned) {
+      ctx.fillStyle = "#F59E0B"; ctx.beginPath();
+      ctx.moveTo(-11,-67); ctx.lineTo(-14,-80); ctx.lineTo(-4,-73); ctx.lineTo(0,-83); ctx.lineTo(4,-73); ctx.lineTo(14,-80); ctx.lineTo(11,-67);
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#FEF08A"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawClayCoin(x, y, rx, ry, thickness, isGold = true) {
+    ctx.save();
+    ctx.fillStyle = isGold ? "#D97706" : "#94A3B8";
+    ctx.beginPath(); ctx.ellipse(x,y+thickness,rx,ry,0,0,Math.PI); ctx.lineTo(x-rx,y); ctx.ellipse(x,y,rx,ry,0,Math.PI,0,true); ctx.closePath(); ctx.fill();
+    const g = ctx.createLinearGradient(x-rx,y-ry,x+rx,y+ry);
+    if (isGold) { g.addColorStop(0,"#FEF08A"); g.addColorStop(0.55,"#F59E0B"); g.addColorStop(1,"#D97706"); }
+    else { g.addColorStop(0,"#F1F5F9"); g.addColorStop(0.6,"#CBD5E1"); g.addColorStop(1,"#94A3B8"); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = isGold ? "#FFFBEB" : "#FFFFFF"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+  }
+
+  const PAL = {
+    cream: { top: "#FFFBF2", left: "#E8DFCE", right: "#D6CBB6" },
+    sage:  { top: "#C7E8CA", left: "#95CE9B", right: "#74B57B" },
+    coral: { top: "#F8967E", left: "#E85D3F", right: "#C9462B" },
+    gold:  { top: "#FDE68A", left: "#F59E0B", right: "#D97706" },
+    grey:  { top: "#E2E8F0", left: "#CBD5E1", right: "#94A3B8" }
+  };
+
+  function drawBoard(cx, cy, tileS, getTileStyle) {
+    const pT = boardIso(cx,cy,-0.65,-0.65,tileS), pR = boardIso(cx,cy,3.65,-0.65,tileS), pB = boardIso(cx,cy,3.65,3.65,tileS), pL = boardIso(cx,cy,-0.65,3.65,tileS);
+    ctx.save(); ctx.shadowColor = "rgba(80,55,28,0.22)"; ctx.shadowBlur = 38; ctx.shadowOffsetY = 22;
+    ctx.fillStyle = "#B58454"; ctx.beginPath(); ctx.moveTo(pT.x,pT.y+18); ctx.lineTo(pR.x,pR.y+18); ctx.lineTo(pB.x,pB.y+44); ctx.lineTo(pL.x,pL.y+18); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.fillStyle = "#D4A373"; ctx.beginPath(); ctx.moveTo(pT.x,pT.y); ctx.lineTo(pR.x,pR.y); ctx.lineTo(pB.x,pB.y); ctx.lineTo(pL.x,pL.y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#F5E6D3"; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+    for (let sum = 0; sum <= 6; sum++) for (let gx = 0; gx < 4; gx++) {
+      const gy = sum - gx; if (gy < 0 || gy >= 4) continue;
+      const st = getTileStyle(gx, gy);
+      drawClayTile(cx, cy, gx, gy, tileS, st.thick || 20, st.colors, st.lift || 0, st.scale ?? 1);
+    }
+  }
+
+  function drawBrandChrome(t, subject = "主体公司名") {
+    ctx.save();
+    if (t >= 0.60) {
+      ctx.fillStyle = "#FFFBF2"; roundRect(ctx, 76, 68, 226, 52, 26); ctx.fill();
+      ctx.strokeStyle = "#D4A373"; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = "#3E2C1C"; ctx.font = `800 30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(subject, 189, 95);
+    }
+    ctx.fillStyle = "#F27457"; ctx.beginPath(); ctx.arc(W-224, 94, 8, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#3E2C1C"; ctx.font = `900 32px ${FONT}`; ctx.textAlign = "right"; ctx.textBaseline = "middle"; ctx.fillText("半只肥猫", W-76, 95);
+    ctx.fillStyle = "rgba(62,44,28,0.52)"; ctx.font = `800 28px ${FONT}`; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText("逻辑黑箱", 76, H-72);
+    ctx.restore();
+  }
+
+  function drawSubtitle(text, alpha = 1) {
+    if (!text || alpha <= 0.01) return;
+    ctx.save(); ctx.globalAlpha = alpha; ctx.font = `800 46px ${FONT}`;
+    const pw = Math.min(W-110, ctx.measureText(text).width+68), ph = 84, px = (W-pw)/2, py = 1220;
+    ctx.fillStyle = "#3E2C1C"; roundRect(ctx, px, py, pw, ph, 24); ctx.fill();
+    ctx.strokeStyle = "#E9C46A"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "#FFFBF2"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(text, W/2, py+ph/2+1); ctx.restore();
+  }
+
+  // Replace renderAt(t) scenes per episode storyboard & Doubao Seed-TTS timestamps
+  function renderAt(t) {
+    ctx.clearRect(0, 0, W, H); drawTabletopBg();
+    drawBoard(W/2, 740, 92, (gx, gy) => ({ colors: (gx+gy)%2===0 ? PAL.sage : PAL.cream, thick: 20 }));
+    const p = boardIso(W/2, 740, 1.5, 1.5, 92);
+    drawClayPawn(p.x, p.y, 1.1, "#10B981", "#A7F3D0", "#047857", true);
+    drawBrandChrome(t, "主体公司名");
+  }
+
+  window.addEventListener("hf-seek", (e) => renderAt(e.detail.time));
+  renderAt(0);
+})();
+</script>
+</body>
+</html>
