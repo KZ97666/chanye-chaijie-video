@@ -128,7 +128,7 @@
     ctx.save();
     ctx.shadowColor = "rgba(15,23,42,0.12)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
     ctx.fillStyle = "#FFFFFF"; V.roundRect(ctx, x - 160, y - 54, 320, 108, 20); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = accent; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = accent; ctx.font = `900 46px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(val, x, y - 12);
     ctx.fillStyle = "#475569"; ctx.font = `800 28px ${FONT}`; ctx.fillText(title, x, y + 32);

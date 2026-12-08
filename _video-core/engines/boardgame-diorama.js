@@ -41,7 +41,7 @@
     const pB = boardIso(cx, cy, 3.65, 3.65, tileS), pL = boardIso(cx, cy, -0.65, 3.65, tileS);
     ctx.save(); ctx.shadowColor = "rgba(80,55,28,0.22)"; ctx.shadowBlur = 38; ctx.shadowOffsetY = 22;
     ctx.fillStyle = "#B58454"; ctx.beginPath(); ctx.moveTo(pT.x, pT.y + 18); ctx.lineTo(pR.x, pR.y + 18); ctx.lineTo(pB.x, pB.y + 44); ctx.lineTo(pL.x, pL.y + 18); ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = "#D4A373"; ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pL.x, pL.y); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.fillStyle = "#D4A373"; ctx.beginPath(); ctx.moveTo(pT.x, pT.y); ctx.lineTo(pR.x, pR.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pL.x, pL.y); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = "#F5E6D3"; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
     for (let sum = 0; sum <= 6; sum++) for (let gx = 0; gx < 4; gx++) {
       const gy = sum - gx; if (gy < 0 || gy >= 4) continue;
@@ -83,7 +83,7 @@
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.04); ctx.scale(sc, sc);
     ctx.shadowColor = "rgba(62,44,28,0.22)"; ctx.shadowBlur = 32; ctx.shadowOffsetY = 14;
     ctx.fillStyle = "#FFFBF2"; V.roundRect(ctx, -260, -165, 520, 330, 26); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = "#F59E0B"; ctx.lineWidth = 6; ctx.stroke();
     ctx.fillStyle = "#F27457"; V.roundRect(ctx, -110, -140, 220, 48, 24); ctx.fill();
     ctx.fillStyle = "#FFFBF2"; ctx.font = `900 30px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(tag, 0, -115);

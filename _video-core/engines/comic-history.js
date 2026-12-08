@@ -43,7 +43,7 @@
     ctx.shadowColor = "rgba(31,27,24,0.22)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 8;
     // Torso cutout
     ctx.fillStyle = col; V.roundRect(ctx, -56, -12, 112, 128, 22); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = "#1F1B18"; ctx.lineWidth = 6; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = "#1F1B18"; ctx.lineWidth = 6; ctx.stroke();
     // Articulated arms with brass brads
     [[-56, 16, armL, -1], [56, 16, armR, 1]].forEach(([ax, ay, ang, dir]) => {
       ctx.save(); ctx.translate(ax, ay); ctx.rotate(ang);

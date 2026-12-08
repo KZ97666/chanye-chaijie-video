@@ -37,7 +37,7 @@
     if (tearTop) { for (let px = 0; px <= w; px += 14) ctx.lineTo(px, (V.hash(seed * 19 + px) - 0.5) * 11); } else ctx.lineTo(w, 0);
     ctx.lineTo(w, h);
     if (tearBot) { for (let px = w; px >= 0; px -= 14) ctx.lineTo(px, h + (V.hash(seed * 31 + px) - 0.5) * 13); } else ctx.lineTo(0, h);
-    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
     ctx.strokeStyle = "rgba(30,24,18,0.10)"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
   }
 

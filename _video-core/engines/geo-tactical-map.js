@@ -101,7 +101,7 @@
       ctx.shadowColor = "rgba(0,0,0,0.65)"; ctx.shadowBlur = 12;
       ctx.fillStyle = colors.text || "#FFFFFF"; ctx.font = `900 52px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "bottom";
       ctx.fillText(valText, base.x, topY - hd - 14);
-      ctx.shadowBlur = 0;
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
     }
     if (label) {
       ctx.fillStyle = "#E2E8F0"; ctx.font = `800 32px ${FONT}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
@@ -136,13 +136,13 @@
       if (i === 0) ctx.moveTo(last.x, last.y); else ctx.lineTo(last.x, last.y);
     }
     ctx.stroke();
-    ctx.shadowBlur = 0; ctx.strokeStyle = "#FFFFFF"; ctx.globalAlpha = (opts.alpha ?? 1) * 0.45;
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = "#FFFFFF"; ctx.globalAlpha = (opts.alpha ?? 1) * 0.45;
     ctx.lineWidth = Math.max(2, (opts.width || 6) * 0.32); ctx.stroke();
     if (opts.showDot) {
       ctx.globalAlpha = opts.alpha ?? 1; ctx.setLineDash([]);
       ctx.fillStyle = "#FFFFFF"; ctx.shadowColor = col; ctx.shadowBlur = 14;
       ctx.beginPath(); ctx.arc(last.x, last.y, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke();
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke();
     }
     ctx.restore();
   }
@@ -173,7 +173,7 @@
     ctx.save(); ctx.globalAlpha = alpha;
     ctx.fillStyle = "rgba(10, 23, 40, 0.86)";
     ctx.shadowColor = "rgba(0,0,0,0.45)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
-    V.roundRect(ctx, x, y, w, h, 20); ctx.fill(); ctx.shadowBlur = 0;
+    V.roundRect(ctx, x, y, w, h, 20); ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
     ctx.strokeStyle = "rgba(148,163,184,0.24)"; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = accent; V.roundRect(ctx, x + 24, y, w - 48, 5, 3); ctx.fill();
     ctx.strokeStyle = accent; ctx.lineWidth = 3.5;
@@ -197,7 +197,7 @@
     }
     ctx.globalAlpha = 1; ctx.shadowColor = color; ctx.shadowBlur = 16;
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2); ctx.fill();
     if (label) {
       ctx.font = `900 30px ${FONT}`;
       const tw = ctx.measureText(label).width + 28;

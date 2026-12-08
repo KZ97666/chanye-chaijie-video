@@ -108,7 +108,7 @@
     ctx.translate(x + w / 2, y + h / 2); ctx.rotate(opts.rot ?? -0.025); ctx.translate(-w / 2, -h / 2);
     ctx.shadowColor = "rgba(20,16,10,0.22)"; ctx.shadowBlur = 28; ctx.shadowOffsetY = 12;
     ctx.fillStyle = "#F5EFE2"; roundRect(ctx, 0, 0, w, h, 18); ctx.fill();
-    ctx.shadowBlur = 0; ctx.strokeStyle = "#D6CBB6"; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"; ctx.strokeStyle = "#D6CBB6"; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = "rgba(232,216,172,0.78)"; ctx.fillRect(w * 0.36, -16, w * 0.28, 32);
     ctx.fillStyle = "#8B5E34"; ctx.font = `800 30px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "top";
     ctx.fillText(title, 38, 34);

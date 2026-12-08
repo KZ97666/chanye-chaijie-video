@@ -116,7 +116,7 @@
       if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR); else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
       ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR); ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR); ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
     }
-    ctx.closePath(); ctx.fillStyle = fillC; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.closePath(); ctx.fillStyle = fillC; ctx.fill(); ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
     ctx.strokeStyle = rimC; ctx.lineWidth = 4; ctx.stroke();
     ctx.fillStyle = "#FAF7F0"; ctx.beginPath(); ctx.arc(0, 0, innerR * 0.28, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = rimC; ctx.lineWidth = 5; ctx.stroke(); ctx.restore();

@@ -20,6 +20,8 @@ BAD_RUNTIME_RE = [
     (re.compile(r"\brequestAnimationFrame\s*\("), "requestAnimationFrame() forbidden in HyperFrames"),
     (re.compile(r"repeat\s*:\s*-1"), "GSAP repeat:-1 hangs headless render"),
     (re.compile(r"<(?:script|link)[^>]+https?://", re.I), "External CDN URL forbidden"),
+    (re.compile(r"shadowBlur\s*=\s*0\s*;(?![^\n]{0,100}shadowColor\s*=\s*[\"']transparent[\"'])"),
+     "Canvas shadowBlur=0 without resetting shadowOffsetX/Y=0 and shadowColor='transparent' causes text ghosting"),
 ]
 FEIMAO_BAD_LABELS = ["产业快拆", "60秒拆解", "· 产业拆解", "· 产业快拆"]
 PANGHU_CROSS_BLEED = ["半只肥猫", "逻辑黑箱", "不声不响的卡点", "排雷三问"]
