@@ -31,7 +31,7 @@ PROFILES = {
         "tail_pad": 0.50,
         "bgm": "01-tech-live.mp3",
         "bgm_vol": 0.14,
-        "context": "用自然从容的财经产业解说语气，像给懂行的朋友拆账，重点数字略作停顿，不要播音腔",
+        "context": "用自然从容的硬核科技产业解说语气，像给懂行的朋友拆解关键工序和物理卡点，重点技术词略作停顿，不要播音腔",
     },
     "feimao-short": {
         "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
@@ -42,7 +42,7 @@ PROFILES = {
         "tail_pad": 0.50,
         "bgm": "01-tech-live.mp3",
         "bgm_vol": 0.14,
-        "context": "用干脆紧凑的新闻产业快拆语气，像给懂行的朋友掀底牌，核心反差数字重音利落，不要播音腔",
+        "context": "用干脆紧凑的硬核科技快拆语气，像给懂行的朋友拆穿关键物理瓶颈，核心技术词与反差处重音利落，不要播音腔",
     },
     "panghu": {
         "speaker": "zh_female_xiaohe_uranus_bigtts",
@@ -60,7 +60,7 @@ PROFILES = {
 ACRONYM_RE = re.compile(r"(?<![A-Za-z])([A-Z]{2,5})(?![A-Za-z])")
 KEEP_WORDS = {"OK", "APP", "IT", "PC", "TV"}
 NUM_HL_RE = re.compile(
-    r"(\d+(?:\.\d+)?(?:万亿|亿元|万元|亿|万|倍|成|年|天|小时|分钟|秒|瓦|千瓦|兆瓦|伏|安|字节|纳米|微米|毫米|%|G|T|W|kW|MW|KB|MB|GB|TB|nm|mm|Hz)?)"
+    r"(\d+(?:\.\d+)?(?:万亿|亿元|万元|亿|万|倍|成|年|天|小时|分钟|毫秒|微秒|秒|℃|度|瓦|千瓦|兆瓦|伏|安|字节|纳米|微米|毫米|厘米|公里|米|颗|层|%|GHz|MHz|THz|Hz|Gbps|Tbps|Mbps|G|T|W|kW|MW|KB|MB|GB|TB|nm|μm|mm|cm)?)"
 )
 
 
