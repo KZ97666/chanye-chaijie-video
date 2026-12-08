@@ -24,7 +24,7 @@ import uuid
 PROFILES = {
     "feimao-full": {
         "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
-        "rate": 8,
+        "rate": 6,
         "lufs": -15.0,
         "gap": 0.30,
         "cover_dur": 0.60,
@@ -35,7 +35,7 @@ PROFILES = {
     },
     "feimao-short": {
         "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
-        "rate": 12,
+        "rate": 9,
         "lufs": -15.0,
         "gap": 0.22,
         "cover_dur": 0.55,
