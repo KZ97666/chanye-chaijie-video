@@ -312,7 +312,7 @@ def write_wav(path, samples):
         wf.writeframes(raw)
 
 
-def prepare_bgm(bgm_in: str, bgm_out: str, duration: float, vacuums: list, vac_dur: float, vocal_carve: bool = False):
+def prepare_bgm(bgm_in: str, bgm_out: str, duration: float, vacuums: list, vac_dur: float, vocal_carve: bool = False, start_sec: float = 0.0):
     filters = []
     if vocal_carve:
         # Normalize quiet ambient BGM to -14 LUFS first, then carve 2.4kHz so voice stays crystal-clear
@@ -323,8 +323,11 @@ def prepare_bgm(bgm_in: str, bgm_out: str, duration: float, vacuums: list, vac_d
         s = max(0.0, vt - vac_dur)
         e = vt
         filters.append(f"volume=enable='between(t,{s:.3f},{e:.3f})':volume=0.02")
-    cmd = [
-        "ffmpeg", "-y", "-stream_loop", "-1", "-i", bgm_in,
+    cmd = ["ffmpeg", "-y", "-stream_loop", "-1"]
+    if start_sec > 0.0:
+        cmd += ["-ss", f"{start_sec:.2f}"]
+    cmd += [
+        "-i", bgm_in,
         "-t", f"{duration:.2f}", "-af", ",".join(filters),
         "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "160k", bgm_out
     ]
@@ -342,6 +345,7 @@ def main():
     ap.add_argument("--vacuums", default="", help="Comma-separated timestamps (sec) for 0.25s pre-climax BGM silence")
     ap.add_argument("--vacuum-dur", type=float, default=0.25)
     ap.add_argument("--vocal-carve", action="store_true", help="Gently carve 2.4kHz on BGM for airy human podcast voice")
+    ap.add_argument("--bgm-start", type=float, default=0.0, help="Start offset (sec) in source BGM to skip quiet intro")
     args = ap.parse_args()
 
     if args.events and args.out:
@@ -352,7 +356,7 @@ def main():
 
     if args.bgm_in and args.bgm_out:
         vacs = [float(x) for x in args.vacuums.split(",") if x.strip()]
-        prepare_bgm(args.bgm_in, args.bgm_out, args.duration, vacs, args.vacuum_dur, vocal_carve=args.vocal_carve)
+        prepare_bgm(args.bgm_in, args.bgm_out, args.duration, vacs, args.vacuum_dur, vocal_carve=args.vocal_carve, start_sec=args.bgm_start)
 
 
 if __name__ == "__main__":

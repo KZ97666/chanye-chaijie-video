@@ -117,8 +117,63 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
     open(path, "w", encoding="utf-8").write(html)
 
 
-def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict):
+def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict, is3d: bool = False):
     cap_w = w - safe_l - safe_r
+    if is3d and w > h:
+        # 16:9 Cinema Frameless Subtitles: NO boxy border — soft bottom edge gradient scrim + crisp shadowed typography!
+        html = f"""<template>
+  <style>
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }}
+    #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
+    .cap-scrim {{
+      position: absolute; left: 0; right: 0; bottom: 0; height: 175px;
+      background: linear-gradient(to top, rgba(4, 7, 13, 0.80) 0%, rgba(4, 7, 13, 0.36) 58%, rgba(4, 7, 13, 0.0) 100%);
+      opacity: 0;
+    }}
+    .cap-scrim.show {{ opacity: 1; }}
+    .cap-wrap {{ position: absolute; left: {safe_l}px; top: 938px; width: {cap_w}px; height: 92px; display: flex; align-items: center; justify-content: center; }}
+    .cap-box {{
+      display: none; padding: 0 18px;
+      background: transparent; border: none; box-shadow: none;
+      color: #F8FAFC;
+      font-size: 52px; font-weight: 800; line-height: 1.24;
+      letter-spacing: 2.2px; white-space: nowrap; text-align: center;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95);
+    }}
+    .cap-box.show {{ display: inline-block; }}
+    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; text-shadow: 0 0 22px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0, 0, 0, 0.95); }}
+  </style>
+  <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
+    <div id="scrim" class="cap-scrim"></div>
+    <div class="cap-wrap"><div id="cap" class="cap-box"></div></div>
+  </div>
+  <script>
+    (function () {{
+      const el = document.getElementById("cap");
+      const sc = document.getElementById("scrim");
+      function seek(t) {{
+        const lines = window.__CAPTIONS || [];
+        let lo = 0, hi = lines.length - 1, html = "";
+        while (lo <= hi) {{
+          const mid = (lo + hi) >> 1;
+          if (t < lines[mid][0]) hi = mid - 1;
+          else if (t >= lines[mid][1]) lo = mid + 1;
+          else {{ html = lines[mid][2]; break; }}
+        }}
+        if (html) {{ el.innerHTML = html; el.classList.add("show"); sc.classList.add("show"); }}
+        else {{ el.innerHTML = ""; el.classList.remove("show"); sc.classList.remove("show"); }}
+      }}
+      window.addEventListener("hf-seek", function (e) {{ seek(e.detail.time); }});
+      seek(0);
+      window.__timelines = window.__timelines || {{}};
+      window.__timelines["captions"] = gsap.timeline({{ paused: true }});
+    }})();
+  </script>
+</template>
+"""
+        open(path, "w", encoding="utf-8").write(html)
+        return
     html = f"""<template>
   <style>
     @font-face {{ font-family: "CapFont"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }}
@@ -338,7 +393,7 @@ def main():
 
     # 3. Write thin compositions (zero bloat!)
     write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d)
-    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th)
+    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_3d)
     write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub)
 
     # 4. Write starter act stubs
