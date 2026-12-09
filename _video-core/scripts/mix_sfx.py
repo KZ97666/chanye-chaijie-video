@@ -168,6 +168,61 @@ def synth_pop(freq=520.0, dur=0.09):
     ]
 
 
+def synth_servo_whir(dur=0.65, f0=240.0, f1=620.0):
+    n, out, phase = int(SR * dur), [], 0.0
+    for i in range(n):
+        u = i / n
+        f = f0 + (f1 - f0) * (math.sin(math.pi * u) ** 0.85)
+        phase += 2 * math.pi * f / SR
+        env = math.sin(math.pi * u) ** 1.15
+        sig = 0.55 * math.sin(phase) + 0.28 * math.sin(phase * 2.02) + 0.14 * math.sin(phase * 4.0)
+        out.append(sig * env * 0.42)
+    return out
+
+
+def synth_metal_latch(dur=0.22):
+    n, out = int(SR * dur), []
+    for i in range(n):
+        t, u = i / SR, i / n
+        click1 = (math.sin(2 * math.pi * 1680 * t) + 0.6 * math.sin(2 * math.pi * 3140 * t)) * math.exp(-u * 28.0)
+        body = math.sin(2 * math.pi * 240 * (1 - 0.35 * u) * t) * math.exp(-u * 14.0)
+        out.append((0.55 * click1 + 0.50 * body) * 0.82)
+    return out
+
+
+def synth_sub_drop(dur=0.95, f0=96.0, f1=32.0):
+    n, out, phase = int(SR * dur), [], 0.0
+    for i in range(n):
+        u = i / n
+        phase += 2 * math.pi * (f0 * ((f1 / f0) ** (u ** 0.48))) / SR
+        env = math.exp(-u * 4.2) * (1.0 - math.exp(-u * 75.0))
+        out.append((0.88 * math.sin(phase) + 0.22 * math.sin(phase * 2.0) * math.exp(-u * 10.0)) * env * 0.92)
+    return out
+
+
+def synth_laser_pulse(dur=0.32, freq=1480.0):
+    n, out, phase = int(SR * dur), [], 0.0
+    for i in range(n):
+        u = i / n
+        f = freq * (1.25 - 0.65 * u)
+        phase += 2 * math.pi * f / SR
+        env = math.exp(-u * 8.0) * (1.0 - math.exp(-u * 160.0))
+        out.append((0.65 * math.sin(phase) + 0.3 * math.sin(phase * 2.5)) * env * 0.52)
+    return out
+
+
+def synth_deep_whoosh(dur=0.72, f_start=90.0, f_end=680.0, seed=7):
+    rng, n, out, lp = random.Random(seed), int(SR * dur), [], 0.0
+    for i in range(n):
+        u = i / n
+        env = math.sin(math.pi * u) ** 1.35
+        fc = f_start * ((f_end / f_start) ** (math.sin(math.pi * u * 0.85)))
+        lp += min(0.92, 2 * math.pi * fc / SR) * (rng.uniform(-1.0, 1.0) - lp)
+        sub = 0.28 * math.sin(2 * math.pi * (55.0 + 30.0 * math.sin(math.pi * u)) * (i / SR))
+        out.append((lp * 0.72 + sub) * env * 0.72)
+    return out
+
+
 def render_events(events, duration):
     buf = [0.0] * int(SR * max(1.0, duration))
     for idx, ev in enumerate(events):
@@ -229,6 +284,16 @@ def render_events(events, duration):
             count, step = int(ev.get("count", 20)), float(ev.get("step", 0.075))
             for k in range(count):
                 add_buf(buf, t + k * step, synth_coin(2200 + k * 55, 0.15), gain * 0.52)
+        elif kind == "servo_whir":
+            add_buf(buf, t, synth_servo_whir(max(0.45, dur)), gain)
+        elif kind == "metal_latch":
+            add_buf(buf, t, synth_metal_latch(0.22), gain)
+        elif kind == "sub_drop":
+            add_buf(buf, t, synth_sub_drop(max(0.75, dur)), gain)
+        elif kind == "laser_pulse":
+            add_buf(buf, t, synth_laser_pulse(dur, freq if freq > 500 else 1480.0), gain)
+        elif kind == "deep_whoosh":
+            add_buf(buf, t, synth_deep_whoosh(max(0.55, dur), seed=700 + idx), gain)
     return buf
 
 
@@ -247,8 +312,13 @@ def write_wav(path, samples):
         wf.writeframes(raw)
 
 
-def prepare_bgm(bgm_in: str, bgm_out: str, duration: float, vacuums: list, vac_dur: float):
-    filters = [f"afade=t=in:st=0:d=0.35", f"afade=t=out:st={max(0.0, duration - 0.65):.2f}:d=0.60"]
+def prepare_bgm(bgm_in: str, bgm_out: str, duration: float, vacuums: list, vac_dur: float, vocal_carve: bool = False):
+    filters = []
+    if vocal_carve:
+        # Normalize quiet ambient BGM to -14 LUFS first, then carve 2.4kHz so voice stays crystal-clear
+        filters.append("loudnorm=I=-14:TP=-1.5:LRA=11")
+        filters.append("equalizer=f=2400:width_type=q:width=1.1:g=-2.5")
+    filters += [f"afade=t=in:st=0:d=0.35", f"afade=t=out:st={max(0.0, duration - 0.65):.2f}:d=0.60"]
     for vt in vacuums:
         s = max(0.0, vt - vac_dur)
         e = vt
@@ -271,6 +341,7 @@ def main():
     ap.add_argument("--bgm-out", help="Output prepared BGM MP3")
     ap.add_argument("--vacuums", default="", help="Comma-separated timestamps (sec) for 0.25s pre-climax BGM silence")
     ap.add_argument("--vacuum-dur", type=float, default=0.25)
+    ap.add_argument("--vocal-carve", action="store_true", help="Gently carve 2.4kHz on BGM for airy human podcast voice")
     args = ap.parse_args()
 
     if args.events and args.out:
@@ -281,7 +352,7 @@ def main():
 
     if args.bgm_in and args.bgm_out:
         vacs = [float(x) for x in args.vacuums.split(",") if x.strip()]
-        prepare_bgm(args.bgm_in, args.bgm_out, args.duration, vacs, args.vacuum_dur)
+        prepare_bgm(args.bgm_in, args.bgm_out, args.duration, vacs, args.vacuum_dur, vocal_carve=args.vocal_carve)
 
 
 if __name__ == "__main__":

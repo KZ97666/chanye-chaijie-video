@@ -55,6 +55,30 @@ PROFILES = {
         "bgm_vol": 0.13,
         "context": "像真实的短视频女博主面对面跟朋友聊干货，语速轻快自然、干脆利落，有真实停顿和口语感，绝对不要朗诵腔、不要端着",
     },
+    "feimao-3d": {
+        "speaker": "zh_male_liufei_uranus_bigtts",
+        "rate": 0,
+        "lufs": -15.0,
+        "gap": 0.30,
+        "cover_dur": 0.60,
+        "tail_pad": 0.60,
+        "bgm": "04-ambiment.mp3",
+        "bgm_vol": 0.22,
+        "studio_eq": True,
+        "context": "就像你坐在麦克风前跟懂行的朋友录一期科技播客，语速松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊明白一件硬核的事，绝对不要念稿子、不要播音腔",
+    },
+    "feimao-3d-h3": {
+        "speaker": "zh_male_dayi_uranus_bigtts",
+        "rate": 0,
+        "lufs": -15.0,
+        "gap": 0.30,
+        "cover_dur": 0.60,
+        "tail_pad": 0.60,
+        "bgm": "04-ambiment.mp3",
+        "bgm_vol": 0.22,
+        "studio_eq": True,
+        "context": "就像你坐在麦克风前跟懂行的朋友录一期深度科技播客，沉稳松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊透一件硬核的事，绝对不要念稿子、不要播音腔",
+    },
 }
 
 ACRONYM_RE = re.compile(r"(?<![A-Za-z])([A-Z]{2,5})(?![A-Za-z])")
@@ -216,7 +240,7 @@ def synth_mock(text: str, out_mp3: str, rate: int):
 
 
 def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool, mock: bool):
-    sig = hashlib.sha256(json.dumps([text, cfg["speaker"], cfg["rate"], cfg["lufs"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
+    sig = hashlib.sha256(json.dumps([text, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
     hash_path = out_mp3 + ".hash"
     if not force and os.path.exists(out_mp3) and os.path.exists(out_json) and os.path.exists(hash_path):
         if open(hash_path).read().strip() == sig:
@@ -261,9 +285,14 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
             for p in raw_parts:
                 os.remove(p)
 
+        af_chain = (
+            f"highpass=f=65,equalizer=f=175:width_type=q:width=1.2:g=1.6,highshelf=f=9500:g=-1.8,loudnorm=I={cfg['lufs']}:TP=-1.5:LRA=11"
+            if cfg.get("studio_eq") else
+            f"loudnorm=I={cfg['lufs']}:TP=-1.5:LRA=9,highpass=f=70"
+        )
         subprocess.check_call([
             "ffmpeg", "-y", "-i", merged_raw,
-            "-af", f"loudnorm=I={cfg['lufs']}:TP=-1.5:LRA=9,highpass=f=70",
+            "-af", af_chain,
             "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k", out_mp3
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         os.remove(merged_raw)

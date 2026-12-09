@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-STATIC_EXEMPT = {"gsap.min.js", "core.js", "engine.js", "captions.js"}
+STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "captions.js"}
 BAD_RUNTIME_RE = [
     (re.compile(r"\bMath\.random\s*\("), "Math.random() breaks determinism"),
     (re.compile(r"\bDate\.now\s*\("), "Date.now() breaks determinism"),
@@ -25,6 +25,8 @@ BAD_RUNTIME_RE = [
 ]
 FEIMAO_BAD_LABELS = ["产业快拆", "60秒拆解", "· 产业拆解", "· 产业快拆"]
 PANGHU_CROSS_BLEED = ["半只肥猫", "逻辑黑箱", "不声不响的卡点", "排雷三问"]
+FEIMAO_3D_CROSS_BLEED = ["逻辑黑箱", "罗辑黑箱", "胖虎的花房"]
+LUOJI_CROSS_BLEED = ["半只肥猫", "胖虎的花房", "罗辑黑箱"]
 
 
 def run_static_guard(proj: str, profile: str, max_lines: int = 260):
@@ -47,10 +49,14 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             for w in PANGHU_CROSS_BLEED:
                 if w in txt:
                     errors.append(f"[CROSS_BLEED] {base}: forbidden A-account term '{w}'")
-        else:
-            for w in FEIMAO_BAD_LABELS:
+        elif profile in ("feimao-3d", "feimao-3d-h3"):
+            for w in FEIMAO_3D_CROSS_BLEED + FEIMAO_BAD_LABELS:
                 if w in txt:
-                    errors.append(f"[BAD_LABEL] {base}: forbidden chrome label '{w}'")
+                    errors.append(f"[CROSS_BLEED] {base}: forbidden non-Feimao3D term '{w}'")
+        else:
+            for w in FEIMAO_BAD_LABELS + LUOJI_CROSS_BLEED:
+                if w in txt:
+                    errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
     return errors
 
 
@@ -117,7 +123,7 @@ def probe_video(mp4: str):
 def main():
     ap = argparse.ArgumentParser(description="Verify, snapshot, render, and audit video project")
     ap.add_argument("proj", help="Project directory")
-    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "panghu"], default="feimao-short")
+    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], default="feimao-short")
     ap.add_argument("--snapshot", action="store_true", help="Generate multi-frame contact-sheet.jpg")
     ap.add_argument("--render", default="", help="Render 30fps MP4 to this path")
     ap.add_argument("--fps", type=int, default=30)

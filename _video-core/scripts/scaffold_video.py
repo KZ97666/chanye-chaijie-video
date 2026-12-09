@@ -42,15 +42,54 @@ STYLE_THEMES = {
     "stick-explainer":        {"bg": "#F3F0EA", "accent": "#EB4A2A", "danger": "#24242C", "ink": "#24242C", "cap_bg": "rgba(36,36,44,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FF8A65", "bgm": "03-inspired.mp3", "serif": True},
     "marker-paper":           {"bg": "#FAF9F5", "accent": "#D62828", "danger": "#1D4ED8", "ink": "#1C1C1C", "cap_bg": "rgba(28,28,28,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
+    # 3D Pro engines (半只肥猫 · 16:9 Three.js WebGL)
+    "hardware-3d-pro":        {"bg": "#070B12", "accent": "#38BDF8", "danger": "#F43F5E", "ink": "#F8FAFC", "cap_bg": "rgba(7,11,18,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
+    "factory-3d-pro":         {"bg": "#080D16", "accent": "#F59E0B", "danger": "#38BDF8", "ink": "#F8FAFC", "cap_bg": "rgba(8,13,22,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#F59E0B", "bgm": "06-perspectives.mp3", "serif": False, "is3d": True},
+    "micro-physics-3d":       {"bg": "#060A11", "accent": "#38BDF8", "danger": "#F59E0B", "ink": "#F8FAFC", "cap_bg": "rgba(6,10,17,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
 }
 
 
-def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool):
+def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False):
     font_css = (
         '@font-face { font-family: "CJKDisplay"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
         if serif else
-        '@font-face { font-family: "CJKDisplay"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }'
+        '@font-face { font-family: "CJKDisplay"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; } @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 100 699; }'
     )
+    if is3d:
+        html = f"""<template>
+  <style>
+    {font_css}
+    #root {{ position: absolute; inset: 0; overflow: hidden; background: {bg}; }}
+    canvas#gl, canvas#hud {{ position: absolute; inset: 0; width: 100%; height: 100%; display: block; }}
+    canvas#hud {{ pointer-events: none; }}
+  </style>
+  <div id="root" data-composition-id="stage" data-width="{w}" data-height="{h}">
+    <canvas id="gl" width="{w}" height="{h}" data-layout-allow-overflow></canvas>
+    <canvas id="hud" width="{w}" height="{h}" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {{
+      const gl = document.getElementById("gl");
+      const hud = document.getElementById("hud");
+      let sceneCtrl = null;
+      function ensureInit() {{
+        if (!sceneCtrl && window.__INIT_3D_STAGE) sceneCtrl = window.__INIT_3D_STAGE(gl, hud);
+        return sceneCtrl;
+      }}
+      function render(t) {{
+        const ctrl = ensureInit();
+        if (ctrl && ctrl.renderAt) ctrl.renderAt(t);
+      }}
+      window.addEventListener("hf-seek", function (e) {{ render(e.detail.time); }});
+      render(0);
+      window.__timelines = window.__timelines || {{}};
+      window.__timelines["stage"] = gsap.timeline({{ paused: true }});
+    }})();
+  </script>
+</template>
+"""
+        open(path, "w", encoding="utf-8").write(html)
+        return
     html = f"""<template>
   <style>
     {font_css}
@@ -127,8 +166,42 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
 
 def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str):
     is_panghu = profile == "panghu"
-    brand_top = "胖虎的花房" if is_panghu else "半只肥猫"
-    brand_bot = "趣味商业拆解" if is_panghu else "逻辑黑箱"
+    is_3d = profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False)
+    brand_top = "胖虎的花房" if is_panghu else ("半只肥猫" if is_3d else "逻辑黑箱")
+    brand_bot = "趣味商业拆解" if is_panghu else ("深度 3D 物理拆解" if is_3d else "深度产业拆解")
+    if is_3d:
+        title_html = title.replace("|", "<br/>")
+        # Transparent left-aligned cinema poster overlay so the live 3D WebGL hero object shines on the right!
+        html = f"""<template>
+  <style>
+    @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("PingFang SC Medium"), local("STHeiti"); font-weight: 700 900; }}
+    @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }}
+    #cv {{ position: absolute; inset: 0; overflow: hidden; font-family: "CoverFont", sans-serif; pointer-events: none; }}
+    .scrim {{ position: absolute; inset: 0; background: linear-gradient(95deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 44%, rgba(6,10,17,0.08) 78%, rgba(6,10,17,0.0) 100%); }}
+    .safe {{ position: absolute; left: 112px; top: 120px; bottom: 130px; width: 920px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 30px; }}
+    .brand-row {{ display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 800; letter-spacing: 5px; color: #E6B85C; }}
+    .bar {{ width: 42px; height: 5px; background: {th['accent']}; border-radius: 3px; }}
+    .company {{ font-size: 56px; font-weight: 900; line-height: 1.1; color: {th['accent']}; letter-spacing: 3px; padding: 10px 28px; border: 3px solid {th['accent']}; border-radius: 12px; background: rgba(7,11,18,0.65); }}
+    .title {{ font-size: 112px; font-weight: 900; line-height: 1.14; letter-spacing: 2px; color: #F8FAFC; text-shadow: 0 12px 36px rgba(0,0,0,0.65); }}
+    .sub {{ font-size: 40px; font-weight: 800; line-height: 1.32; padding: 14px 28px; border-left: 7px solid {th['accent']}; background: rgba(15,23,42,0.76); color: #E2E8F0; border-radius: 0 12px 12px 0; }}
+  </style>
+  <div id="cv" data-composition-id="cover" data-width="{w}" data-height="{h}">
+    <div class="scrim"></div>
+    <div class="safe">
+      <div class="brand-row"><span class="bar"></span><span>{brand_top}</span></div>
+      <div class="company">{company}</div>
+      <div class="title">{title_html}</div>
+      <div class="sub">{sub}</div>
+    </div>
+  </div>
+  <script>
+    window.__timelines = window.__timelines || {{}};
+    window.__timelines["cover"] = gsap.timeline({{ paused: true }});
+  </script>
+</template>
+"""
+        open(path, "w", encoding="utf-8").write(html)
+        return
     font_face = (
         '@font-face { font-family: "CoverFont"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
         if th["serif"] else
@@ -202,7 +275,7 @@ def write_act_stub(path: str, act: dict, idx: int, total_acts: int):
 def main():
     ap = argparse.ArgumentParser(description="Scaffold modular HyperFrames video project")
     ap.add_argument("--proj", required=True)
-    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "panghu"], required=True)
+    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], required=True)
     ap.add_argument("--style", choices=list(STYLE_THEMES.keys()), required=True)
     ap.add_argument("--aspect", choices=["3x4", "9x16", "16x9"], default=None)
     ap.add_argument("--company", default="主体公司名")
@@ -213,9 +286,10 @@ def main():
     ap.add_argument("--overwrite-acts", action="store_true")
     args = ap.parse_args()
 
-    aspect = args.aspect or ("9x16" if args.profile == "panghu" else "3x4")
-    w, h, safe_l, safe_r, safe_t, cap_y, cap_fs = ASPECTS[aspect]
     th = STYLE_THEMES[args.style]
+    is_3d = args.profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False)
+    aspect = args.aspect or ("16x9" if is_3d else ("9x16" if args.profile == "panghu" else "3x4"))
+    w, h, safe_l, safe_r, safe_t, cap_y, cap_fs = ASPECTS[aspect]
 
     proj = args.proj
     os.makedirs(os.path.join(proj, "assets", "audio"), exist_ok=True)
@@ -225,6 +299,11 @@ def main():
     # 1. Copy static vendor + core + engine + BGM
     shutil.copyfile(os.path.join(CORE_DIR, "assets", "vendor", "gsap.min.js"), os.path.join(proj, "assets", "gsap.min.js"))
     shutil.copyfile(os.path.join(CORE_DIR, "engines", "core.js"), os.path.join(proj, "assets", "core.js"))
+    extra_scripts = ""
+    if is_3d:
+        shutil.copyfile(os.path.join(CORE_DIR, "assets", "vendor", "three.min.js"), os.path.join(proj, "assets", "three.min.js"))
+        shutil.copyfile(os.path.join(CORE_DIR, "engines", "core3d.js"), os.path.join(proj, "assets", "core3d.js"))
+        extra_scripts = '  <script src="assets/three.min.js"></script>\n  <script src="assets/core3d.js"></script>\n'
 
     eng_src = os.path.join(CORE_DIR, "engines", f"{args.style}.js")
     if not os.path.exists(eng_src):
@@ -258,7 +337,7 @@ def main():
         open(cap_js, "w", encoding="utf-8").write("window.__CAPTIONS = [];\n")
 
     # 3. Write thin compositions (zero bloat!)
-    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"])
+    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d)
     write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th)
     write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub)
 
@@ -278,13 +357,13 @@ def main():
     bgm_src = "assets/audio/bgm_ducked.mp3" if os.path.exists(os.path.join(proj, "assets", "audio", "bgm_ducked.mp3")) else f"assets/bgm/{bgm_file}"
     sfx_tag = ""
     if os.path.exists(os.path.join(proj, "assets", "audio", "sfx.wav")):
-        sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{total_dur:.2f}" data-volume="0.32" data-track-index="6"></audio>'
+        sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{total_dur:.2f}" data-volume="0.34" data-track-index="6"></audio>'
 
     meta_js = json.dumps({
         "profile": args.profile, "style": args.style, "aspect": aspect,
         "company": args.company, "coverDur": cover_dur, "totalDur": total_dur,
-        "brandTop": "胖虎的花房" if args.profile == "panghu" else "半只肥猫",
-        "brandBottom": "" if args.profile == "panghu" else "逻辑黑箱",
+        "brandTop": "胖虎的花房" if args.profile == "panghu" else ("半只肥猫" if is_3d else "逻辑黑箱"),
+        "brandBottom": "" if (args.profile == "panghu" or is_3d) else "逻辑黑箱",
     }, ensure_ascii=False)
 
     idx_html = f"""<!DOCTYPE html>
@@ -301,7 +380,7 @@ def main():
   <script>window.__VIDEO_META = {meta_js};</script>
   <script src="assets/gsap.min.js"></script>
   <script src="assets/core.js"></script>
-  <script src="assets/engine.js"></script>
+{extra_scripts}  <script src="assets/engine.js"></script>
   <script src="assets/captions.js"></script>
 {chr(10).join(act_scripts)}
 </head>

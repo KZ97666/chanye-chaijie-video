@@ -46,7 +46,9 @@ description: 视频交付前「最严厉反对者」红队质检铁律、Canvas 
   - `~/.gemini/config/skills/产业拆解视频/SKILL.md` → `SKILL.md`
   - `~/.gemini/config/skills/产业快拆爆款视频/SKILL.md` → `short-viral/SKILL.md`
   - `~/.gemini/config/skills/胖虎的花房视频/SKILL.md` → `panghu-huafang/SKILL.md`
+  - `~/.gemini/config/skills/半只肥猫3D视频/SKILL.md` → `feimao-3d/SKILL.md`
   - `~/.gemini/config/skills/_video-core/` → `_video-core/`（不含超大音频素材）
   - `~/.gemini/config/rules/video-adversarial-qc.md` → `references/video-adversarial-qc.md`
+  - `~/.gemini/config/rules/mobile-first-media.md` → `references/mobile-first-media.md`
 - 当用户说「同步 / 同步 GIT」时，直接按以上映射同步本地改动并 `commit + push` 至 `origin main`。
 
