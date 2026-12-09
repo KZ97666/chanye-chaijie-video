@@ -19,6 +19,7 @@
       metalness: 0.45, roughness: 0.22
     });
     const atoms = new THREE.InstancedMesh(atomGeo, atomMat, atomCount);
+    atoms.frustumCulled = false;
     const basePos = [];
     const rng = V.mulberry32(555);
     for (let ix = 0; ix < nx; ix++) {
@@ -55,7 +56,7 @@
 
     const beamCurve = new THREE.CatmullRomCurve3(mirrorPts);
     const beamMat = new THREE.MeshStandardMaterial({
-      color: 0xfbbf24, emissive: new THREE.Color(0xf59e0b), emissiveIntensity: 2.6,
+      color: 0xfbbf24, emissive: new THREE.Color(0xf59e0b), emissiveIntensity: 1.75,
       transparent: true, opacity: 0.92
     });
     const laserTube = new THREE.Mesh(new THREE.TubeGeometry(beamCurve, 64, 0.045, 10, false), beamMat);

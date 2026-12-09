@@ -12,8 +12,8 @@ description: 专供独立账号「半只肥猫」的 16:9 横屏电影级 Three.
 | 项 | 半只肥猫 3D 锁定值 | 隔离与热切换说明 |
 |---|---|---|
 | **默认画幅** | **`16:9`（`1920×1080`, 30fps）** | 面向 B 站 / 视频号横版 / 公众号长文内嵌；字幕单行 `≤18 字` |
-| **渲染引擎** | **Three.js r147 WebGL PBR 真 3D + 2D 工程 HUD 双层画布** | 真实金属/铜/硅片/玻璃反射 + 三点电影光 + 实时软阴影 + 相机 Dive-in 俯冲穿越；Apple Metal GPU 硬件渲染 |
-| **视觉引擎库** | `hardware-3d-pro`（M1）/ `factory-3d-pro`（M2）/ `micro-physics-3d`（M3） | 速查表：`~/.gemini/config/skills/_video-core/docs/FEIMAO-3D-ENGINES-API.md`（后续可扩展 M4 数字孪生 / M5 3D 地球沙盘） |
+| **渲染引擎** | **Three.js r147 WebGL PBR 真 3D（v3.0 暗黑/明调 C4D 双影棚）+ 2D 极简工程 HUD** | 盒式 UV 零拉伸 CNC 倒角 + 菲涅尔增透光学玻璃 Shader + GLSL 热成像 + 悬浮微粒 + 双点泛光/变形宽银幕眩光 + 16:9 无框电影字幕；Apple Metal GPU 硬件渲染 |
+| **视觉引擎库** | `hardware-3d-pro`（M1 v2.0 暗黑 CNC 硬件）/ `factory-3d-pro`（M2 v2.0 明调 C4D 工业橙工厂）/ `micro-physics-3d`（M3 微观物理场） | 速查表：`~/.gemini/config/skills/_video-core/docs/FEIMAO-3D-ENGINES-API.md`；2–4 分钟长片支持在 `engine.js` 构建 3–5 个独立 3D 世界按幕切换防疲劳 |
 | **默认主声纹（H1）** | **刘飞 2.0** `zh_male_liufei_uranus_bigtts`（`--profile feimao-3d` · **`rate=0`** · `-15.0 LUFS`） | 播客级真人男声，年轻克制、换气与连读极自然、零 AI 味；自动叠加棚录电容麦 EQ（`175Hz +1.6dB` / `9.5kHz -1.8dB`） |
 | **已登记备选声纹（H3）** | **大壹 2.0** `zh_male_dayi_uranus_bigtts`（`--profile feimao-3d-h3` · **`rate=0`**） | **随时热切换记录**：只要用户说「换一下声音 / 换 H3」，直接把 `--profile feimao-3d` 改为 `--profile feimao-3d-h3`（或修改 `vo_batch.py` 默认项）即可无缝切到成熟厚重播客感 |
 | **专属 BGM 曲库** | 默认 `04-ambiment.mp3`（通透钢琴氛围，`vol=0.22`） / `06-perspectives.mp3`（M2 工厂）/ `05-industrial-cinematic.mp3`（暗黑危机题材） | 100% 独立于旧 3 首 BGM；混音必加 `--vocal-carve`（自动先归一化至 `-14 LUFS` 再于 2.4kHz 轻切 `-2.5dB`，稳在人声下 `12dB` 清晰耐听）+ 高潮前 `0.25s` 真空静音 |

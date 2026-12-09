@@ -1,6 +1,8 @@
-// _video-core/engines/core3d.js (v2.0 Cinema PBR Edition)
-// Deterministic Three.js (WebGL PBR) + CNC Beveled Geometry + Seamless Infinity Studio +
-// Optical Bloom/Vignette + 1px Architectural Engineering HUD for 半只肥猫 16:9 3D videos.
+// _video-core/engines/core3d.js (v3.0 Unified Cinema PBR Edition — Dark & Bright C4D Studio)
+// Deterministic Three.js (WebGL PBR) + Triplanar Box-UV CNC Beveled Geometry +
+// Fresnel Multi-Layer AR Optical Glass Shader + Seamless Infinity Studio (Dark & Daylight) +
+// Volumetric Studio Dust Motes + Dual Optical Bloom / Anamorphic Flare + Lean Architectural HUD
+// for 半只肥猫 16:9 3D videos.
 (function () {
   const V = window.VFX;
   const clamp = V.clamp, lerp = V.lerp, invLerp = V.invLerp;
@@ -19,8 +21,30 @@
     return tex;
   }
 
-  // CNC-beveled rounded box (lies flat in XZ plane, thickness along Y, centered at origin)
-  function makeBeveledBox(w, h, d, r = 0.08, bevel = 0.028) {
+  // Triplanar / box-projected UV fix so ExtrudeGeometry side bevels NEVER show stretched stripes!
+  function applyBoxUV(geo, scale = 0.35) {
+    geo.computeVertexNormals();
+    const pos = geo.attributes.position;
+    const norm = geo.attributes.normal;
+    const uv = geo.attributes.uv;
+    if (!pos || !norm || !uv) return geo;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      const nx = Math.abs(norm.getX(i)), ny = Math.abs(norm.getY(i)), nz = Math.abs(norm.getZ(i));
+      if (ny >= nx && ny >= nz) {
+        uv.setXY(i, x * scale + 0.5, z * scale + 0.5);
+      } else if (nx >= ny && nx >= nz) {
+        uv.setXY(i, z * scale + 0.5, y * scale + 0.5);
+      } else {
+        uv.setXY(i, x * scale + 0.5, y * scale + 0.5);
+      }
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }
+
+  // CNC-beveled rounded box (lies flat in XZ plane, thickness along Y, clean box-projected UVs)
+  function makeBeveledBox(w, h, d, r = 0.08, bevel = 0.024) {
     const bw = Math.max(0.02, w - bevel * 2), bd = Math.max(0.02, d - bevel * 2);
     const rr = Math.min(r, bw * 0.45, bd * 0.45);
     const hw = bw / 2, hd = bd / 2;
@@ -36,12 +60,11 @@
     });
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, -depth / 2, 0);
-    geo.computeVertexNormals();
-    return geo;
+    return applyBoxUV(geo, 0.32);
   }
 
   // CNC-beveled hollow frame (window cutout shroud with gleaming chamfered inner & outer edges)
-  function makeBeveledFrame(ow, od, iw, id, h, r = 0.12, bevel = 0.032) {
+  function makeBeveledFrame(ow, od, iw, id, h, r = 0.12, bevel = 0.028) {
     const bw = ow - bevel * 2, bd = od - bevel * 2;
     const hw = bw / 2, hd = bd / 2, rr = Math.min(r, hw * 0.4, hd * 0.4);
     const s = new THREE.Shape();
@@ -66,11 +89,10 @@
     });
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, -depth / 2, 0);
-    geo.computeVertexNormals();
-    return geo;
+    return applyBoxUV(geo, 0.32);
   }
 
-  // Precision lathe-turned hydraulic quick-disconnect manifold fitting
+  // Precision lathe-turned hydraulic quick-disconnect / piezo micrometer actuator nozzle
   function makeLatheNozzle() {
     const pts = [
       new THREE.Vector2(0.00, 0.00), new THREE.Vector2(0.28, 0.00),
@@ -87,15 +109,95 @@
     return geo;
   }
 
+  // Fresnel Multi-Layer Anti-Reflective Optical Glass Shader (real quartz sapphire + cyan/violet AR rim!)
+  function makeOpticalGlassMat(opts = {}) {
+    const tint = new THREE.Color(opts.tint ?? 0x7dd3fc);
+    const rimA = new THREE.Color(opts.rimA ?? 0x38bdf8);
+    const rimB = new THREE.Color(opts.rimB ?? 0xa78bfa);
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        uTint: { value: tint },
+        uRimA: { value: rimA },
+        uRimB: { value: rimB },
+        uOpacity: { value: opts.opacity ?? 0.34 },
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vNormalW = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - wp.xyz);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTint;
+        uniform vec3 uRimA;
+        uniform vec3 uRimB;
+        uniform float uOpacity;
+        uniform float uTime;
+        varying vec3 vNormalW;
+        varying vec3 vViewDir;
+        varying vec2 vUv;
+        void main() {
+          vec3 N = normalize(vNormalW);
+          if (!gl_FrontFacing) N = -N;
+          vec3 V = normalize(vViewDir);
+          float ndotv = clamp(abs(dot(N, V)), 0.0, 1.0);
+          float fresnel = pow(1.0 - ndotv, 2.35);
+          float filmPhase = 0.5 + 0.5 * sin(ndotv * 11.0 + vUv.x * 6.283 + uTime * 0.4);
+          vec3 arCoat = mix(uRimA, uRimB, filmPhase);
+          vec3 L1 = normalize(vec3(0.55, 0.80, 0.45));
+          vec3 L2 = normalize(vec3(-0.65, 0.45, -0.55));
+          vec3 H1 = normalize(L1 + V);
+          vec3 H2 = normalize(L2 + V);
+          float spec = pow(max(dot(N, H1), 0.0), 72.0) * 1.15 + pow(max(dot(N, H2), 0.0), 42.0) * 0.55;
+          vec3 col = mix(uTint * 0.65, arCoat * 1.35, fresnel) + vec3(0.92, 0.98, 1.0) * spec;
+          float alpha = clamp(uOpacity + fresnel * 0.56 + spec * 0.48, 0.08, 0.94);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+  }
+
+  // Customizable laser-etched precision barrel/instrument scale ring texture
+  function makeScaleRingTex(labels = ["PRECISION · ISO-1", "METROLOGY · ±0.5nm", "CNC · GRADE-0"]) {
+    return makeCanvasTex(1024, 128, (c, w, h) => {
+      c.fillStyle = "#182232"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "rgba(230, 184, 92, 0.85)";
+      c.fillRect(0, 4, w, 3); c.fillRect(0, h - 7, w, 3);
+      for (let i = 0; i < 128; i++) {
+        const x = (i / 128) * w;
+        const major = i % 8 === 0;
+        const mid = i % 4 === 0;
+        c.strokeStyle = major ? "#F8FAFC" : "rgba(203, 213, 225, 0.55)";
+        c.lineWidth = major ? 2.4 : 1.2;
+        const th = major ? 34 : (mid ? 22 : 12);
+        c.beginPath(); c.moveTo(x, h - 10); c.lineTo(x, h - 10 - th); c.stroke();
+      }
+      c.fillStyle = "#E2E8F0";
+      c.font = "700 19px monospace";
+      c.textBaseline = "top";
+      labels.forEach((lb, idx) => c.fillText(lb, 28 + idx * 340, 18));
+    });
+  }
+
   function buildProceduralTextures() {
     const pcbTex = makeCanvasTex(512, 512, (c, w, h) => {
-      c.fillStyle = "#081C19"; c.fillRect(0, 0, w, h);
-      c.strokeStyle = "rgba(32, 130, 112, 0.28)"; c.lineWidth = 1.5;
+      c.fillStyle = "#081B18"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(32, 130, 112, 0.25)"; c.lineWidth = 1.2;
       for (let i = 0; i < 64; i++) {
         const y = i * 8 + 4;
         c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
       }
-      c.strokeStyle = "rgba(218, 174, 88, 0.46)"; c.lineWidth = 2;
+      c.strokeStyle = "rgba(218, 174, 88, 0.48)"; c.lineWidth = 2;
       const rng = V.mulberry32(101);
       for (let i = 0; i < 64; i++) {
         const x0 = Math.floor(rng() * 32) * 16 + 8;
@@ -124,34 +226,33 @@
 
     const siliconTex = makeCanvasTex(512, 512, (c, w, h) => {
       const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#0C1628"); g.addColorStop(0.45, "#1A3254");
-      g.addColorStop(0.75, "#162A48"); g.addColorStop(1, "#0B1524");
+      g.addColorStop(0, "#0A1426"); g.addColorStop(0.45, "#19345A");
+      g.addColorStop(0.75, "#132948"); g.addColorStop(1, "#091322");
       c.fillStyle = g; c.fillRect(0, 0, w, h);
-      // Multi-core compute tile micro-lithography grid
-      c.strokeStyle = "rgba(110, 210, 255, 0.22)"; c.lineWidth = 1;
+      c.strokeStyle = "rgba(110, 210, 255, 0.24)"; c.lineWidth = 1;
       for (let x = 0; x <= w; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
       for (let y = 0; y <= h; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
       const rng = V.mulberry32(202);
       for (let gx = 0; gx < 16; gx++) {
         for (let gy = 0; gy < 16; gy++) {
           const v = rng();
-          if (v > 0.35) {
-            c.fillStyle = v > 0.82 ? "rgba(56, 189, 248, 0.32)" : (v > 0.62 ? "rgba(148, 163, 184, 0.18)" : "rgba(255, 255, 255, 0.06)");
+          if (v > 0.34) {
+            c.fillStyle = v > 0.82 ? "rgba(56, 189, 248, 0.36)" : (v > 0.62 ? "rgba(148, 163, 184, 0.18)" : "rgba(255, 255, 255, 0.07)");
             c.fillRect(gx * 32 + 3, gy * 32 + 3, 26, 26);
           }
         }
       }
-      // Core die silkscreen micro-frame
       c.strokeStyle = "rgba(230, 184, 92, 0.45)"; c.lineWidth = 3;
       c.strokeRect(18, 18, w - 36, h - 36);
     });
 
+    // Ultra-fine satin anodized micro-grain (ZERO chunky banding!)
     const brushedTex = makeCanvasTex(256, 256, (c, w, h) => {
-      c.fillStyle = "#B8C4D2"; c.fillRect(0, 0, w, h);
+      c.fillStyle = "#C2CDD9"; c.fillRect(0, 0, w, h);
       const rng = V.mulberry32(303);
       for (let y = 0; y < h; y++) {
-        const a = 0.02 + rng() * 0.07;
-        c.fillStyle = rng() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(12,18,28,${a})`;
+        const a = 0.012 + rng() * 0.032;
+        c.fillStyle = rng() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(14,20,30,${a})`;
         c.fillRect(0, y, w, 1);
       }
     });
@@ -160,33 +261,77 @@
       c.fillStyle = "#808080"; c.fillRect(0, 0, w, h);
       const rng = V.mulberry32(303);
       for (let y = 0; y < h; y++) {
-        const v = Math.floor(110 + rng() * 36);
+        const v = Math.floor(120 + rng() * 16);
         c.fillStyle = `rgb(${v},${v},${v})`;
         c.fillRect(0, y, w, 1);
       }
     }, { linear: true });
 
-    // Seamless radial infinity studio floor (ZERO harsh horizon cut!)
-    const floorTex = makeCanvasTex(1024, 1024, (c, w, h) => {
-      c.clearRect(0, 0, w, h);
-      const rg = c.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.48);
-      rg.addColorStop(0.0, "rgba(22, 36, 56, 0.92)");
-      rg.addColorStop(0.38, "rgba(11, 18, 30, 0.65)");
-      rg.addColorStop(0.75, "rgba(6, 10, 18, 0.18)");
-      rg.addColorStop(1.0, "rgba(5, 8, 15, 0.0)");
-      c.fillStyle = rg; c.fillRect(0, 0, w, h);
-
-      // Subtle architectural micro-grid clipped smoothly inside radial fade
-      c.save();
-      c.globalCompositeOperation = "source-atop";
-      c.strokeStyle = "rgba(96, 165, 250, 0.14)"; c.lineWidth = 1;
+    // Anodized Optical / Metrology Breadboard (M6 tapped hole matrix)
+    const breadboardTex = makeCanvasTex(512, 512, (c, w, h) => {
+      c.fillStyle = "#111824"; c.fillRect(0, 0, w, h);
+      c.strokeStyle = "rgba(148, 163, 184, 0.08)"; c.lineWidth = 1;
       for (let i = 0; i <= w; i += 32) {
         c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke();
         c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke();
       }
-      // Fine concentric studio turntable calibration rings
-      c.strokeStyle = "rgba(56, 189, 248, 0.20)"; c.lineWidth = 1.5;
-      [190, 290, 390].forEach(rad => {
+      for (let x = 16; x < w; x += 32) {
+        for (let y = 16; y < h; y += 32) {
+          c.fillStyle = "#04070D";
+          c.beginPath(); c.arc(x, y, 4.2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = "rgba(186, 210, 235, 0.28)"; c.lineWidth = 1;
+          c.beginPath(); c.arc(x, y, 5.2, 0, Math.PI * 2); c.stroke();
+        }
+      }
+    });
+
+    const scaleRingTex = makeScaleRingTex();
+
+    // Geological Granite/Basalt Strata Texture for Underground / Foundation Cutaways
+    const rockTex = makeCanvasTex(512, 512, (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0.0, "#1E242E");
+      g.addColorStop(0.35, "#151B24");
+      g.addColorStop(0.70, "#10151E");
+      g.addColorStop(1.0, "#0A0E15");
+      c.fillStyle = g; c.fillRect(0, 0, w, h);
+      const rng = V.mulberry32(707);
+      for (let y = 0; y < h; y += 6) {
+        c.strokeStyle = rng() > 0.5 ? "rgba(148,163,184,0.08)" : "rgba(56,189,248,0.05)";
+        c.lineWidth = 1 + rng() * 3;
+        c.beginPath();
+        for (let x = 0; x <= w; x += 32) {
+          const dy = Math.sin(x * 0.02 + y * 0.04) * 5 + (rng() - 0.5) * 4;
+          if (x === 0) c.moveTo(x, y + dy); else c.lineTo(x, y + dy);
+        }
+        c.stroke();
+      }
+      for (let i = 0; i < 650; i++) {
+        const rx = rng() * w, ry = rng() * h, rr = 1 + rng() * 4;
+        c.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.035)" : "rgba(0,0,0,0.18)";
+        c.fillRect(rx, ry, rr * 2, rr);
+      }
+    });
+
+    // Seamless radial infinity studio floor (ZERO harsh horizon cut!)
+    const floorTex = makeCanvasTex(1024, 1024, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      const rg = c.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.48);
+      rg.addColorStop(0.0, "rgba(20, 34, 54, 0.92)");
+      rg.addColorStop(0.40, "rgba(10, 17, 29, 0.65)");
+      rg.addColorStop(0.76, "rgba(6, 10, 18, 0.16)");
+      rg.addColorStop(1.0, "rgba(5, 8, 15, 0.0)");
+      c.fillStyle = rg; c.fillRect(0, 0, w, h);
+
+      c.save();
+      c.globalCompositeOperation = "source-atop";
+      c.strokeStyle = "rgba(96, 165, 250, 0.13)"; c.lineWidth = 1;
+      for (let i = 0; i <= w; i += 32) {
+        c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke();
+        c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke();
+      }
+      c.strokeStyle = "rgba(56, 189, 248, 0.22)"; c.lineWidth = 1.5;
+      [185, 285, 390].forEach(rad => {
         c.beginPath(); c.arc(w / 2, h / 2, rad, 0, Math.PI * 2); c.stroke();
       });
       c.restore();
@@ -216,7 +361,10 @@
       c.restore();
     }, { clamp: true });
 
-    return { pcbTex, pcbBump, siliconTex, brushedTex, brushedBump, floorTex, floorLightTex };
+    return {
+      pcbTex, pcbBump, siliconTex, brushedTex, brushedBump,
+      breadboardTex, scaleRingTex, rockTex, floorTex, floorLightTex
+    };
   }
 
   function createStudioEnv(renderer, isLight = false) {
@@ -231,10 +379,11 @@
       { pos: [10, 4, -4], rot: [0, -Math.PI / 2.2, 0], size: [12, 6], col: 0xdbeafe, intensity: 1.25 },
       { pos: [0, 3, -11], rot: [0, 0, 0], size: [16, 5], col: 0xffffff, intensity: 1.15 },
     ] : [
-      { pos: [0, 9, 2], rot: [Math.PI / 2, 0, 0], size: [16, 3.2], col: 0xfff6ea, intensity: 3.1 },
-      { pos: [-10, 4.5, 4], rot: [0, Math.PI / 2.3, 0], size: [12, 4.2], col: 0x7dd3fc, intensity: 2.5 },
-      { pos: [10, 3.5, -3], rot: [0, -Math.PI / 2.2, 0], size: [12, 3.6], col: 0xf59e0b, intensity: 1.9 },
-      { pos: [0, 2.5, -11], rot: [0, 0, 0], size: [14, 2.8], col: 0xe0f2fe, intensity: 1.8 },
+      { pos: [0, 10, 2], rot: [Math.PI / 2, 0, 0], size: [18, 3.6], col: 0xfff8ee, intensity: 3.3 },
+      { pos: [-11, 5, 4], rot: [0, Math.PI / 2.25, 0], size: [13, 4.4], col: 0x7dd3fc, intensity: 2.7 },
+      { pos: [11, 4, -3], rot: [0, -Math.PI / 2.15, 0], size: [13, 3.8], col: 0xf59e0b, intensity: 2.1 },
+      { pos: [0, 3, -12], rot: [0, 0, 0], size: [15, 3.0], col: 0xe0f2fe, intensity: 2.0 },
+      { pos: [0, -6, 6], rot: [-Math.PI / 2.4, 0, 0], size: [14, 3.2], col: 0x38bdf8, intensity: 0.9 },
     ];
     for (const s of strips) {
       const m = new THREE.Mesh(
@@ -245,7 +394,7 @@
       m.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
       envScene.add(m);
     }
-    const rt = pmrem.fromScene(envScene, 0.035);
+    const rt = pmrem.fromScene(envScene, isLight ? 0.035 : 0.032);
     pmrem.dispose();
     return rt.texture;
   }
@@ -253,36 +402,46 @@
   function createMaterials(tex) {
     return {
       titanium: new THREE.MeshStandardMaterial({
-        color: 0xb8c5d6, map: tex.brushedTex, bumpMap: tex.brushedBump, bumpScale: 0.012,
-        metalness: 0.90, roughness: 0.28, envMapIntensity: 1.15
+        color: 0xc2cfe0, map: tex.brushedTex, bumpMap: tex.brushedBump, bumpScale: 0.005,
+        metalness: 0.90, roughness: 0.24, envMapIntensity: 1.25
       }),
       chrome: new THREE.MeshStandardMaterial({
-        color: 0xe2e8f0, metalness: 0.96, roughness: 0.16, envMapIntensity: 1.25
+        color: 0xe8eef5, metalness: 0.97, roughness: 0.14, envMapIntensity: 1.35
       }),
       slateMetal: new THREE.MeshStandardMaterial({
-        color: 0x1e293b, map: tex.brushedTex, bumpMap: tex.brushedBump, bumpScale: 0.01,
-        metalness: 0.80, roughness: 0.36, envMapIntensity: 0.95
+        color: 0x1d293b, map: tex.brushedTex, bumpMap: tex.brushedBump, bumpScale: 0.004,
+        metalness: 0.82, roughness: 0.32, envMapIntensity: 1.05
       }),
       darkChassis: new THREE.MeshStandardMaterial({
-        color: 0x0f172a, metalness: 0.62, roughness: 0.44, envMapIntensity: 0.75
+        color: 0x0f172a, metalness: 0.68, roughness: 0.38, envMapIntensity: 0.85
+      }),
+      breadboard: new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: tex.breadboardTex, metalness: 0.72, roughness: 0.34, envMapIntensity: 0.95
+      }),
+      scaleRing: new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: tex.scaleRingTex, metalness: 0.65, roughness: 0.28, envMapIntensity: 1.10
+      }),
+      rock: new THREE.MeshStandardMaterial({
+        color: 0xffffff, map: tex.rockTex, bumpMap: tex.rockTex, bumpScale: 0.06,
+        metalness: 0.08, roughness: 0.88, envMapIntensity: 0.45
       }),
       copper: new THREE.MeshStandardMaterial({
-        color: 0xc97442, bumpMap: tex.brushedBump, bumpScale: 0.008,
-        metalness: 0.92, roughness: 0.26, envMapIntensity: 1.15
+        color: 0xce7946, bumpMap: tex.brushedBump, bumpScale: 0.005,
+        metalness: 0.92, roughness: 0.24, envMapIntensity: 1.20
       }),
       copperBright: new THREE.MeshStandardMaterial({
-        color: 0xe68d56, metalness: 0.94, roughness: 0.20, envMapIntensity: 1.25
+        color: 0xeb945c, metalness: 0.95, roughness: 0.18, envMapIntensity: 1.30
       }),
       gold: new THREE.MeshStandardMaterial({
-        color: 0xe6b85c, metalness: 0.96, roughness: 0.20, envMapIntensity: 1.15
+        color: 0xebc062, metalness: 0.96, roughness: 0.18, envMapIntensity: 1.25
       }),
       pcb: new THREE.MeshStandardMaterial({
         color: 0xffffff, map: tex.pcbTex, bumpMap: tex.pcbBump, bumpScale: 0.015,
-        metalness: 0.28, roughness: 0.46, envMapIntensity: 0.65
+        metalness: 0.28, roughness: 0.44, envMapIntensity: 0.70
       }),
       silicon: new THREE.MeshStandardMaterial({
         color: 0xffffff, map: tex.siliconTex, bumpMap: tex.siliconTex, bumpScale: 0.008,
-        metalness: 0.74, roughness: 0.16, envMapIntensity: 1.25,
+        metalness: 0.76, roughness: 0.15, envMapIntensity: 1.30,
         emissive: new THREE.Color(0x000000), emissiveIntensity: 0.0
       }),
       hbmDie: new THREE.MeshStandardMaterial({
@@ -292,6 +451,7 @@
         color: 0xcceeff, metalness: 0.05, roughness: 0.08,
         transparent: true, opacity: 0.22, envMapIntensity: 1.35
       }),
+      arGlass: makeOpticalGlassMat({ tint: 0x67e8f9, rimA: 0x38bdf8, rimB: 0xa78bfa, opacity: 0.32 }),
       cleanWhite: new THREE.MeshStandardMaterial({
         color: 0xeff3f8, metalness: 0.04, roughness: 0.52, envMapIntensity: 0.35
       }),
@@ -319,13 +479,19 @@
         transparent: true, opacity: 0.58, envMapIntensity: 0.75
       }),
       emissiveCyan: new THREE.MeshStandardMaterial({
-        color: 0x38bdf8, emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: 1.45, metalness: 0.2, roughness: 0.22
+        color: 0x38bdf8, emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: 1.60, metalness: 0.2, roughness: 0.20
+      }),
+      emissiveEmerald: new THREE.MeshStandardMaterial({
+        color: 0x34d399, emissive: new THREE.Color(0x10b981), emissiveIntensity: 1.55, metalness: 0.2, roughness: 0.20
       }),
       emissiveAmber: new THREE.MeshStandardMaterial({
-        color: 0xfbbf24, emissive: new THREE.Color(0xf59e0b), emissiveIntensity: 1.45, metalness: 0.2, roughness: 0.22
+        color: 0xfbbf24, emissive: new THREE.Color(0xf59e0b), emissiveIntensity: 1.55, metalness: 0.2, roughness: 0.20
       }),
       emissiveRed: new THREE.MeshStandardMaterial({
-        color: 0xf43f5e, emissive: new THREE.Color(0xe11d48), emissiveIntensity: 1.55, metalness: 0.2, roughness: 0.22
+        color: 0xf43f5e, emissive: new THREE.Color(0xe11d48), emissiveIntensity: 1.45, metalness: 0.2, roughness: 0.22
+      }),
+      crimsonSteel: new THREE.MeshStandardMaterial({
+        color: 0x991b1b, emissive: new THREE.Color(0x7f1d1d), emissiveIntensity: 0.65, metalness: 0.62, roughness: 0.30, envMapIntensity: 0.95
       }),
     };
   }
@@ -339,7 +505,7 @@
     renderer.setSize(W, H, false);
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = opts.exposure ?? (isLight ? 0.90 : 1.15);
+    renderer.toneMappingExposure = opts.exposure ?? (isLight ? 0.90 : 1.18);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -347,7 +513,7 @@
     const bgHex = opts.bg ?? (isLight ? 0xeaf0f6 : 0x05080f);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, opts.fogDensity ?? (isLight ? 0.0045 : 0.036));
+    scene.fog = new THREE.FogExp2(bgHex, opts.fogDensity ?? (isLight ? 0.0045 : 0.032));
 
     const envMap = createStudioEnv(renderer, isLight);
     scene.environment = envMap;
@@ -357,27 +523,27 @@
     camera.lookAt(0, 0, 0);
 
     // Three-point cinema studio lighting (sculptural C4D daylight shadows vs dark moody studio)
-    const keyLight = new THREE.DirectionalLight(isLight ? 0xfff8ee : 0xfff3e0, isLight ? 1.48 : 2.3);
+    const keyLight = new THREE.DirectionalLight(isLight ? 0xfff8ee : 0xfff4e2, isLight ? 1.48 : 2.35);
     keyLight.position.set(9.5, 13.5, 8.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
     keyLight.shadow.mapSize.height = 2048;
-    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 38;
-    const sc = isLight ? 11.5 : 8.0;
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 42;
+    const sc = isLight ? 11.5 : 9.5;
     keyLight.shadow.camera.left = -sc; keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc; keyLight.shadow.camera.bottom = -sc;
-    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.bias = -0.0004;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(isLight ? 0x93c5fd : 0x38bdf8, isLight ? 0.48 : 1.55);
+    const rimLight = new THREE.DirectionalLight(isLight ? 0x93c5fd : 0x38bdf8, isLight ? 0.48 : 1.65);
     rimLight.position.set(-9.5, 6.5, -6.5);
     scene.add(rimLight);
 
-    const accentLight = new THREE.PointLight(isLight ? 0xfed7aa : 0xf59e0b, isLight ? 0.32 : 1.45, 24, 1.5);
+    const accentLight = new THREE.PointLight(isLight ? 0xfed7aa : 0xf59e0b, isLight ? 0.32 : 1.55, 26, 1.5);
     accentLight.position.set(4.5, 3.8, -5.0);
     scene.add(accentLight);
 
-    const hemi = new THREE.HemisphereLight(isLight ? 0xf8fafc : 0x93c5fd, isLight ? 0x94a3b8 : 0x060a12, isLight ? 0.46 : 0.42);
+    const hemi = new THREE.HemisphereLight(isLight ? 0xf8fafc : 0x93c5fd, isLight ? 0x94a3b8 : 0x060a12, isLight ? 0.46 : 0.45);
     scene.add(hemi);
 
     const tex = buildProceduralTextures();
@@ -385,23 +551,44 @@
 
     // Seamless radial alpha-faded infinity studio turntable (NO horizon line!)
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(isLight ? 34 : 24, isLight ? 34 : 24),
+      new THREE.PlaneGeometry(isLight ? 34 : 26, isLight ? 34 : 26),
       new THREE.MeshStandardMaterial({
         map: isLight ? tex.floorLightTex : tex.floorTex, transparent: true, depthWrite: false,
         metalness: isLight ? 0.08 : 0.55, roughness: isLight ? 0.72 : 0.48, envMapIntensity: isLight ? 0.35 : 0.5
       })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = opts.floorY ?? (isLight ? -0.02 : -1.38);
+    floor.position.y = opts.floorY ?? (isLight ? -0.02 : -1.42);
     floor.receiveShadow = true;
     scene.add(floor);
+
+    // Subtle deterministic floating studio photon/cleanroom dust motes for depth (dark mode by default)
+    let dustPoints = null;
+    if (opts.dust ?? !isLight) {
+      const dustN = 140;
+      const dustPos = new Float32Array(dustN * 3);
+      const rng = V.mulberry32(909);
+      for (let i = 0; i < dustN; i++) {
+        dustPos[i * 3]     = (rng() - 0.5) * 14.0;
+        dustPos[i * 3 + 1] = (rng() - 0.2) * 7.5;
+        dustPos[i * 3 + 2] = (rng() - 0.5) * 12.0;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({
+        color: 0x7dd3fc, size: 0.045, transparent: true, opacity: 0.26,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      dustPoints = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustPoints);
+    }
 
     const hudCtx = hudCanvas.getContext("2d");
 
     return {
       W, H, isLight, renderer, scene, camera, hudCtx,
       lights: { keyLight, rimLight, accentLight, hemi },
-      tex, mat, floor,
+      tex, mat, floor, dustPoints,
       project(v3) {
         const p = v3.clone().project(camera);
         return { x: (p.x * 0.5 + 0.5) * W, y: (-p.y * 0.5 + 0.5) * H, z: p.z, visible: p.z < 1 };
@@ -416,33 +603,57 @@
         camera.updateMatrixWorld(true);
       },
       render(t) {
+        if (mat.arGlass && mat.arGlass.uniforms) mat.arGlass.uniforms.uTime.value = t;
+        if (dustPoints) {
+          dustPoints.rotation.y = t * 0.018;
+          dustPoints.position.y = Math.sin(t * 0.25) * 0.18;
+        }
         renderer.render(scene, camera);
       }
     };
   }
 
-  // Cinema optical post-polish: soft radial bloom glow + filmic lens vignette
+  // Cinema optical post-polish: dual additive optical bloom + optional anamorphic flare + filmic vignette
   function drawCinemaPostFX(ctx, W, H, opts = {}) {
     ctx.save();
-    // Optional additive optical bloom anchored at a 3D projected hotspot
     if (opts.bloomPt && opts.bloomAlpha > 0.01) {
       ctx.globalCompositeOperation = "lighter";
-      const r = opts.bloomRadius || 420;
-      const g = ctx.createRadialGradient(opts.bloomPt.x, opts.bloomPt.y, 10, opts.bloomPt.x, opts.bloomPt.y, r);
+      const r = opts.bloomRadius || 440;
       const col = opts.bloomColor || "56, 189, 248";
-      g.addColorStop(0, `rgba(${col}, ${(0.28 * opts.bloomAlpha).toFixed(3)})`);
-      g.addColorStop(0.45, `rgba(${col}, ${(0.10 * opts.bloomAlpha).toFixed(3)})`);
+      const g = ctx.createRadialGradient(opts.bloomPt.x, opts.bloomPt.y, 8, opts.bloomPt.x, opts.bloomPt.y, r);
+      g.addColorStop(0, `rgba(${col}, ${(0.30 * opts.bloomAlpha).toFixed(3)})`);
+      g.addColorStop(0.42, `rgba(${col}, ${(0.11 * opts.bloomAlpha).toFixed(3)})`);
       g.addColorStop(1, `rgba(${col}, 0)`);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, W, H);
+      if (opts.flare) {
+        const fw = W * 0.42;
+        const fg = ctx.createLinearGradient(opts.bloomPt.x - fw, opts.bloomPt.y, opts.bloomPt.x + fw, opts.bloomPt.y);
+        fg.addColorStop(0, `rgba(${col}, 0)`);
+        fg.addColorStop(0.5, `rgba(${col}, ${(0.16 * opts.bloomAlpha).toFixed(3)})`);
+        fg.addColorStop(1, `rgba(${col}, 0)`);
+        ctx.fillStyle = fg;
+        ctx.fillRect(opts.bloomPt.x - fw, opts.bloomPt.y - 3, fw * 2, 6);
+      }
+    }
+    if (opts.bloomPt2 && opts.bloomAlpha2 > 0.01) {
+      ctx.globalCompositeOperation = "lighter";
+      const r2 = opts.bloomRadius2 || 300;
+      const col2 = opts.bloomColor2 || "230, 184, 92";
+      const g2 = ctx.createRadialGradient(opts.bloomPt2.x, opts.bloomPt2.y, 6, opts.bloomPt2.x, opts.bloomPt2.y, r2);
+      g2.addColorStop(0, `rgba(${col2}, ${(0.24 * opts.bloomAlpha2).toFixed(3)})`);
+      g2.addColorStop(1, `rgba(${col2}, 0)`);
+      ctx.fillStyle = g2;
+      ctx.fillRect(0, 0, W, H);
     }
     ctx.globalCompositeOperation = "source-over";
-    // Subtle cinema lens vignette
-    const vg = ctx.createRadialGradient(W * 0.5, H * 0.46, W * 0.28, W * 0.5, H * 0.5, W * 0.68);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(3,6,11,0.52)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, W, H);
+    if (!opts.noVignette) {
+      const vg = ctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.30, W * 0.5, H * 0.5, W * 0.70);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(3,6,11,0.50)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.restore();
   }
 
@@ -451,12 +662,12 @@
     const a = clamp(alpha, 0, 1);
     if (a <= 0.01) return;
     const light = !!opts.light;
-    const safeAy = Math.min(ay, 825);
-    const safeLy = Math.min(ly, 800);
+    const safeAy = clamp(ay, 120, 830);
+    const safeLy = clamp(ly, 140, 800);
     ctx.save();
     ctx.globalAlpha = a;
     const alignRight = lx < ax;
-    const bendX = alignRight ? lx + 30 : lx - 30;
+    const bendX = alignRight ? lx + 28 : lx - 28;
 
     ctx.fillStyle = accent;
     ctx.beginPath(); ctx.arc(ax, safeAy, 4.5, 0, Math.PI * 2); ctx.fill();
@@ -468,7 +679,7 @@
 
     ctx.font = `800 28px ${V.FONT_SANS}`;
     const tw = Math.max(ctx.measureText(title).width, val ? ctx.measureText(val).width * 0.84 : 0);
-    const pw = Math.max(228, tw + 46), ph = val ? 82 : 50;
+    const pw = Math.max(220, tw + 46), ph = val ? 82 : 50;
     const bx = alignRight ? lx - pw : lx;
     const by = safeLy - ph / 2;
 
@@ -479,7 +690,7 @@
       ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
       ctx.strokeStyle = "rgba(15, 23, 42, 0.10)"; ctx.lineWidth = 1; ctx.stroke();
     } else {
-      ctx.fillStyle = "rgba(6, 10, 18, 0.78)";
+      ctx.fillStyle = "rgba(6, 10, 18, 0.82)";
       V.roundRect(ctx, bx, by, pw, ph, 8); ctx.fill();
       ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"; ctx.lineWidth = 1; ctx.stroke();
     }
@@ -513,7 +724,7 @@
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillText("半只肥猫", rx, ry + 14);
     if (opts.topic) {
-      ctx.fillStyle = light ? "rgba(22, 26, 34, 0.72)" : "rgba(203, 213, 225, 0.70)";
+      ctx.fillStyle = light ? "rgba(22, 26, 34, 0.72)" : "rgba(203, 213, 225, 0.72)";
       ctx.font = `700 24px ${V.FONT_SANS}`;
       ctx.textAlign = "left";
       ctx.fillText(opts.topic, 110, ry + 14);
@@ -521,45 +732,52 @@
     ctx.restore();
   }
 
-  // Refined 1px Architectural Telemetry Card with optional real-time sparkline waveform
+  // Refined 1px Architectural Telemetry Card with optional real-time sparkline waveform or progress bar
   function drawTelemetryCard(ctx, x, y, w, h, label, valueStr, unit, accent, p, opts = {}) {
     const a = clamp(p, 0, 1);
     if (a <= 0.01) return;
     const ep = easeOut(a);
+    const light = !!opts.light;
     ctx.save();
     ctx.globalAlpha = ep;
-    ctx.translate(x, y + (1 - ep) * 22);
+    ctx.translate(x, y + (1 - ep) * 20);
 
-    ctx.fillStyle = "rgba(6, 10, 18, 0.80)";
-    V.roundRect(ctx, 0, 0, w, h, 10); ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"; ctx.lineWidth = 1; ctx.stroke();
+    if (light) {
+      ctx.shadowColor = "rgba(15, 23, 42, 0.10)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      V.roundRect(ctx, 0, 0, w, h, 10); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.10)"; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(6, 10, 18, 0.82)";
+      V.roundRect(ctx, 0, 0, w, h, 10); ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"; ctx.lineWidth = 1; ctx.stroke();
+    }
 
-    // Precision L-reticles
     ctx.strokeStyle = accent; ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(0, 20); ctx.lineTo(0, 0); ctx.lineTo(22, 0);
     ctx.moveTo(w - 22, h); ctx.lineTo(w, h); ctx.lineTo(w, h - 20);
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(203, 213, 225, 0.78)";
-    ctx.font = `700 24px ${V.FONT_SANS}`;
+    ctx.fillStyle = light ? "rgba(30, 41, 59, 0.78)" : "rgba(203, 213, 225, 0.80)";
+    ctx.font = `700 23px ${V.FONT_SANS}`;
     ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillText(label, 26, 20);
+    ctx.fillText(label, 24, 18);
 
     ctx.fillStyle = accent;
-    ctx.font = `900 70px ${V.FONT_SANS}`;
-    ctx.fillText(valueStr, 26, 56);
+    ctx.font = `900 66px ${V.FONT_SANS}`;
+    ctx.fillText(valueStr, 24, 54);
     if (unit) {
       const vw = ctx.measureText(valueStr).width;
-      ctx.fillStyle = "#E2E8F0";
-      ctx.font = `800 30px ${V.FONT_SANS}`;
-      ctx.fillText(unit, 36 + vw, 88);
+      ctx.fillStyle = light ? "#1E293B" : "#E2E8F0";
+      ctx.font = `800 28px ${V.FONT_SANS}`;
+      ctx.fillText(unit, 34 + vw, 84);
     }
 
     if (opts.curve !== undefined) {
-      // Live exponential thermal surge curve
-      const cx0 = 26, cy0 = h - 22, cw = w - 52, ch = 36;
-      ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
+      const cx0 = 24, cy0 = h - 20, cw = w - 48, ch = 34;
+      ctx.strokeStyle = light ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + cw, cy0); ctx.stroke();
       ctx.strokeStyle = accent; ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -572,11 +790,43 @@
       }
       ctx.stroke();
     } else if (opts.bar !== undefined) {
-      const bw = w - 52;
-      ctx.fillStyle = "rgba(255,255,255,0.10)";
-      V.roundRect(ctx, 26, h - 24, bw, 6, 3); ctx.fill();
+      const bw = w - 48;
+      ctx.fillStyle = light ? "rgba(15,23,42,0.10)" : "rgba(255,255,255,0.10)";
+      V.roundRect(ctx, 24, h - 22, bw, 6, 3); ctx.fill();
       ctx.fillStyle = accent;
-      V.roundRect(ctx, 26, h - 24, bw * clamp(opts.bar, 0, 1), 6, 3); ctx.fill();
+      V.roundRect(ctx, 24, h - 22, bw * clamp(opts.bar, 0, 1), 6, 3); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Ultra-clean 2-line architectural badge (anti-PPT, lets the 3D scene dominate!)
+  function drawMinimalTag(ctx, x, y, title, sub, accent, p, opts = {}) {
+    const a = clamp(p, 0, 1);
+    if (a <= 0.01) return;
+    const ep = easeOut(a);
+    const light = !!opts.light;
+    const w = opts.w || 430, h = sub ? 104 : 66;
+    ctx.save();
+    ctx.globalAlpha = ep;
+    ctx.translate(x, y + (1 - ep) * 18);
+    if (light) {
+      ctx.shadowColor = "rgba(15, 23, 42, 0.10)"; ctx.shadowBlur = 20; ctx.shadowOffsetY = 6;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      V.roundRect(ctx, 0, 0, w, h, 10); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.10)"; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(6, 10, 18, 0.82)";
+      V.roundRect(ctx, 0, 0, w, h, 10); ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.14)"; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.fillStyle = accent; ctx.fillRect(0, 14, 5, h - 28);
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillStyle = light ? "#141820" : "#F8FAFC"; ctx.font = `900 32px ${V.FONT_SANS}`;
+    ctx.fillText(title, 24, sub ? 18 : 17);
+    if (sub) {
+      ctx.fillStyle = accent; ctx.font = `700 22px ${V.FONT_SANS}`;
+      ctx.fillText(sub, 24, 62);
     }
     ctx.restore();
   }
@@ -588,13 +838,17 @@
 
   window.VFX3D = {
     createStage,
+    applyBoxUV,
     makeBeveledBox,
     makeBeveledFrame,
     makeLatheNozzle,
+    makeOpticalGlassMat,
+    makeScaleRingTex,
     drawCinemaPostFX,
     drawCallout3D,
     drawBrandChrome,
     drawTelemetryCard,
+    drawMinimalTag,
     lerpVec3,
     buildProceduralTextures,
   };
