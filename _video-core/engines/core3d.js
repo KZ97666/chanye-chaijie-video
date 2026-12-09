@@ -192,17 +192,45 @@
       c.restore();
     }, { clamp: true });
 
-    return { pcbTex, pcbBump, siliconTex, brushedTex, brushedBump, floorTex };
+    // Light daylight studio floor (seamless porcelain white fading into alabaster infinity)
+    const floorLightTex = makeCanvasTex(1024, 1024, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      const rg = c.createRadialGradient(w / 2, h / 2, 30, w / 2, h / 2, w * 0.49);
+      rg.addColorStop(0.0, "rgba(255, 255, 255, 0.96)");
+      rg.addColorStop(0.45, "rgba(244, 247, 252, 0.72)");
+      rg.addColorStop(0.80, "rgba(239, 243, 248, 0.18)");
+      rg.addColorStop(1.0, "rgba(239, 243, 248, 0.0)");
+      c.fillStyle = rg; c.fillRect(0, 0, w, h);
+
+      c.save();
+      c.globalCompositeOperation = "source-atop";
+      c.strokeStyle = "rgba(15, 23, 42, 0.065)"; c.lineWidth = 1;
+      for (let i = 0; i <= w; i += 32) {
+        c.beginPath(); c.moveTo(i, 0); c.lineTo(i, h); c.stroke();
+        c.beginPath(); c.moveTo(0, i); c.lineTo(w, i); c.stroke();
+      }
+      c.strokeStyle = "rgba(242, 100, 25, 0.14)"; c.lineWidth = 1.5;
+      [210, 330].forEach(rad => {
+        c.beginPath(); c.arc(w / 2, h / 2, rad, 0, Math.PI * 2); c.stroke();
+      });
+      c.restore();
+    }, { clamp: true });
+
+    return { pcbTex, pcbBump, siliconTex, brushedTex, brushedBump, floorTex, floorLightTex };
   }
 
-  function createStudioEnv(renderer) {
+  function createStudioEnv(renderer, isLight = false) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color(0x05080f);
+    envScene.background = new THREE.Color(isLight ? 0xe8eef6 : 0x05080f);
 
-    // High-contrast Apple-keynote softbox strips so beveled chamfers gleam sharply
-    const strips = [
+    const strips = isLight ? [
+      { pos: [0, 10, 2], rot: [Math.PI / 2, 0, 0], size: [18, 8], col: 0xffffff, intensity: 1.65 },
+      { pos: [-10, 5, 5], rot: [0, Math.PI / 2.3, 0], size: [12, 6], col: 0xfff4e6, intensity: 1.35 },
+      { pos: [10, 4, -4], rot: [0, -Math.PI / 2.2, 0], size: [12, 6], col: 0xdbeafe, intensity: 1.25 },
+      { pos: [0, 3, -11], rot: [0, 0, 0], size: [16, 5], col: 0xffffff, intensity: 1.15 },
+    ] : [
       { pos: [0, 9, 2], rot: [Math.PI / 2, 0, 0], size: [16, 3.2], col: 0xfff6ea, intensity: 3.1 },
       { pos: [-10, 4.5, 4], rot: [0, Math.PI / 2.3, 0], size: [12, 4.2], col: 0x7dd3fc, intensity: 2.5 },
       { pos: [10, 3.5, -3], rot: [0, -Math.PI / 2.2, 0], size: [12, 3.6], col: 0xf59e0b, intensity: 1.9 },
@@ -265,7 +293,30 @@
         transparent: true, opacity: 0.22, envMapIntensity: 1.35
       }),
       cleanWhite: new THREE.MeshStandardMaterial({
-        color: 0xeaf0f6, metalness: 0.12, roughness: 0.42, envMapIntensity: 0.65
+        color: 0xeff3f8, metalness: 0.04, roughness: 0.52, envMapIntensity: 0.35
+      }),
+      industrialOrange: new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xf26419).convertSRGBToLinear(), metalness: 0.12, roughness: 0.40, envMapIntensity: 0.42
+      }),
+      industrialOrangeBright: new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xff7828).convertSRGBToLinear(), metalness: 0.14, roughness: 0.34, envMapIntensity: 0.45
+      }),
+      passBlue: new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x0284c7).convertSRGBToLinear(), metalness: 0.14, roughness: 0.34, envMapIntensity: 0.42
+      }),
+      passEmerald: new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0x10b981).convertSRGBToLinear(), metalness: 0.12, roughness: 0.36, envMapIntensity: 0.40
+      }),
+      rejectRed: new THREE.MeshStandardMaterial({
+        color: new THREE.Color(0xdc2626).convertSRGBToLinear(), metalness: 0.10, roughness: 0.42, envMapIntensity: 0.36
+      }),
+      beltDark: new THREE.MeshStandardMaterial({
+        color: 0x181f2a, bumpMap: tex.brushedBump, bumpScale: 0.014,
+        metalness: 0.28, roughness: 0.65, envMapIntensity: 0.38
+      }),
+      skylightGlass: new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8, metalness: 0.12, roughness: 0.14,
+        transparent: true, opacity: 0.58, envMapIntensity: 0.75
       }),
       emissiveCyan: new THREE.MeshStandardMaterial({
         color: 0x38bdf8, emissive: new THREE.Color(0x0ea5e9), emissiveIntensity: 1.45, metalness: 0.2, roughness: 0.22
@@ -281,51 +332,52 @@
 
   function createStage(glCanvas, hudCanvas, opts = {}) {
     const W = glCanvas.width, H = glCanvas.height;
+    const isLight = opts.theme === "light";
     const renderer = new THREE.WebGLRenderer({
       canvas: glCanvas, antialias: true, alpha: false, preserveDrawingBuffer: true
     });
     renderer.setSize(W, H, false);
     renderer.setPixelRatio(1);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = opts.exposure ?? 1.15;
+    renderer.toneMappingExposure = opts.exposure ?? (isLight ? 0.90 : 1.15);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-    const bgHex = opts.bg ?? 0x05080f;
+    const bgHex = opts.bg ?? (isLight ? 0xeaf0f6 : 0x05080f);
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, opts.fogDensity ?? 0.036);
+    scene.fog = new THREE.FogExp2(bgHex, opts.fogDensity ?? (isLight ? 0.0045 : 0.036));
 
-    const envMap = createStudioEnv(renderer);
+    const envMap = createStudioEnv(renderer, isLight);
     scene.environment = envMap;
 
     const camera = new THREE.PerspectiveCamera(opts.fov ?? 34, W / H, 0.1, 120);
     camera.position.set(6, 4.5, 8);
     camera.lookAt(0, 0, 0);
 
-    // Three-point cinema studio lighting
-    const keyLight = new THREE.DirectionalLight(0xfff3e0, 2.3);
-    keyLight.position.set(7.5, 11.0, 6.5);
+    // Three-point cinema studio lighting (sculptural C4D daylight shadows vs dark moody studio)
+    const keyLight = new THREE.DirectionalLight(isLight ? 0xfff8ee : 0xfff3e0, isLight ? 1.48 : 2.3);
+    keyLight.position.set(9.5, 13.5, 8.0);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 2048;
     keyLight.shadow.mapSize.height = 2048;
-    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 35;
-    const sc = 8.0;
+    keyLight.shadow.camera.near = 1; keyLight.shadow.camera.far = 38;
+    const sc = isLight ? 11.5 : 8.0;
     keyLight.shadow.camera.left = -sc; keyLight.shadow.camera.right = sc;
     keyLight.shadow.camera.top = sc; keyLight.shadow.camera.bottom = -sc;
     keyLight.shadow.bias = -0.0005;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.55);
-    rimLight.position.set(-8.5, 5.5, -6.0);
+    const rimLight = new THREE.DirectionalLight(isLight ? 0x93c5fd : 0x38bdf8, isLight ? 0.48 : 1.55);
+    rimLight.position.set(-9.5, 6.5, -6.5);
     scene.add(rimLight);
 
-    const accentLight = new THREE.PointLight(0xf59e0b, 1.45, 22, 1.6);
-    accentLight.position.set(4.5, 2.8, -5.0);
+    const accentLight = new THREE.PointLight(isLight ? 0xfed7aa : 0xf59e0b, isLight ? 0.32 : 1.45, 24, 1.5);
+    accentLight.position.set(4.5, 3.8, -5.0);
     scene.add(accentLight);
 
-    const hemi = new THREE.HemisphereLight(0x93c5fd, 0x060a12, 0.42);
+    const hemi = new THREE.HemisphereLight(isLight ? 0xf8fafc : 0x93c5fd, isLight ? 0x94a3b8 : 0x060a12, isLight ? 0.46 : 0.42);
     scene.add(hemi);
 
     const tex = buildProceduralTextures();
@@ -333,21 +385,21 @@
 
     // Seamless radial alpha-faded infinity studio turntable (NO horizon line!)
     const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(24, 24),
+      new THREE.PlaneGeometry(isLight ? 34 : 24, isLight ? 34 : 24),
       new THREE.MeshStandardMaterial({
-        map: tex.floorTex, transparent: true, depthWrite: false,
-        metalness: 0.55, roughness: 0.48, envMapIntensity: 0.5
+        map: isLight ? tex.floorLightTex : tex.floorTex, transparent: true, depthWrite: false,
+        metalness: isLight ? 0.08 : 0.55, roughness: isLight ? 0.72 : 0.48, envMapIntensity: isLight ? 0.35 : 0.5
       })
     );
     floor.rotation.x = -Math.PI / 2;
-    floor.position.y = opts.floorY ?? -1.38;
+    floor.position.y = opts.floorY ?? (isLight ? -0.02 : -1.38);
     floor.receiveShadow = true;
     scene.add(floor);
 
     const hudCtx = hudCanvas.getContext("2d");
 
     return {
-      W, H, renderer, scene, camera, hudCtx,
+      W, H, isLight, renderer, scene, camera, hudCtx,
       lights: { keyLight, rimLight, accentLight, hemi },
       tex, mat, floor,
       project(v3) {
@@ -361,6 +413,7 @@
           camera.updateProjectionMatrix();
         }
         camera.lookAt(target[0], target[1], target[2]);
+        camera.updateMatrixWorld(true);
       },
       render(t) {
         renderer.render(scene, camera);
@@ -393,10 +446,11 @@
     ctx.restore();
   }
 
-  // Refined 1px Architectural Engineering Callout (clamped cleanly above y=830 subtitle corridor!)
-  function drawCallout3D(ctx, ax, ay, lx, ly, title, val, accent, alpha) {
+  // Refined 1px Architectural Engineering Callout (supports both dark & bright daylight studio!)
+  function drawCallout3D(ctx, ax, ay, lx, ly, title, val, accent, alpha, opts = {}) {
     const a = clamp(alpha, 0, 1);
     if (a <= 0.01) return;
+    const light = !!opts.light;
     const safeAy = Math.min(ay, 825);
     const safeLy = Math.min(ly, 800);
     ctx.save();
@@ -404,14 +458,12 @@
     const alignRight = lx < ax;
     const bendX = alignRight ? lx + 30 : lx - 30;
 
-    // Precision crosshair anchor on 3D part
     ctx.fillStyle = accent;
     ctx.beginPath(); ctx.arc(ax, safeAy, 4.5, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = accent; ctx.lineWidth = 1.5;
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(ax, safeAy, 11, 0, Math.PI * 2); ctx.stroke();
 
-    // 1.5px hairline architectural leader line
-    ctx.strokeStyle = accent; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(ax, safeAy); ctx.lineTo(bendX, safeLy); ctx.lineTo(lx, safeLy); ctx.stroke();
 
     ctx.font = `800 28px ${V.FONT_SANS}`;
@@ -420,20 +472,26 @@
     const bx = alignRight ? lx - pw : lx;
     const by = safeLy - ph / 2;
 
-    // Frosted dark glass + 1px hairline border + subtle corner reticles
-    ctx.fillStyle = "rgba(6, 10, 18, 0.78)";
-    V.roundRect(ctx, bx, by, pw, ph, 8); ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"; ctx.lineWidth = 1; ctx.stroke();
+    if (light) {
+      ctx.shadowColor = "rgba(15, 23, 42, 0.12)"; ctx.shadowBlur = 22; ctx.shadowOffsetY = 8;
+      ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+      V.roundRect(ctx, bx, by, pw, ph, 10); ctx.fill();
+      ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent";
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.10)"; ctx.lineWidth = 1; ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(6, 10, 18, 0.78)";
+      V.roundRect(ctx, bx, by, pw, ph, 8); ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)"; ctx.lineWidth = 1; ctx.stroke();
+    }
 
-    // Corner reticle accent ticks
-    ctx.strokeStyle = accent; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = accent; ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.moveTo(bx, by + 14); ctx.lineTo(bx, by); ctx.lineTo(bx + 14, by);
     ctx.moveTo(bx + pw - 14, by + ph); ctx.lineTo(bx + pw, by + ph); ctx.lineTo(bx + pw, by + ph - 14);
     ctx.stroke();
 
     ctx.textAlign = "left"; ctx.textBaseline = "top";
-    ctx.fillStyle = "#F8FAFC"; ctx.font = `800 27px ${V.FONT_SANS}`;
+    ctx.fillStyle = light ? "#141820" : "#F8FAFC"; ctx.font = `800 27px ${V.FONT_SANS}`;
     ctx.fillText(title, bx + 20, by + (val ? 11 : 12));
     if (val) {
       ctx.fillStyle = accent; ctx.font = `700 22px ${V.FONT_SANS}`;
@@ -445,15 +503,17 @@
   function drawBrandChrome(ctx, W, H, opts = {}) {
     const a = opts.alpha ?? 1;
     if (a <= 0.01) return;
+    const light = !!opts.light;
     ctx.save();
     ctx.globalAlpha = a;
     const rx = W - 110, ry = 54;
     V.drawHalfCatBadge(ctx, rx - 150, ry + 14, 0.40, 0);
-    ctx.fillStyle = "rgba(248, 250, 252, 0.90)"; ctx.font = `800 26px ${V.FONT_SANS}`;
+    ctx.fillStyle = light ? "#161A22" : "rgba(248, 250, 252, 0.90)";
+    ctx.font = `800 26px ${V.FONT_SANS}`;
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
     ctx.fillText("半只肥猫", rx, ry + 14);
     if (opts.topic) {
-      ctx.fillStyle = "rgba(203, 213, 225, 0.70)";
+      ctx.fillStyle = light ? "rgba(22, 26, 34, 0.72)" : "rgba(203, 213, 225, 0.70)";
       ctx.font = `700 24px ${V.FONT_SANS}`;
       ctx.textAlign = "left";
       ctx.fillText(opts.topic, 110, ry + 14);

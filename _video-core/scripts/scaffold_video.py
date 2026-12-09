@@ -44,7 +44,7 @@ STYLE_THEMES = {
     "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     # 3D Pro engines (半只肥猫 · 16:9 Three.js WebGL)
     "hardware-3d-pro":        {"bg": "#070B12", "accent": "#38BDF8", "danger": "#F43F5E", "ink": "#F8FAFC", "cap_bg": "rgba(7,11,18,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
-    "factory-3d-pro":         {"bg": "#080D16", "accent": "#F59E0B", "danger": "#38BDF8", "ink": "#F8FAFC", "cap_bg": "rgba(8,13,22,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#F59E0B", "bgm": "06-perspectives.mp3", "serif": False, "is3d": True},
+    "factory-3d-pro":         {"bg": "#EFF3F8", "accent": "#F26419", "danger": "#DC2626", "ink": "#161A22", "cap_bg": "rgba(22,26,34,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#F26419", "bgm": "06-perspectives.mp3", "serif": False, "is3d": True, "light": True},
     "micro-physics-3d":       {"bg": "#060A11", "accent": "#38BDF8", "danger": "#F59E0B", "ink": "#F8FAFC", "cap_bg": "rgba(6,10,17,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
 }
 
@@ -120,7 +120,24 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
 def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict, is3d: bool = False):
     cap_w = w - safe_l - safe_r
     if is3d and w > h:
-        # 16:9 Cinema Frameless Subtitles: NO boxy border — soft bottom edge gradient scrim + crisp shadowed typography!
+        is_light = th.get("light", False)
+        scrim_bg = (
+            "linear-gradient(to top, rgba(239, 243, 248, 0.90) 0%, rgba(239, 243, 248, 0.45) 58%, rgba(239, 243, 248, 0.0) 100%)"
+            if is_light else
+            "linear-gradient(to top, rgba(4, 7, 13, 0.80) 0%, rgba(4, 7, 13, 0.36) 58%, rgba(4, 7, 13, 0.0) 100%)"
+        )
+        fg_col = "#141820" if is_light else "#F8FAFC"
+        txt_shadow = (
+            "0 2px 12px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.9)"
+            if is_light else
+            "0 4px 18px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95)"
+        )
+        hl_shadow = (
+            "0 2px 12px rgba(255, 255, 255, 0.92)"
+            if is_light else
+            "0 0 22px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0, 0, 0, 0.95)"
+        )
+        # 16:9 Cinema Frameless Subtitles: NO boxy border — adapts cleanly to dark OR bright daylight 3D studio!
         html = f"""<template>
   <style>
     @font-face {{ font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }}
@@ -128,7 +145,7 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
     .cap-scrim {{
       position: absolute; left: 0; right: 0; bottom: 0; height: 175px;
-      background: linear-gradient(to top, rgba(4, 7, 13, 0.80) 0%, rgba(4, 7, 13, 0.36) 58%, rgba(4, 7, 13, 0.0) 100%);
+      background: {scrim_bg};
       opacity: 0;
     }}
     .cap-scrim.show {{ opacity: 1; }}
@@ -136,13 +153,13 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     .cap-box {{
       display: none; padding: 0 18px;
       background: transparent; border: none; box-shadow: none;
-      color: #F8FAFC;
+      color: {fg_col};
       font-size: 52px; font-weight: 800; line-height: 1.24;
       letter-spacing: 2.2px; white-space: nowrap; text-align: center;
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95);
+      text-shadow: {txt_shadow};
     }}
     .cap-box.show {{ display: inline-block; }}
-    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; text-shadow: 0 0 22px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0, 0, 0, 0.95); }}
+    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; text-shadow: {hl_shadow}; }}
   </style>
   <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
     <div id="scrim" class="cap-scrim"></div>
@@ -226,19 +243,30 @@ def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company:
     brand_bot = "趣味商业拆解" if is_panghu else ("深度 3D 物理拆解" if is_3d else "深度产业拆解")
     if is_3d:
         title_html = title.replace("|", "<br/>")
-        # Transparent left-aligned cinema poster overlay so the live 3D WebGL hero object shines on the right!
+        is_light = th.get("light", False)
+        scrim_css = (
+            "linear-gradient(95deg, rgba(239,243,248,0.95) 0%, rgba(239,243,248,0.78) 44%, rgba(239,243,248,0.08) 78%, rgba(239,243,248,0.0) 100%)"
+            if is_light else
+            "linear-gradient(95deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 44%, rgba(6,10,17,0.08) 78%, rgba(6,10,17,0.0) 100%)"
+        )
+        brand_col = "#F26419" if is_light else "#E6B85C"
+        comp_bg = "rgba(255,255,255,0.88)" if is_light else "rgba(7,11,18,0.65)"
+        title_col = "#141820" if is_light else "#F8FAFC"
+        title_sh = "0 6px 24px rgba(255,255,255,0.85)" if is_light else "0 12px 36px rgba(0,0,0,0.65)"
+        sub_bg = "rgba(255,255,255,0.92)" if is_light else "rgba(15,23,42,0.76)"
+        sub_col = "#1E293B" if is_light else "#E2E8F0"
         html = f"""<template>
   <style>
     @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("PingFang SC Medium"), local("STHeiti"); font-weight: 700 900; }}
     @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }}
     #cv {{ position: absolute; inset: 0; overflow: hidden; font-family: "CoverFont", sans-serif; pointer-events: none; }}
-    .scrim {{ position: absolute; inset: 0; background: linear-gradient(95deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 44%, rgba(6,10,17,0.08) 78%, rgba(6,10,17,0.0) 100%); }}
+    .scrim {{ position: absolute; inset: 0; background: {scrim_css}; }}
     .safe {{ position: absolute; left: 112px; top: 120px; bottom: 130px; width: 920px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 30px; }}
-    .brand-row {{ display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 800; letter-spacing: 5px; color: #E6B85C; }}
+    .brand-row {{ display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 800; letter-spacing: 5px; color: {brand_col}; }}
     .bar {{ width: 42px; height: 5px; background: {th['accent']}; border-radius: 3px; }}
-    .company {{ font-size: 56px; font-weight: 900; line-height: 1.1; color: {th['accent']}; letter-spacing: 3px; padding: 10px 28px; border: 3px solid {th['accent']}; border-radius: 12px; background: rgba(7,11,18,0.65); }}
-    .title {{ font-size: 112px; font-weight: 900; line-height: 1.14; letter-spacing: 2px; color: #F8FAFC; text-shadow: 0 12px 36px rgba(0,0,0,0.65); }}
-    .sub {{ font-size: 40px; font-weight: 800; line-height: 1.32; padding: 14px 28px; border-left: 7px solid {th['accent']}; background: rgba(15,23,42,0.76); color: #E2E8F0; border-radius: 0 12px 12px 0; }}
+    .company {{ font-size: 56px; font-weight: 900; line-height: 1.1; color: {th['accent']}; letter-spacing: 3px; padding: 10px 28px; border: 3px solid {th['accent']}; border-radius: 12px; background: {comp_bg}; }}
+    .title {{ font-size: 112px; font-weight: 900; line-height: 1.14; letter-spacing: 2px; color: {title_col}; text-shadow: {title_sh}; }}
+    .sub {{ font-size: 40px; font-weight: 800; line-height: 1.32; padding: 14px 28px; border-left: 7px solid {th['accent']}; background: {sub_bg}; color: {sub_col}; border-radius: 0 12px 12px 0; }}
   </style>
   <div id="cv" data-composition-id="cover" data-width="{w}" data-height="{h}">
     <div class="scrim"></div>
