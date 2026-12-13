@@ -42,7 +42,8 @@ STYLE_THEMES = {
     "stick-explainer":        {"bg": "#F3F0EA", "accent": "#EB4A2A", "danger": "#24242C", "ink": "#24242C", "cap_bg": "rgba(36,36,44,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FF8A65", "bgm": "03-inspired.mp3", "serif": True},
     "marker-paper":           {"bg": "#FAF9F5", "accent": "#D62828", "danger": "#1D4ED8", "ink": "#1C1C1C", "cap_bg": "rgba(28,28,28,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
-    # 3D Pro engines (半只肥猫 · 16:9 Three.js WebGL)
+    # 3D & Black-Studio Pro engines (半只肥猫 · 16:9 Cinema)
+    "black-studio-cinema":    {"bg": "#000000", "accent": "#F5B94C", "danger": "#FB7185", "ink": "#F8FAFC", "cap_bg": "rgba(0,0,0,0.86)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": False, "cinema": True},
     "hardware-3d-pro":        {"bg": "#070B12", "accent": "#38BDF8", "danger": "#F43F5E", "ink": "#F8FAFC", "cap_bg": "rgba(7,11,18,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
     "factory-3d-pro":         {"bg": "#EFF3F8", "accent": "#F26419", "danger": "#DC2626", "ink": "#161A22", "cap_bg": "rgba(22,26,34,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#F26419", "bgm": "06-perspectives.mp3", "serif": False, "is3d": True, "light": True},
     "micro-physics-3d":       {"bg": "#060A11", "accent": "#38BDF8", "danger": "#F59E0B", "ink": "#F8FAFC", "cap_bg": "rgba(6,10,17,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
@@ -236,50 +237,56 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     open(path, "w", encoding="utf-8").write(html)
 
 
-def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str):
+def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str, series_tag: str = "", series_color: str = ""):
     is_panghu = profile == "panghu"
-    is_3d = profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False)
+    is_3d = profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False) or th.get("cinema", False)
     brand_top = "胖虎的花房" if is_panghu else ("半只肥猫" if is_3d else "逻辑黑箱")
-    brand_bot = "趣味商业拆解" if is_panghu else ("深度 3D 物理拆解" if is_3d else "深度产业拆解")
+    brand_bot = "趣味商业拆解" if is_panghu else ("硬核拆机" if is_3d else "深度产业拆解")
     if is_3d:
-        title_html = title.replace("|", "<br/>")
-        is_light = th.get("light", False)
-        scrim_css = (
-            "linear-gradient(95deg, rgba(239,243,248,0.95) 0%, rgba(239,243,248,0.78) 44%, rgba(239,243,248,0.08) 78%, rgba(239,243,248,0.0) 100%)"
-            if is_light else
-            "linear-gradient(95deg, rgba(6,10,17,0.92) 0%, rgba(6,10,17,0.72) 44%, rgba(6,10,17,0.08) 78%, rgba(6,10,17,0.0) 100%)"
-        )
-        brand_col = "#F26419" if is_light else "#E6B85C"
-        comp_bg = "rgba(255,255,255,0.88)" if is_light else "rgba(7,11,18,0.65)"
-        title_col = "#141820" if is_light else "#F8FAFC"
-        title_sh = "0 6px 24px rgba(255,255,255,0.85)" if is_light else "0 12px 36px rgba(0,0,0,0.65)"
-        sub_bg = "rgba(255,255,255,0.92)" if is_light else "rgba(15,23,42,0.76)"
-        sub_col = "#1E293B" if is_light else "#E2E8F0"
+        scol = series_color or th.get("accent", "#F5B94C")
+        stag = series_tag or f"{company} 拆解 01"
+        parts = [p.strip() for p in title.split("|") if p.strip()]
+        l1 = parts[0] if len(parts) > 0 else company
+        l2 = parts[1] if len(parts) > 1 else sub
+        l3 = parts[2] if len(parts) > 2 else "底层逻辑拆解"
         html = f"""<template>
   <style>
-    @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("PingFang SC Medium"), local("STHeiti"); font-weight: 700 900; }}
-    @font-face {{ font-family: "CoverFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }}
-    #cv {{ position: absolute; inset: 0; overflow: hidden; font-family: "CoverFont", sans-serif; pointer-events: none; }}
-    .scrim {{ position: absolute; inset: 0; background: {scrim_css}; }}
-    .safe {{ position: absolute; left: 112px; top: 120px; bottom: 130px; width: 920px; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 30px; }}
-    .brand-row {{ display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 800; letter-spacing: 5px; color: {brand_col}; }}
-    .bar {{ width: 42px; height: 5px; background: {th['accent']}; border-radius: 3px; }}
-    .company {{ font-size: 56px; font-weight: 900; line-height: 1.1; color: {th['accent']}; letter-spacing: 3px; padding: 10px 28px; border: 3px solid {th['accent']}; border-radius: 12px; background: {comp_bg}; }}
-    .title {{ font-size: 112px; font-weight: 900; line-height: 1.14; letter-spacing: 2px; color: {title_col}; text-shadow: {title_sh}; }}
-    .sub {{ font-size: 40px; font-weight: 800; line-height: 1.32; padding: 14px 28px; border-left: 7px solid {th['accent']}; background: {sub_bg}; color: {sub_col}; border-radius: 0 12px 12px 0; }}
+    @font-face {{ font-family: "CoverHeavy"; src: local("PingFang SC Heavy"), local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }}
+    #cv {{ position: absolute; inset: 0; overflow: hidden; font-family: "CoverHeavy", sans-serif; pointer-events: none; background: #000000; }}
+    .bg-img {{ position: absolute; left: 0; top: 44px; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }}
+    .top-scrim {{ position: absolute; left: 0; right: 0; top: 0; height: 610px; background: linear-gradient(180deg, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.92) 56%, rgba(0,0,0,0.42) 82%, rgba(0,0,0,0.0) 100%); }}
+    .bot-scrim {{ position: absolute; left: 0; right: 0; bottom: 0; height: 135px; background: linear-gradient(0deg, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.0) 100%); }}
+    .safe {{ position: absolute; left: 621px; top: 82px; width: 678px; display: flex; flex-direction: column; align-items: flex-start; text-align: left; }}
+    .series-tag {{ display: inline-block; background: {scol}; color: #05070A; font-size: 31px; font-weight: 900; line-height: 1.0; letter-spacing: 1.5px; padding: 11px 22px; border-radius: 5px; margin-bottom: 34px; -webkit-text-stroke: 0.6px #05070A; box-shadow: 0 6px 22px {scol}59; }}
+    .headline {{ display: flex; flex-direction: column; gap: 16px; letter-spacing: 1px; }}
+    .l1, .l3 {{ font-size: 76px; font-weight: 900; line-height: 1.12; color: #FFFFFF; -webkit-text-stroke: 1.4px #FFFFFF; text-shadow: 0 10px 28px rgba(0,0,0,0.94); }}
+    .l2 {{ font-size: 102px; font-weight: 900; line-height: 1.08; color: {scol}; -webkit-text-stroke: 2.0px {scol}; text-shadow: 0 0 32px {scol}6B, 0 10px 28px rgba(0,0,0,0.95); }}
+    .foot-brand {{ position: absolute; left: 555px; width: 810px; bottom: 34px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 4px; color: rgba(226, 232, 240, 0.62); text-shadow: 0 2px 10px rgba(0,0,0,0.95); }}
   </style>
   <div id="cv" data-composition-id="cover" data-width="{w}" data-height="{h}">
-    <div class="scrim"></div>
+    <img class="bg-img" src="assets/img/nv_cover_macro.jpg" alt="" />
+    <div class="top-scrim"></div>
+    <div class="bot-scrim"></div>
     <div class="safe">
-      <div class="brand-row"><span class="bar"></span><span>{brand_top}</span></div>
-      <div class="company">{company}</div>
-      <div class="title">{title_html}</div>
-      <div class="sub">{sub}</div>
+      <div class="series-tag">{stag}</div>
+      <div class="headline">
+        <div class="l1">{l1}</div>
+        <div class="l2">{l2}</div>
+        <div class="l3">{l3}</div>
+      </div>
     </div>
+    <div class="foot-brand">—— {brand_top} · {brand_bot} ——</div>
   </div>
   <script>
-    window.__timelines = window.__timelines || {{}};
-    window.__timelines["cover"] = gsap.timeline({{ paused: true }});
+    (function () {{
+      const cv = document.getElementById("cv");
+      window.addEventListener("hf-seek", function (e) {{
+        const t = e.detail.time;
+        cv.style.opacity = t <= 0.55 ? "1" : String(Math.max(0, 1 - (t - 0.55) / 0.35));
+      }});
+      window.__timelines = window.__timelines || {{}};
+      window.__timelines["cover"] = gsap.timeline({{ paused: true }});
+    }})();
   </script>
 </template>
 """
@@ -364,14 +371,17 @@ def main():
     ap.add_argument("--company", default="主体公司名")
     ap.add_argument("--title", default="核心标题|四字两行")
     ap.add_argument("--sub", default="关键反差事实一句")
+    ap.add_argument("--series-tag", default="", help="Series column tag e.g. 'AI服务器拆解 01'")
+    ap.add_argument("--series-color", default="", help="Series accent hex color e.g. '#F5B94C'")
     ap.add_argument("--acts", type=int, default=0, help="Override act count when no timeline.json")
     ap.add_argument("--duration", type=float, default=60.0)
     ap.add_argument("--overwrite-acts", action="store_true")
     args = ap.parse_args()
 
     th = STYLE_THEMES[args.style]
-    is_3d = args.profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False)
-    aspect = args.aspect or ("16x9" if is_3d else ("9x16" if args.profile == "panghu" else "3x4"))
+    is_3d = th.get("is3d", False)
+    is_feimao = args.profile in ("feimao-3d", "feimao-3d-h3") or is_3d or th.get("cinema", False)
+    aspect = args.aspect or ("16x9" if is_feimao else ("9x16" if args.profile == "panghu" else "3x4"))
     w, h, safe_l, safe_r, safe_t, cap_y, cap_fs = ASPECTS[aspect]
 
     proj = args.proj
@@ -421,8 +431,8 @@ def main():
 
     # 3. Write thin compositions (zero bloat!)
     write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d)
-    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_3d)
-    write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub)
+    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao)
+    write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color)
 
     # 4. Write starter act stubs
     act_scripts = []
