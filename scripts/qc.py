@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-qc.py · 口播稿定量质检 V5.2（跟拍爆款 · 不限时长 · 尽量还原原文 · 2026-12-13 用户定案）
+qc.py · 口播稿定量质检 V5.3（爆款八条 · 跟拍爆款 · 不限时长 · 尽量还原原文 · 2026-12-13 用户定案）
 用法: python3 qc.py <稿子.md> [--tier short|long] [--brand heixiang|feimao] [--source 原作.txt]
 稿子格式: 【1 钩子】【2 第一站·XX】…【N 揭晓与收尾】（第 1 段=钩子，最后一段=揭晓与收尾，不限段数）
 手册: ~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md
@@ -296,6 +296,10 @@ OTHER_BRANDS = ["逻辑黑箱", "半只肥猫", "胖虎的花房"]
 LABEL_RE = re.compile(r"【\s*(\d+)\s*([^】]*)】")
 
 
+HUMAN_RE = re.compile(r"说实话|老实说|我算了|我发现|我第一次|没想到|我个人|我当时|我记得|我也觉得|我一开始|我查了|我翻")
+HYPE_TONE_RE = re.compile(r"恐怖|可怕|吓人|惊人|疯狂|彻底|史诗级|碾压|血洗|暴打|狂飙|天塌|完蛋|必死|一夜之间|全网都")
+
+
 def shingles(s, n=8):
     s = "".join(c for c in s if c not in PUNCT)
     return {s[i:i + n] for i in range(max(0, len(s) - n + 1))}
@@ -310,6 +314,15 @@ def first_sentence(s):
 def main(path, tier=None, brand="heixiang", source=None):
     body, segs = load(path)
     raw = open(path, encoding="utf-8").read()
+    GOLD = "〔金句〕"
+    gold_lines = []
+    for ln in re.split(r"[\n]", raw):
+        if GOLD in ln:
+            for piece in re.split(r"(?<=[。！？])", ln):
+                if GOLD in piece:
+                    gold_lines.append(piece.replace(GOLD, "").strip())
+    body = body.replace(GOLD, "")
+    segs = {k: v.replace(GOLD, "") for k, v in segs.items()}
     labels = LABEL_RE.findall(raw)
     total = L(body)
     if tier not in ("short", "long"):
@@ -413,6 +426,24 @@ def main(path, tier=None, brand="heixiang", source=None):
     add("专业英文缩写", "G" if len(acros) <= cap_a else ("Y" if len(acros) <= cap_a + 2 else "R"),
         "无" if not acros else f"{len(acros)} 种（{'、'.join(acros[:8])}）", f"≤{cap_a} 种")
 
+    # ---------- G2. 爆款八条（V5.3） ----------
+    n_you = body.count("你")
+    need_you = 3 if tier == "short" else 8
+    add("观众视角\"你\"", "G" if n_you >= need_you else "Y", f"{n_you} 次", f"≥{need_you} 次")
+    human = HUMAN_RE.findall(body)
+    need_h = 1 if tier == "short" else 2
+    add("真人表达", "G" if len(human) >= need_h else "Y",
+        "无" if not human else f"{len(human)} 处（{'、'.join(sorted(set(human))[:4])}）", f"≥{need_h} 处")
+    if not gold_lines:
+        add("可复述金句", "Y", "未用〔金句〕标出", "标 1–2 句，≤25 字")
+    else:
+        too_long = [g for g in gold_lines if L(g) > 25]
+        add("可复述金句", "G" if not too_long and len(gold_lines) <= 3 else "Y",
+            f"{len(gold_lines)} 句" + (f"；超 25 字：{too_long[0][:16]}…" if too_long else ""), "1–2 句，≤25 字")
+    hyp = len(HYPE_TONE_RE.findall(body))
+    add("吓唬/夸大腔", "G" if hyp == 0 else ("Y" if hyp <= 2 else "R"),
+        "无" if hyp == 0 else f"{hyp} 处（{'、'.join(sorted(set(HYPE_TONE_RE.findall(body)))[:5])}）", "0 处")
+
     # ---------- H. 封号级红线（保留） ----------
     hitb = [w for w in BUY if w in body]
     add("买卖建议词", "G" if not hitb else "R", "无" if not hitb else "命中：" + "、".join(hitb), "0 处")
@@ -451,7 +482,7 @@ def main(path, tier=None, brand="heixiang", source=None):
 
     # ---------- 输出 ----------
     print("=" * 76)
-    print(f"QC REPORT · {os.path.basename(path)} · V5.2 跟拍还原 · {tier_cn} · {brand_cn}")
+    print(f"QC REPORT · {os.path.basename(path)} · V5.3 爆款文案 · {tier_cn} · {brand_cn}")
     print("=" * 76)
     ic = {"G": "绿", "Y": "黄", "R": "红", "·": "参考"}
     for n, s, d, t in rows:
