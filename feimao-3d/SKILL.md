@@ -1,6 +1,6 @@
 ---
 name: 半只肥猫3D视频
-description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚硬核科技拆解视频流水线（v4.0，与「逻辑黑箱」「胖虎的花房」在画幅、视觉引擎、声纹、BGM、署名上 100% 彻底隔离）。默认主引擎 black-studio-cinema（纯黑 #000000 影棚写实硬件多机位渲染 / 官方 CG 与图生视频切片混剪 + 苹果风全面去框解剖 + Zoom-to-Detail 推镜特写 + 实时物理极限模拟器 + 极简 2D MG + 连载专栏色系手机呼吸封面母版），兼容 Three.js r147 选配引擎 + 豆包 2.0 刘飞 2.0（备选 H3 大壹 2.0）原速棚录 EQ + 3 段式电影 BGM 情绪曲线（05 → 04 → 06 交叉淡化 + 2.4kHz 人声切让 + 真空静音）+ 3D 空间拟音。触发词：半只肥猫3D视频、半只肥猫视频、用半只肥猫做、16:9 3D视频、黑棚硬核拆解、Three.js视频。
+description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚硬核科技拆解视频流水线（v4.0，与「逻辑黑箱」「胖虎的花房」在画幅、视觉引擎、声纹、BGM、署名上 100% 彻底隔离）。默认主引擎 black-studio-cinema（纯黑 #000000 影棚写实硬件多机位渲染 / 官方 CG 与图生视频切片混剪 + 苹果风全面去框解剖 + Zoom-to-Detail 推镜特写 + 实时物理极限模拟器 + 极简 2D MG + 连载专栏色系手机呼吸封面母版），兼容 Three.js r147 选配引擎 + 豆包 3.0（doubao-seed-tts-3.0）刘飞 3.0（备选 H3 大壹 3.0）原速棚录 EQ + 3 段式电影 BGM 情绪曲线（05 → 04 → 06 交叉淡化 + 2.4kHz 人声切让 + 真空静音）+ 3D 空间拟音。触发词：半只肥猫3D视频、半只肥猫视频、用半只肥猫做、16:9 3D视频、黑棚硬核拆解、Three.js视频。
 ---
 
 # 半只肥猫 · 16:9 电影级黑棚硬核科技视频流水线（v4.0）
@@ -14,8 +14,8 @@ description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚�
 | **默认画幅** | **`16:9`（`1920×1080`, 30fps）** | 面向 B 站 / 视频号 / 抖音 / 公众号长文；字幕无框居中，单行 `≤18 字` |
 | **默认主引擎（v4.0）** | **`black-studio-cinema`**（`_video-core/engines/black-studio-cinema.js`） | **告别塑料方块 3D**：纯黑 `#000000` 影棚多机位写实硬件大图（全景/45°斜切/极端微距/正剖面）+ 支持混插官方 CG 或图生视频 `<video>` 切片 + 全面去框苹果风引线解剖 + `Zoom-to-Detail` 1.65× 推镜特写 + 实时物理极限演示（信号眼图/指数曲线/高频脉冲）+ 纯黑 2D 极简 MG |
 | **选配 WebGL 引擎** | `hardware-3d-pro` / `factory-3d-pro` / `micro-physics-3d` | 仅在需要纯程序化 Three.js 微观物理场时按需选用 |
-| **默认主声纹（H1）** | **刘飞 2.0** `zh_male_liufei_uranus_bigtts`（`--profile feimao-3d` · **`rate=0`** · `-15.0 LUFS`） | 播客级真人男声，原生语速零 AI 味，自动叠加棚录电容麦 EQ |
-| **备选声纹（H3）** | **大壹 2.0** `zh_male_dayi_uranus_bigtts`（`--profile feimao-3d-h3` · **`rate=0`**） | 用户要求换声音时一键切换 |
+| **默认主声纹（H1）** | **豆包 3.0 · 刘飞 3.0** `multi_male_liufei2_v3_uranus_bigtts`（`doubao-seed-tts-3.0` · `--profile feimao-3d` · **`rate=0` / `speed=1.0`** · `-15.0 LUFS`） | 播客级真人男声，走豆包 3.0 额度（`voice.cn-beijing.volces.com/api/v3/text-to-speech/.../streaming`），原生语速零 AI 味，自动叠加棚录电容麦 EQ |
+| **备选声纹（H3）** | **豆包 3.0 · 大壹 3.0** `multi_male_dayi_v3_uranus_bigtts`（`doubao-seed-tts-3.0` · `--profile feimao-3d-h3` · **`rate=0` / `speed=1.0`**） | 用户要求换声音时一键切换，同样走豆包 3.0 额度 |
 | **3 段式电影 BGM 情绪曲线** | **开场** `05-industrial-cinematic.mp3` → **硬核拆解** `04-ambiment.mp3` → **物理真相反转/预告** `06-perspectives.mp3` | 每段先统一至 `-16 LUFS`，2.5s 三角交叉淡化拼接，叠加 `2400Hz -3dB` 人声切让（`vol=0.16` 极克制耐听）+ 高潮前 `0.25s` 真空静音 |
 | **专属 3D 空间拟音** | `deep_whoosh` / `servo_whir` / `metal_latch` / `sub_drop` / `radar_ping` / `click` / `chime` | 克制精准，仅踩景别切换、节点点亮与重磅数字落点 |
 | **品牌与防串台** | 仅署 **`半只肥猫`**（右上极淡角标 + 封面底栏 `—— 半只肥猫 · 硬核拆机 ——` + 片尾铜金几何猫耳标） | 严禁出现 `逻辑黑箱`、`胖虎的花房`、`产业快拆`、`60S` 等串台词或废标签 |
@@ -59,7 +59,7 @@ description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚�
   ```
 
 ### 关 2 · 批量配音 + 字幕语义精校 + 黑棚多机位视觉资产
-1. 合成豆包 2.0 刘飞原速配音与时间戳：
+1. 合成豆包 3.0（`doubao-seed-tts-3.0`）刘飞 3.0 原速配音与时间戳：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md \
      --profile feimao-3d --out <proj> --max-chars 18 --keywords "核心词1,核心词2,半只肥猫"

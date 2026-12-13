@@ -2,10 +2,15 @@
 # -*- coding: utf-8 -*-
 """
 _video-core/scripts/vo_batch.py
-Universal batch Doubao Seed-TTS 2.0 synthesizer + long-script auto-chunker +
+Universal batch Doubao Seed-TTS 3.0 / 2.0 synthesizer + long-script auto-chunker +
 global timeline.json + automatic semantic captions.js generator.
 
-Supports short (45-65s) AND long (3-4+ min) scripts without hitting TTS length
+Default profile (`feimao-3d`) uses Doubao Seed-TTS 3.0 (`doubao-seed-tts-3.0`)
+with 刘飞 3.0 (`multi_male_liufei2_v3_uranus_bigtts`), fallback H3 大壹 3.0
+(`multi_male_dayi_v3_uranus_bigtts`), while retaining Seed-TTS 2.0 support for
+legacy 2.0 voice profiles (`feimao-full`, `feimao-short`, `panghu`).
+
+Supports short (45-65s) AND long (3-10+ min) scripts without hitting TTS length
 limits or socket hangs.
 """
 import argparse
@@ -23,6 +28,8 @@ import uuid
 
 PROFILES = {
     "feimao-full": {
+        "api_version": "v2",
+        "model": "seed-tts-2.0",
         "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
         "rate": 6,
         "lufs": -15.0,
@@ -34,6 +41,8 @@ PROFILES = {
         "context": "用自然从容的硬核科技产业解说语气，像给懂行的朋友拆解关键工序和物理卡点，重点技术词略作停顿，不要播音腔",
     },
     "feimao-short": {
+        "api_version": "v2",
+        "model": "seed-tts-2.0",
         "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
         "rate": 9,
         "lufs": -15.0,
@@ -45,6 +54,8 @@ PROFILES = {
         "context": "用干脆紧凑的硬核科技快拆语气，像给懂行的朋友拆穿关键物理瓶颈，核心技术词与反差处重音利落，不要播音腔",
     },
     "panghu": {
+        "api_version": "v2",
+        "model": "seed-tts-2.0",
         "speaker": "zh_female_xiaohe_uranus_bigtts",
         "rate": 3,
         "lufs": -15.0,
@@ -56,7 +67,9 @@ PROFILES = {
         "context": "像真实的短视频女博主面对面跟朋友聊干货，语速轻快自然、干脆利落，有真实停顿和口语感，绝对不要朗诵腔、不要端着",
     },
     "feimao-3d": {
-        "speaker": "zh_male_liufei_uranus_bigtts",
+        "api_version": "v3",
+        "model": "doubao-seed-tts-3.0",
+        "speaker": "multi_male_liufei2_v3_uranus_bigtts",
         "rate": 0,
         "lufs": -15.0,
         "gap": 0.30,
@@ -68,7 +81,9 @@ PROFILES = {
         "context": "就像你坐在麦克风前跟懂行的朋友录一期科技播客，语速松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊明白一件硬核的事，绝对不要念稿子、不要播音腔",
     },
     "feimao-3d-h3": {
-        "speaker": "zh_male_dayi_uranus_bigtts",
+        "api_version": "v3",
+        "model": "doubao-seed-tts-3.0",
+        "speaker": "multi_male_dayi_v3_uranus_bigtts",
         "rate": 0,
         "lufs": -15.0,
         "gap": 0.30,
@@ -115,7 +130,7 @@ def parse_script_sections(md_path: str):
                 sections.append({"label": cur_label or f"seg{len(sections)+1}", "text": text})
 
     for line in body.splitlines():
-        s = line.strip()
+        s = line.strip().replace("〔金句〕", "")  # 文案手册的金句标记，配音时自动去掉
         if not s or s.startswith(("#", ">", "<!--", "|", "```")):
             continue
         m = re.match(r"^(?:\*\*)?【([^】]+)】(?:\*\*)?(.*)$", s)
@@ -159,7 +174,77 @@ def split_chunks(text: str, max_len: int = 210):
     return chunks
 
 
-def call_doubao_chunk(text: str, speaker: str, rate: int, context: str, api_key: str):
+def call_doubao_v3_chunk(text: str, speaker: str, rate: int, context: str, api_key: str, model: str = "doubao-seed-tts-3.0"):
+    speed = round(max(0.5, min(2.0, 1.0 + rate / 100.0)), 2)
+    payload = {
+        "model_id": model,
+        "text": text,
+        "enable_subtitle": True,
+        "output_format": {
+            "format": "mp3",
+            "sample_rate": 24000,
+        },
+        "voice_settings": {
+            "speed": speed,
+        },
+    }
+    if context:
+        payload["context_texts"] = [context]
+    url = f"https://voice.cn-beijing.volces.com/api/v3/text-to-speech/{speaker}/streaming"
+    last_err = None
+    for attempt in range(1, 4):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                method="POST",
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Api-Key": api_key,
+                    "X-Request-Id": str(uuid.uuid4()),
+                },
+            )
+            audio, words = bytearray(), []
+            with urllib.request.urlopen(req, timeout=45) as r:
+                for raw in r:
+                    raw = raw.strip()
+                    if not raw:
+                        continue
+                    obj = json.loads(raw)
+                    ev = obj.get("event")
+                    if ev == "error":
+                        err_info = obj.get("error") or obj
+                        raise RuntimeError(f"Doubao 3.0 error: {err_info}")
+                    code = obj.get("code")
+                    if code not in (0, 20000000, None):
+                        raise RuntimeError(f"Doubao 3.0 error {code}: {obj.get('message')}")
+                    if ev == "audio" and obj.get("audio"):
+                        audio.extend(base64.b64decode(obj["audio"]))
+                    elif ev == "alignment":
+                        for w in (obj.get("words") or []):
+                            words.append({
+                                "word": w.get("word", ""),
+                                "start": round(float(w.get("startTime", 0)), 3),
+                                "end": round(float(w.get("endTime", 0)), 3),
+                            })
+                    elif ev == "final" or obj.get("is_final"):
+                        break
+            if not audio:
+                raise RuntimeError("Empty audio from Doubao 3.0 TTS")
+            return bytes(audio), words
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")[:300]
+            last_err = RuntimeError(f"HTTP {e.code}: {body}")
+            if attempt < 3:
+                time.sleep(1.5 * attempt)
+        except Exception as e:
+            last_err = e
+            if attempt < 3:
+                time.sleep(1.5 * attempt)
+    sys.exit(f"Doubao 3.0 TTS failed after 3 retries: {last_err}")
+
+
+def call_doubao_v2_chunk(text: str, speaker: str, rate: int, context: str, api_key: str, model: str = "seed-tts-2.0"):
     payload = {
         "req_params": {
             "text": text,
@@ -182,7 +267,7 @@ def call_doubao_chunk(text: str, speaker: str, rate: int, context: str, api_key:
                 method="POST",
                 headers={
                     "Content-Type": "application/json",
-                    "X-Api-Resource-Id": "seed-tts-2.0",
+                    "X-Api-Resource-Id": model,
                     "X-Api-Request-Id": str(uuid.uuid4()),
                     "X-Api-Key": api_key,
                 },
@@ -211,11 +296,22 @@ def call_doubao_chunk(text: str, speaker: str, rate: int, context: str, api_key:
             if not audio:
                 raise RuntimeError("Empty audio from Doubao TTS")
             return bytes(audio), words
+        except urllib.error.HTTPError as e:
+            body = e.read().decode("utf-8", errors="replace")[:300]
+            last_err = RuntimeError(f"HTTP {e.code}: {body}")
+            if attempt < 3:
+                time.sleep(1.5 * attempt)
         except Exception as e:
             last_err = e
             if attempt < 3:
                 time.sleep(1.5 * attempt)
-    sys.exit(f"Doubao TTS failed after 3 retries: {last_err}")
+    sys.exit(f"Doubao 2.0 TTS failed after 3 retries: {last_err}")
+
+
+def call_doubao_chunk(text: str, speaker: str, rate: int, context: str, api_key: str, api_version: str = "v3", model: str = "doubao-seed-tts-3.0"):
+    if api_version == "v2":
+        return call_doubao_v2_chunk(text, speaker, rate, context, api_key, model=model or "seed-tts-2.0")
+    return call_doubao_v3_chunk(text, speaker, rate, context, api_key, model=model or "doubao-seed-tts-3.0")
 
 
 def probe_dur(path: str) -> float:
@@ -240,7 +336,9 @@ def synth_mock(text: str, out_mp3: str, rate: int):
 
 
 def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool, mock: bool):
-    sig = hashlib.sha256(json.dumps([text, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
+    api_ver = cfg.get("api_version", "v3")
+    model = cfg.get("model", "doubao-seed-tts-3.0" if api_ver == "v3" else "seed-tts-2.0")
+    sig = hashlib.sha256(json.dumps([text, api_ver, model, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
     hash_path = out_mp3 + ".hash"
     if not force and os.path.exists(out_mp3) and os.path.exists(out_json) and os.path.exists(hash_path):
         if open(hash_path).read().strip() == sig:
@@ -252,11 +350,14 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
         dur, words = synth_mock(text, out_mp3, cfg["rate"])
     else:
         api_key = load_api_key()
-        tts_text = protect_tts_text(text)
+        tts_text = text if api_ver == "v3" else protect_tts_text(text)
         chunks = split_chunks(tts_text, 210)
         raw_parts, all_words, offset = [], [], 0.0
         for idx, ch in enumerate(chunks):
-            audio_bytes, wlist = call_doubao_chunk(ch, cfg["speaker"], cfg["rate"], cfg["context"], api_key)
+            audio_bytes, wlist = call_doubao_chunk(
+                ch, cfg["speaker"], cfg["rate"], cfg["context"], api_key,
+                api_version=api_ver, model=model,
+            )
             part_path = f"{out_mp3}.part{idx}.mp3"
             open(part_path, "wb").write(audio_bytes)
             part_dur = probe_dur(part_path)
@@ -299,11 +400,32 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
         dur = probe_dur(out_mp3)
         words = all_words
 
-    data = {"duration": round(dur, 3), "speaker": cfg["speaker"], "rate": cfg["rate"], "text": text, "words": words}
+    data = {
+        "duration": round(dur, 3),
+        "api_version": api_ver,
+        "model": model,
+        "speaker": cfg["speaker"],
+        "rate": cfg["rate"],
+        "text": text,
+        "words": words,
+    }
     json.dump(data, open(out_json, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     open(hash_path, "w").write(sig)
     print(f"OK: {os.path.basename(out_mp3)} ({dur:.2f}s, {len(words)} words)")
     return data
+
+
+def join_words(items: list) -> str:
+    out = []
+    for x in items:
+        w = x["word"]
+        if not w:
+            continue
+        if out and out[-1][-1].isascii() and out[-1][-1].isalpha() and w[0].isascii() and w[0].isalpha():
+            out.append(" " + w)
+        else:
+            out.append(w)
+    return "".join(out)
 
 
 def build_captions(segments: list, max_chars: int, keywords: list):
@@ -319,7 +441,7 @@ def build_captions(segments: list, max_chars: int, keywords: list):
             if not ch or ch.isspace():
                 continue
             buf.append(w)
-            if any(c in punc_break for c in ch):
+            if ch[-1] in punc_break and not re.match(r"^\d+\.$", ch):
                 clauses.append(buf)
                 buf = []
         if buf:
@@ -328,7 +450,7 @@ def build_captions(segments: list, max_chars: int, keywords: list):
         # Merge tiny clauses (<=3 chars) with previous or split overlong clauses
         refined = []
         for cl in clauses:
-            txt = "".join(x["word"] for x in cl).rstrip("，。！？；：、,.!?;:")
+            txt = join_words(cl).rstrip("，。！？；：、,.!?;:")
             if not txt:
                 continue
             if len(txt) <= max_chars:
@@ -348,7 +470,7 @@ def build_captions(segments: list, max_chars: int, keywords: list):
                         idx += 1
                     sub = cl[prev:idx]
                     prev = idx
-                    stxt = "".join(x["word"] for x in sub).strip("，。！？；：、,.!?;:")
+                    stxt = join_words(sub).strip("，。！？；：、,.!?;:")
                     if stxt:
                         refined.append({"start": sub[0]["start"], "end": sub[-1]["end"], "txt": stxt})
 
@@ -401,10 +523,13 @@ def plan_acts(segments: list, cover_dur: float, total_dur: float):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Batch Doubao TTS + timeline + captions generator")
+    ap = argparse.ArgumentParser(description="Batch Doubao TTS (3.0 default / 2.0 compatible) + timeline + captions generator")
     ap.add_argument("script_md", help="Path to script.md")
-    ap.add_argument("--profile", choices=list(PROFILES.keys()), required=True)
+    ap.add_argument("--profile", choices=list(PROFILES.keys()), default="feimao-3d", help="Voice profile (default: feimao-3d, Doubao 3.0 + 刘飞 3.0)")
     ap.add_argument("--out", required=True, help="Project directory")
+    ap.add_argument("--speaker", default=None, help="Optional speaker ID override")
+    ap.add_argument("--api-version", choices=["v2", "v3"], default=None, help="Optional API version override (v3=Doubao 3.0, v2=Seed-TTS 2.0)")
+    ap.add_argument("--model", default=None, help="Optional model/resource override (e.g. doubao-seed-tts-3.0)")
     ap.add_argument("--rate", type=int, default=None)
     ap.add_argument("--cover-dur", type=float, default=None)
     ap.add_argument("--max-chars", type=int, default=14, help="Max chars per caption line (14 vertical, 18 16:9)")
@@ -414,6 +539,12 @@ def main():
     args = ap.parse_args()
 
     cfg = dict(PROFILES[args.profile])
+    if args.speaker is not None:
+        cfg["speaker"] = args.speaker
+    if args.api_version is not None:
+        cfg["api_version"] = args.api_version
+    if args.model is not None:
+        cfg["model"] = args.model
     if args.rate is not None:
         cfg["rate"] = args.rate
     if args.cover_dur is not None:
@@ -451,6 +582,8 @@ def main():
     acts = plan_acts(global_segs, cfg["cover_dur"], total_dur)
     timeline = {
         "profile": args.profile,
+        "api_version": cfg.get("api_version", "v3"),
+        "model": cfg.get("model", "doubao-seed-tts-3.0"),
         "speaker": cfg["speaker"],
         "rate": cfg["rate"],
         "cover_dur": cfg["cover_dur"],
