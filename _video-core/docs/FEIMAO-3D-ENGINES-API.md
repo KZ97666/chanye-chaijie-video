@@ -32,8 +32,8 @@
 | **M2** | **`factory-3d-pro`** | 明调 C4D 工业橙（v2.0） | `06-perspectives.mp3` | `buildFactoryRig(stage)` → `rig.update(t, { conveyorSpeed, pillarProgress, scan, yaw })`（锯齿天窗瓷白洁净厂房 + 工业橙双机械臂 + 激光龙门 + 蓝绿/红废料分拣滑槽 + 3D 良率柱） | 晶圆厂、算力机房、固态电池产线、产能扩张 |
 | **M3** | **`micro-physics-3d`** | 暗黑物理光学场 | `04-ambiment.mp3` | `buildPhysicsRig(stage)` → `rig.update(t, { thermalNoise, laser, yaw })`（108 原子 3D 晶格热振动 + 介质反射镜光路 + 光子脉冲 + 电磁共振环） | 半导体物理极限、光通信折射、材料热管理 |
 
-## 三、2–4 分钟长片「多场景 3D 世界」防疲劳架构（v3.0 推荐）
-制作 2 分钟以上深度科技长片时，避免全片死盯同一个 3D 物体旋转：
+## 三、长片「多场景 3D 世界」防疲劳架构（v3.0 推荐）
+制作较长深度科技片时，避免全片死盯同一个 3D 物体旋转：
 - 在 `assets/engine.js` 中为不同论述阶段构建 **3–5 个彼此隔离的 `THREE.Group` 3D 世界**（如核心部件解剖台 / 实验室干涉台 / 地下防震或产线剖面 / 园区产能实景），通过各幕 `visible` 精准切换，每 20–35 秒更换一次视觉空间；
 - HUD 优先使用 `drawCallout3D` + `drawMinimalTag`（单屏 ≤2 枚），严禁堆叠大块文字卡片遮挡 3D 主体。
 

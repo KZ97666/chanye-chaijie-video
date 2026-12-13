@@ -1,6 +1,6 @@
 # 产业视频 7 大预置视觉引擎 · 极简 API 速查表（`window.VFX`）
 
-> 所有引擎由 `scaffold_video.py` 自动拷贝为 `assets/core.js` + `assets/engine.js`，**禁止重抄底层代码**。模型只编写 `assets/act01.js`..`actNN.js`（每文件 **≤220 行**，短片 4 幕，3–4 分钟长片 8–12 幕）。
+> 所有引擎由 `scaffold_video.py` 自动拷贝为 `assets/core.js` + `assets/engine.js`，**禁止重抄底层代码**。模型只编写 `assets/act01.js`..`actNN.js`（每文件 **≤220 行**，不限总时长，短片 4 幕，长片自动按 ~18–24s 切分多幕）。
 
 ## 一、公共底座 `window.VFX` (`assets/core.js`)
 - 数学/缓动：`clamp(v,a,b)` / `lerp(a,b,t)` / `invLerp(a,b,v)` / `easeOutCubic(t)` / `easeInOutCubic(t)` / `easeOutBack(t)` / `spring(t)` / `hash(n)` / `mulberry32(seed)`

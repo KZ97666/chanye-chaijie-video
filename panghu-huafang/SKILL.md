@@ -1,6 +1,6 @@
 ---
 name: 胖虎的花房视频
-description: 独立于「半只肥猫 / 产业拆解视频」的趣味财经与手绘视频生产管线，专供「胖虎的花房」使用。横屏 16:9 / 竖屏 9:16 通吃（支持 50s 日更与 2–4 分钟深度代表作），接入 _video-core 工业流水线与 8 套静态预置全代码引擎（comic-history / rubber-hose / pixel-rpg / isometric-picture-book / ipad-sketch / stick-explainer / marker-paper / sketchnote）+ q-doodle 日更路线 + 豆包 2.0 真人口语女声小何 + 4 拍聊天体 + 干脆收口（「这里是胖虎的花房，下期见。」）+ 合规防串台与防卡死硬护栏。触发词：胖虎的花房、用胖虎做、胖虎视频、胖虎风格、纸偶漫画、搞笑漫画、橡皮管动画、像素RPG、微缩剧场、等距绘本、平板速写、火柴人讲解、速写笔记、马克笔撕纸。
+description: 独立于「半只肥猫 / 产业拆解视频」的趣味财经与手绘视频生产管线，专供「胖虎的花房」使用。横屏 16:9 / 竖屏 9:16 通吃（不限时长，按原文体量自然展开），接入 _video-core 工业流水线与 8 套静态预置全代码引擎（comic-history / rubber-hose / pixel-rpg / isometric-picture-book / ipad-sketch / stick-explainer / marker-paper / sketchnote）+ q-doodle 日更路线 + 豆包 2.0 真人口语女声小何 + 4 拍聊天体 + 干脆收口（「这里是胖虎的花房，下期见。」）+ 合规防串台与防卡死硬护栏。触发词：胖虎的花房、用胖虎做、胖虎视频、胖虎风格、纸偶漫画、搞笑漫画、橡皮管动画、像素RPG、微缩剧场、等距绘本、平板速写、火柴人讲解、速写笔记、马克笔撕纸。
 ---
 
 # 胖虎的花房 · 趣味财经与手绘工业流水线
@@ -11,7 +11,7 @@ description: 独立于「半只肥猫 / 产业拆解视频」的趣味财经与�
 
 | 项 | 胖虎锁定值 | 隔离与适配说明 |
 |---|---|---|
-| **画幅与时长** | 默认竖屏 **`9:16`（`1080×1920`, 30fps）**；同步支持横屏 **`16:9`（`1920×1080`）** | `9:16` 避让右 `148px` / 底 `400px`；50–70s 短片 4 幕，2–4 分钟深度片自动划 6–10 幕 |
+| **画幅与时长** | 默认竖屏 **`9:16`（`1080×1920`, 30fps）**；同步支持横屏 **`16:9`（`1920×1080`）** | `9:16` 避让右 `148px` / 底 `400px`；**不限时长**，短片 4 幕，长片自动按 ~18–24s 切分多幕 |
 | **配音与 BGM** | 豆包 2.0 女声小何 `zh_female_xiaohe_uranus_bigtts` (`rate=3`) + **`03-inspired.mp3`** (`vol=0.13`) | 严禁复用 `01-tech-live.mp3`；终片 `-14.5 ~ -16.5 LUFS` |
 | **8 套主力全代码引擎** | A 组趣味爆款：`comic-history` / `rubber-hose` / `pixel-rpg` / `isometric-picture-book`<br>B 组暖系手绘：`ipad-sketch` / `stick-explainer` / `marker-paper` / `sketchnote` | **开工仅读 1 份精简速查表**：`~/.gemini/config/skills/_video-core/docs/PANGHU-ENGINES-API.md`（**禁止读 60–97 KB 的 `engine-ref.html` 大源码**）；另保留 `q-doodle`（见 `references/q-doodle-9x16-mode.md`） |
 | **专属署名与隔离** | **`这里是胖虎的花房，下期见。`**（说完 `0.5s` 干脆结束） | 零黑金顶栏、零等宽代码字、零「半只肥猫 / 逻辑黑箱 / 卡点 / 硬账 / 排雷三问」等串台词 |

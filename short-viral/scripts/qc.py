@@ -1,21 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-qc.py · 口播稿定量质检 V4.1（科技为主 · 深度传播 · 财务为辅）
-用法: python3 qc.py <稿子.md> [--tier short|long]
-稿子格式: 保持段号兼容 —— 短版用 【1 物理钩子】【2 技术死穴】【3 硬核破局】【5 商业盖章】
-          长版用 【1 物理钩子】【2 技术死穴】【3 硬核破局】【4 人】【5 商业盖章】
-          （兼容旧段名【1 落差】【2 拆解】【3 算账】【4 人】【5 封顶】）
+qc.py · 口播稿定量质检 V5.2（跟拍爆款 · 不限时长 · 尽量还原原文 · 2026-12-13 用户定案）
+用法: python3 qc.py <稿子.md> [--tier short|long] [--brand heixiang|feimao] [--source 原作.txt]
+稿子格式: 【1 钩子】【2 第一站·XX】…【N 揭晓与收尾】（第 1 段=钩子，最后一段=揭晓与收尾，不限段数）
+手册: ~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md
 
-==============================
-V4.1 深度传播升级（在 V4.0 双轨数字守门基础上新增 4 项「写给耳朵听」硬检）：
-1. 专业英文缩写种类上限：短版 ≤2 种绿 / 3 黄 / >3 红；长版 ≤4 种绿 / 5–6 黄 / >6 红
-   （排除 AI/5G/3D/224G 等常见词，防满口术语听不懂）。
-2. 抽象书面/PPT 腔拦截：命中「该方案/相关技术/实现高效/显著提升/整体解决方案」等直接判黄/红，
-   逼出具体物件和物理动词。
-3. 廉价震惊体/假互动拦截：命中「震惊/吓哭/90%的人不知道/你怎么看/评论区告诉我」直接判红，
-   保住理性克制的深度调性。
-4. 感知尺度参考体检（提示项不判红）：检查是否把冷冰冰的参数翻译成身体可感知的画面参照。
+V5.2 相对 V5.0：
+- 取消 2–4 分钟时长硬限制，按原文体量自然展开（支持 ≥10 段，长稿数字上限按篇幅弹性放宽）。
+- 跟拍以「尽量还原原文」为主，--source 8 字片段重复度放宽至 ≤60%（≤40% 绿 / 40–60% 黄 / >60% 红）。
 """
 import sys, re, os, statistics as st
 
@@ -207,7 +200,7 @@ RATE = 285  # 字/分钟
 def load(path):
     t = open(path, encoding="utf-8").read()
     t = re.sub(r"^---[\s\S]*?---\s*", "", t)
-    parts = re.split(r"【\s*(\d)\s*[^】]*】", t)
+    parts = re.split(r"【\s*(\d+)\s*[^】]*】", t)
     segs = {}
     if len(parts) > 1:
         for i in range(1, len(parts), 2):
@@ -285,346 +278,234 @@ def scan(body, words):
             masked = masked.replace(w, "\u0000")
     return hits
 
-def main(path, tier=None):
+
+# =====================================================================
+# V5.0 跟拍爆款新增词表（2026-12-13 用户定案）
+# =====================================================================
+BANNED_V5 = ["死穴", "物理反派", "反派", "物理墙", "硬核", "死死摁住", "离谱", "癫", "炸裂",
+             "王炸", "颠覆", "杀疯了", "慢着", "先别急着欢呼", "关注我", "带你看懂"]
+# 证券指向：保留硬红（直接指向交易），其余降为黄灯人判
+SEC_HARD_V5 = ["目标价", "目标市值", "低估", "高估", "上涨空间", "市值空间", "估值修复", "价值重估", "重新定价"]
+SEC_SOFT_V5 = ["股价", "市值", "市盈率", "市净率", "市销率", "估值", "拐点", "爆发", "超预期"] + SEC_SOFT
+ANALOGY_RE = re.compile(r"就像|好比|像是|相当于|你可以把.{0,8}理解成|说白了|打个比方|类似于|跟.{1,6}一样")
+TRANSLATE_RE = re.compile(r"倍|相当于|差了|一半|翻了|是.{0,6}的.{0,3}(?:几|[一二三四五六七八九十两\d]+)倍|每.{0,4}100|100.{0,4}里|几成|[一二三四五六七八九两]成|代")
+CALLBACK_RE = re.compile(r"回到开头|回头看|所以你看|所以回到|开头那个|开头的问题|所以下次")
+NEXT_Q_RE = re.compile(r"那[^。！？\n]{0,20}？")
+BRANDS = {"heixiang": "逻辑黑箱", "feimao": "半只肥猫"}
+OTHER_BRANDS = ["逻辑黑箱", "半只肥猫", "胖虎的花房"]
+LABEL_RE = re.compile(r"【\s*(\d+)\s*([^】]*)】")
+
+
+def shingles(s, n=8):
+    s = "".join(c for c in s if c not in PUNCT)
+    return {s[i:i + n] for i in range(max(0, len(s) - n + 1))}
+
+
+def first_sentence(s):
+    s = s.strip()
+    m = re.split(r"[。！？?!\n]", s, maxsplit=1)
+    return m[0] if m else s
+
+
+def main(path, tier=None, brand="heixiang", source=None):
     body, segs = load(path)
+    raw = open(path, encoding="utf-8").read()
+    labels = LABEL_RE.findall(raw)
     total = L(body)
     if tier not in ("short", "long"):
         tier = "short" if total <= SHORT_MAX else "long"
-    quota = QUOTA_SHORT if tier == "short" else QUOTA_RATIO
-    tol = TOL_SHORT if tier == "short" else TOL
-    tier_cn = "短版 ≤90s" if tier == "short" else "长版 3min+"
+    tier_cn = "短版" if tier == "short" else "完整版（不限时长）"
+    brand_cn = BRANDS.get(brand, "逻辑黑箱")
 
     cl = [L(x) for x in CLAUSE.split(body) if L(x) > 0]
     med = st.median(cl) if cl else 0
     c16 = sum(1 for x in cl if x <= 16) / len(cl) * 100 if cl else 0
-    tr = len(TRANS_RE.findall(body))
-    tr_int = total / tr if tr else 9999
     mins = total / RATE
 
     tech_all, fin_all = classify_numbers(body)
-    n_tech, n_fin = len(tech_all), len(fin_all)
-    n_all = n_tech + n_fin
+    n_all = len(tech_all) + len(fin_all)
 
-    rows = []          # (名称, 判定G/Y/R/·, 实测, 目标)
+    rows = []
     def add(name, ok, detail, target):
         rows.append((name, ok, detail, target))
 
-    # 1 字数：只报，不判
-    add("字数 / 时长", "·", f"{total} 字 ≈ {int(mins)}分{int(mins % 1 * 60):02d}秒（{tier_cn}）", "不设上限")
+    add("字数 / 时长", "·", f"{total} 字 ≈ {int(mins)}分{int(mins % 1 * 60):02d}秒（{tier_cn}）",
+        "不限时长，按原文自然展开")
 
-    # 1b 落款校验（V4.0 按短/长版分离）
-    LONG_SIG = "我是半只肥猫，关注我，带你看懂产业里那些不声不响的卡点。"
-    SHORT_SIG_RE = re.compile(r"我是半只肥猫[，,]?\s*下期(?:拆|看|讲|聊|算)")
-    if tier == "short":
-        sig_short_ok = bool(SHORT_SIG_RE.search(body))
-        sig_long_ok = LONG_SIG in body
-        if sig_short_ok:
-            add("短版极简落款", "G", "在位（我是半只肥猫，下期拆XXX。）", "短版极简")
-        elif sig_long_ok:
-            add("短版极简落款", "Y", "用了长版签名 → 短版建议改极简：我是半只肥猫，下期拆XXX。", "短版极简")
-        elif "我是半只肥猫" in body:
-            add("短版极简落款", "Y", "有署名但缺下期内容钩 → 改为：我是半只肥猫，下期拆XXX。", "短版极简")
-        else:
-            add("短版极简落款", "R", "缺失 → 结尾必加：我是半只肥猫，下期拆XXX。", "短版极简")
-        sig_full = sig_short_ok or sig_long_ok
+    # ---------- A. 结构：跟着走骨架 ----------
+    keys = sorted(segs.keys(), key=int)
+    if not keys:
+        add("段落结构", "R", "未检测到【数字 名称】段标记", "【1 钩子】…【N 揭晓与收尾】")
+        s1, sN = body, ""
     else:
-        sig_full = LONG_SIG in body
-        if sig_full:
-            add("长版固定签名", "G", "在位，一字不改", "每期必出")
-        elif "我是半只肥猫" in body:
-            add("长版固定签名", "R", "被改字了 → 长版必须原样固定签名", "一字不改")
-        else:
-            add("长版固定签名", "R", "缺失 → L1 红线，每期必出", "每期必出")
+        s1, sN = segs.get(keys[0], ""), segs.get(keys[-1], "")
+        n_mid = len(keys) - 2
+        need = 2 if tier == "short" else 3
+        add("段落结构", "G" if n_mid >= need else ("Y" if n_mid >= need - 1 else "R"),
+            f"{len(keys)} 段（中间站点 {max(n_mid,0)} 段）", f"站点 ≥{need} 段")
+        r1 = L(s1) / total if total else 0
+        add("钩子段占比", "G" if r1 <= 0.20 else ("Y" if r1 <= 0.26 else "R"), f"{r1*100:.0f}%", "≤20%")
+        rN = L(sN) / total if total else 0
+        add("收尾段占比", "G" if 0.05 <= rN <= 0.30 else "Y", f"{rN*100:.0f}%", "5–30%")
 
-    # 2 一口气
-    add("一口气中位", "G" if med <= 10 else ("Y" if med <= 11.5 else "R"), f"{med:.1f} 字", "≤10")
-
-    # 3 ≤16 字占比
-    add("≤16字占比", "G" if c16 >= 78 else ("Y" if c16 >= 72 else "R"), f"{c16:.1f}%", "≥78%")
-
-    # 4 转折间隔
-    add("转折间隔", "G" if tr_int <= 90 else ("Y" if tr_int <= 130 else "R"), f"{tr_int:.0f} 字（{tr} 次）", "≤90 字")
-
-    # 5 V4.0 全片数字总量硬上限（取代旧版 ≥12/千字）
-    if tier == "short":
-        tot_st = "G" if 2 <= n_all <= 5 else ("Y" if n_all in (1, 6, 7) else "R")
-        tot_tgt = "2–5 个"
+    # ---------- B. 钩子 ----------
+    fs = first_sentence(s1)
+    has_you = "你" in fs
+    first3 = s1[:60]
+    q_early = ("？" in first3) or ("?" in first3) or bool(re.search(r"吗|呢|什么|哪|谁|怎么|为什么|多少", first3))
+    contrast = bool(re.search(r"反|却|竟|但|可|偏偏|不是|只有|居然", fs))
+    hits = [n for n, ok in (("有你", has_you), ("有问题", q_early), ("有反差", contrast)) if ok]
+    if has_you and q_early:
+        hk = "G"
+    elif hits:
+        hk = "Y"
     else:
-        tot_st = "G" if 4 <= n_all <= 10 else ("Y" if n_all in (2, 3, 11, 12, 13) else "R")
-        tot_tgt = "4–10 个"
-    add("全片数字总量", tot_st, f"共 {n_all} 个（工程 {n_tech} / 财务 {n_fin}）", tot_tgt)
+        hk = "R"
+    add("钩子抓手", hk, f"首句：{fs[:20]}｜" + ("、".join(hits) or "无你/无问题/无反差"),
+        "首句有\"你\" + 前 60 字问出问题")
+    acr1 = sorted({a for a in ACRONYM_RE.findall(s1) if a not in COMMON_ACRONYMS and not a.islower()})
+    add("钩子段零缩写", "G" if not acr1 else "R", "无" if not acr1 else "命中：" + "、".join(acr1), "0 个")
+    flip = bool(re.search(r"你可能|可能会说|你以为|很多人以为|没错|对，|不是，|但这只是", s1))
+    add("常识答案 + 翻转", "G" if flip else "Y", "有" if flip else "缺\"你可能以为……没错，但……\"", "建议有")
 
-    # 5b V4.0 财务/商业数字硬上限（短版 ≤1，长版 ≤2）
-    if tier == "short":
-        fin_st = "G" if n_fin <= 1 else ("Y" if n_fin == 2 else "R")
-        fin_tgt = "≤1 个（目标0-1）"
-    else:
-        fin_st = "G" if n_fin <= 2 else ("Y" if n_fin == 3 else "R")
-        fin_tgt = "≤2 个"
-    fin_preview = "" if not fin_all else "（" + "、".join(fin_all[:5]) + ("…" if len(fin_all) > 5 else "") + "）"
-    add("财务/商业数字", fin_st, f"{n_fin} 个{fin_preview}", fin_tgt)
+    # ---------- C. 推进与可听性 ----------
+    nq = body.count("？") + body.count("?")
+    need_q = max(2, round(total / 160)) if tier == "long" else 2
+    add("问题密度", "G" if nq >= need_q else ("Y" if nq >= need_q * 0.6 else "R"),
+        f"{nq} 个问号（约每 {total // max(nq,1)} 字一个）", f"≥{need_q} 个")
+    na = len(ANALOGY_RE.findall(body))
+    need_a = 1 if tier == "short" else 3
+    add("生活化比喻", "G" if na >= need_a else "Y", f"{na} 处", f"≥{need_a} 处")
+    add("一口气中位", "G" if med <= 12 else ("Y" if med <= 14 else "R"), f"{med:.1f} 字", "≤12")
+    add("≤16字占比", "G" if c16 >= 70 else ("Y" if c16 >= 62 else "R"), f"{c16:.1f}%", "≥70%")
 
-    # 5c V4.0 工程/物理数字下限（确保以科技为主）
-    if tier == "short":
-        tech_st = "G" if n_tech >= 2 else ("Y" if n_tech == 1 else "R")
-        tech_tgt = "≥2 个"
-    else:
-        tech_st = "G" if n_tech >= 4 else ("Y" if n_tech >= 2 else "R")
-        tech_tgt = "≥4 个"
-    tech_preview = "" if not tech_all else "（" + "、".join(tech_all[:5]) + ("…" if len(tech_all) > 5 else "") + "）"
-    add("工程/物理数字", tech_st, f"{n_tech} 个{tech_preview}", tech_tgt)
+    # ---------- D. 数字（放宽，查翻译；超长稿按篇幅弹性放宽） ----------
+    cap_g, cap_r = (10, 14) if tier == "short" else (max(30, round(total / 35)), max(40, round(total / 25)))
+    add("全片数字总量", "G" if n_all <= cap_g else ("Y" if n_all <= cap_r else "R"),
+        f"{n_all} 个（工程 {len(tech_all)} / 财务 {len(fin_all)}）", f"≤{cap_g} 个")
+    nt = len(TRANSLATE_RE.findall(body))
+    need_t = max(1, n_all // 4)
+    add("数字翻译", "G" if nt >= need_t else "Y", f"{nt} 处倍数/对比/换算", f"≥{need_t} 处")
 
-    # 5d V4.0 段 1 禁财务数字开场（红线）
-    s1 = segs.get("1", "")
-    if s1:
-        _, fin_s1 = classify_numbers(s1)
-        add("段1 禁财务开场", "G" if not fin_s1 else "R",
-            "干净（纯物理/技术钩子）" if not fin_s1 else "命中财务数：" + "、".join(fin_s1),
-            "0 个财务数")
+    # ---------- E. 收尾 ----------
+    cb = bool(CALLBACK_RE.search(sN)) or ("所以" in sN)
+    add("结尾回答开头", "G" if cb else "Y", "有回扣" if cb else "缺\"所以回到开头……\"", "必须回扣")
+    bad_act = re.search(r"点赞|三连|评论区聊聊|评论区见|求关注|点个关注|记得关注|双击", body)
+    add("求赞求关注", "G" if not bad_act else "R", "无" if not bad_act else f"命中：{bad_act.group(0)}", "0 处")
 
-    # 6 段落占比
-    if segs and total:
-        bad, allowed = [], []
-        for k, v in segs.items():
-            n = L(v); r = quota.get(k)
-            if r is None:
-                continue
-            if tier == "short" and k == "4":
-                if n / total < 0.04:
-                    allowed.append("段4:0%（短版四拍）")
-                    continue
-                else:
-                    allowed.append(f"段4:{n/total*100:.0f}%（短版含段4）")
-                    continue
-            if r > 0 and abs(n / total - r) > r * tol:
-                bad.append(f"段{k}:{n/total*100:.0f}%/应{r*100:.0f}%")
-        detail = f"全部在 ±{int(tol*100)}% 内" if not bad else "偏离：" + "、".join(bad)
-        if allowed:
-            detail += "；" + "、".join(allowed)
-        add("段落占比", "G" if not bad else "Y", detail, "按占比，不看字数")
-    else:
-        add("段落占比", "·", "未检测到【1】~【5】段标记，跳过", "需要分段标注")
+    # ---------- F. 品牌隔离 ----------
+    others = [b for b in OTHER_BRANDS if b != brand_cn and b in body]
+    add("账号串台", "G" if not others else "R", "无" if not others else "出现：" + "、".join(others),
+        f"只署 {brand_cn}")
 
-    # 7 AI 腔
+    # ---------- G. 禁用词与 AI 腔 ----------
+    hb = scan(body, BANNED_V5)
+    add("V5 禁用词", "G" if not hb else "R", "无" if not hb else "命中：" + "、".join(hb), "0 处")
     hit = [w for w in BAN_AI if w in body]
     add("AI 模板腔", "G" if not hit else "R", "无" if not hit else "命中：" + "、".join(hit), "0 处")
-
-    # 8 买卖词
-    hitb = [w for w in BUY if w in body]
-    add("买卖建议词", "G" if not hitb else "R", "无" if not hitb else "命中：" + "、".join(hitb), "0 处")
-
-    # 9 价格区间
-    hp = PRICE.findall(body)
-    add("价格/区间", "G" if not hp else "R", "无" if not hp else f"命中：{hp}", "0 处")
-
-    # 10 证券指向词
-    h_hard = scan(body, SEC_HARD)
-    h_soft = scan(body, SEC_SOFT)
-    if h_hard:
-        add("证券指向词", "R", "硬：" + "、".join(h_hard), "0 处")
-    elif h_soft:
-        add("证券指向词", "Y", "软：" + "、".join(h_soft) + "（人判：判断对象是东西吗）", "0 处")
-    else:
-        add("证券指向词", "G", "无", "0 处")
-
-    # 11 预测句式
-    p_hard = scan(body, PREDICT_HARD) + NEXT_RE.findall(body)
-    p_soft = scan(body, PREDICT_SOFT)
-    if p_hard:
-        add("预测句式", "R", "硬：" + "、".join(p_hard), "0 处")
-    elif p_soft:
-        add("预测句式", "Y", "软：" + "、".join(p_soft), "0 处")
-    else:
-        add("预测句式", "G", "无", "0 处")
-
-    # 12 财务归因
-    ha = ATTR_RE.findall(body)
-    add("财务归因句", "G" if not ha else "R",
-        "无" if not ha else "命中：" + "；".join(ha), "0 处")
-
-    # 13 盈利 / 估值口径词
-    hf = FIN_RE.findall(body)
-    nf = len(hf)
-    uniq = sorted(set(hf))
-    add("盈利/估值口径", "G" if nf <= 1 else ("Y" if nf <= 3 else "R"),
-        f"{nf} 次" + ("" if not uniq else "（" + "、".join(uniq) + "）"), "≤1 次")
-
-    # 14 站外导流
-    h_div = DIVERT_RE.findall(body)
-    if h_div:
-        add("站外导流", "R", "命中：" + "、".join(sorted(set(h_div))), "0 处")
-    else:
-        soft_div = [w for w in ("公众号", "微信", "QQ") if w in body]
-        add("站外导流", "G" if not soft_div else "Y",
-            "无" if not soft_div else "出现品牌名（人判：是新闻还是导流）：" + "、".join(soft_div),
-            "0 处")
-
-    # 15 承诺性表述
-    h_gua = scan(body, GUARANTEE)
-    h_gua_s = scan(body, GUARANTEE_SOFT)
-    if h_gua:
-        add("承诺性表述", "R", "命中：" + "、".join(h_gua), "0 处")
-    elif h_gua_s:
-        add("承诺性表述", "Y", "命中：" + "、".join(h_gua_s) + "（人判：是术语还是承诺）", "0 处")
-    else:
-        add("承诺性表述", "G", "无", "0 处")
-
-    # 16 情绪煽动
-    h_emo = EMO_RE.findall(body)
-    add("情绪煽动", "G" if not h_emo else "R", "无" if not h_emo else "命中：" + "、".join(set(h_emo)), "0 处")
-
-    # 17 涉外框架
-    f_red = (scan(body, FOREIGN_RED) + FOREIGN_PAIR.findall(body)
-             + FOREIGN_DEHOOK.findall(body) + FOREIGN_QUIPU.findall(body))
-    f_yel = scan(body, FOREIGN_YELLOW)
-    if f_red:
-        add("涉外框架", "R", "硬：" + "、".join(f_red), "0 处")
-    elif f_yel:
-        add("涉外框架", "Y", "软：" + "、".join(f_yel) + "（人判：对手是物理还是国家）", "0 处")
-    else:
-        add("涉外框架", "G", "无", "0 处")
-
-    # ===== V4.1 写给耳朵听 + 深度调性三项 =====
-    # 18 专业英文缩写种类上限（听觉减负）
-    raw_acros = [a for a in ACRONYM_RE.findall(body) if a not in COMMON_ACRONYMS and not a.islower()]
-    uniq_acros = sorted(set(raw_acros))
-    n_acro = len(uniq_acros)
-    if tier == "short":
-        ac_st = "G" if n_acro <= 2 else ("Y" if n_acro == 3 else "R")
-        ac_tgt = "≤2 种"
-    else:
-        ac_st = "G" if n_acro <= 4 else ("Y" if n_acro <= 6 else "R")
-        ac_tgt = "≤4 种"
-    add("专业英文缩写", ac_st,
-        "无" if not uniq_acros else f"{n_acro} 种（{'、'.join(uniq_acros[:6])}）", ac_tgt)
-
-    # 19 抽象书面/PPT 腔（防画不出具体画面）
     hit_abs = scan(body, ABSTRACT_PPT)
     add("抽象PPT腔", "G" if not hit_abs else ("Y" if len(hit_abs) == 1 else "R"),
         "无" if not hit_abs else "命中：" + "、".join(hit_abs), "0 处")
-
-    # 20 廉价震惊体 / 假互动
     hit_hype = sorted(set(CHEAP_HYPE_RE.findall(body)))
-    add("震惊体/假互动", "G" if not hit_hype else "R",
-        "无" if not hit_hype else "命中：" + "、".join(hit_hype), "0 处")
+    add("震惊体/假互动", "G" if not hit_hype else "R", "无" if not hit_hype else "命中：" + "、".join(hit_hype), "0 处")
+    acros = sorted({a for a in ACRONYM_RE.findall(body) if a not in COMMON_ACRONYMS and not a.islower()})
+    cap_a = 3 if tier == "short" else 6
+    add("专业英文缩写", "G" if len(acros) <= cap_a else ("Y" if len(acros) <= cap_a + 2 else "R"),
+        "无" if not acros else f"{len(acros)} 种（{'、'.join(acros[:8])}）", f"≤{cap_a} 种")
 
-    print("=" * 72)
-    print(f"QC REPORT · {os.path.basename(path)} · V4.1（科技深度/财务为辅）· {tier_cn}")
-    print("=" * 72)
+    # ---------- H. 封号级红线（保留） ----------
+    hitb = [w for w in BUY if w in body]
+    add("买卖建议词", "G" if not hitb else "R", "无" if not hitb else "命中：" + "、".join(hitb), "0 处")
+    hp = PRICE.findall(body)
+    add("价格/区间", "G" if not hp else "R", "无" if not hp else f"命中：{hp}", "0 处")
+    h_div = DIVERT_RE.findall(body)
+    add("站外导流", "G" if not h_div else "R", "无" if not h_div else "命中：" + "、".join(sorted(set(h_div))), "0 处")
+    h_gua = scan(body, GUARANTEE)
+    add("承诺性表述", "G" if not h_gua else "R", "无" if not h_gua else "命中：" + "、".join(h_gua), "0 处")
+    h_emo = EMO_RE.findall(body)
+    add("情绪煽动", "G" if not h_emo else "R", "无" if not h_emo else "命中：" + "、".join(set(h_emo)), "0 处")
+    nx = NEXT_RE.findall(body)
+    add("\"下一个XX\"", "G" if not nx else "R", "无" if not nx else "命中：" + "、".join(nx), "0 处")
+
+    # ---------- I. 降为黄灯的人判项 ----------
+    sh, ss = scan(body, SEC_HARD_V5), scan(body, SEC_SOFT_V5)
+    add("证券指向词", "R" if sh else ("Y" if ss else "G"),
+        ("硬：" + "、".join(sh)) if sh else (("软：" + "、".join(ss) + "（人判）") if ss else "无"), "硬词 0 处")
+    fr = scan(body, FOREIGN_RED) + FOREIGN_PAIR.findall(body)
+    add("涉外框架", "Y" if fr else "G", "无" if not fr else "命中：" + "、".join(fr) + "（人判：克制陈述可放行）", "人判")
+    ph = scan(body, PREDICT_HARD)
+    add("预测句式", "Y" if ph else "G", "无" if not ph else "命中：" + "、".join(ph) + "（人判）", "人判")
+
+    # ---------- J. 跟拍原创度 ----------
+    if source:
+        try:
+            src = open(source, encoding="utf-8").read()
+            a, b = shingles(body), shingles(src)
+            ov = len(a & b) / len(a) * 100 if a else 0
+            add("跟拍重复度", "G" if ov <= 40 else ("Y" if ov <= 60 else "R"),
+                f"{ov:.1f}%（8 字片段与原作重合）", "≤60%（≤40% 最佳）")
+        except OSError:
+            add("跟拍重复度", "R", f"读不到原作：{source}", "提供 source.txt")
+    else:
+        add("跟拍重复度", "·", "未提供 --source（跟拍稿必须提供）", "≤60%")
+
+    # ---------- 输出 ----------
+    print("=" * 76)
+    print(f"QC REPORT · {os.path.basename(path)} · V5.2 跟拍还原 · {tier_cn} · {brand_cn}")
+    print("=" * 76)
     ic = {"G": "绿", "Y": "黄", "R": "红", "·": "参考"}
     for n, s, d, t in rows:
-        print(f"[{ic[s]}] {pad(n, 18)} {pad(d, 56)} 目标 {t}")
+        print(f"[{ic[s]}] {pad(n, 16)} {pad(d, 58)} 目标 {t}")
 
-    # 段落体检：按工程数 / 财务数 / 转折分列
     if segs and total:
-        print("-" * 72)
-        print("段落体检（科技为主 · 查结构失衡与财务扎堆）")
-        for k in sorted(segs):
+        print("-" * 76)
+        print("段落体检（每站四件套：数字 / 比喻 / 推进问题）")
+        lab = {k: v for k, v in labels}
+        for k in keys:
             sk = segs[k]; n = L(sk)
             tk, fk = classify_numbers(sk)
-            tn = len(TRANS_RE.findall(sk))
-            flag = "  ← ⚠️ 财务扎堆" if len(fk) >= (1 if k == "1" else 2) else ""
-            print(f"  段{k}  {n:>4} 字（占比 {n/total*100:>4.0f}%）  "
-                  f"工程数 {len(tk):>2}  财务数 {len(fk):>2}  转折 {tn:>2}{flag}")
-
-    # 段 5 专项：判断落点 = 判罚落点
-    s5 = segs.get("5", "")
-    if s5:
-        d5h = scan(s5, SEC_HARD) + scan(s5, PREDICT_HARD) + NEXT_RE.findall(s5)
-        d5s = scan(s5, SEC_SOFT) + scan(s5, PREDICT_SOFT)
-        d5a = ATTR_RE.findall(s5)
-        print("-" * 72)
-        if d5h or d5a:
-            print("段 5 专项（判断落点 = 判罚落点）  🔴 有雷")
-            if d5h: print(f"  硬档命中：{'、'.join(d5h)}")
-            if d5a: print(f"  财务归因：{'；'.join(d5a)}")
-            print("  → 改法：把判断对象从「这家公司」移到「这件东西/这道工序」。")
-        elif d5s:
-            print("段 5 专项（判断落点 = 判罚落点）  🟡 人判")
-            print(f"  软档命中：{'、'.join(d5s)}")
-            print("  → 只要判断对象是工艺/物理瓶颈，不是公司价值，可放行。")
-        else:
-            print("段 5 专项（判断落点 = 判罚落点）  🟢 干净")
-            print("  判断落在东西/工序上，不构成价值判断。")
-
-    # 结构与技术质感（提示项，不计入绿黄红）
-    if segs and total:
-        print("-" * 72)
-        print("科技质感与收口（提示项，不计入绿黄红）")
-        s2, s3, s4 = segs.get("2", ""), segs.get("3", ""), segs.get("4", "")
-
-        # 1) 段 1 钩子体检
-        t1, f1 = classify_numbers(s1)
-        print(f"  段1 物理钩子  工程数 {len(t1)} / 财务数 {len(f1)}   " +
-              ("🟢 纯科技开场（自检：前3秒有具象硬件/画面冲突吗？）" if not f1
-               else "🔴 开场即抛财务数 → 换成物理极限或反常识工程画面"))
-
-        # 2) 段 3 破局硬支撑
-        t3, f3 = classify_numbers(s3)
-        print(f"  段3 硬核破局  工程数 {len(t3)} / 财务数 {len(f3)}   " +
-              ("🟢 工程参数扎实" if len(t3) >= 1 and len(f3) <= 1
-               else ("🟡 财务数偏多 → 用物理尺度/工艺动作替代金额" if len(f3) > 1
-                     else "🟡 缺工程锚点 → 补 1 个良率/精度/功耗/尺寸等物理尺度")))
-
-        # 3) 技术过程动词（参考）
-        v_hits = scan(body, TECH_VERBS)
-        print(f"  技术过程动词  {len(v_hits)} 个   " +
-              (f"🟢 画面感足（{'、'.join(v_hits[:8])}）" if len(v_hits) >= 4
-               else f"🟡 偏少（{'、'.join(v_hits) or '无'}）→ 多写刻/镀/焊/冷却/衰减/封装等物理动作"))
-
-        # 3b) 感知尺度参照（参考）
-        s_hits = sorted(set(SENSORY_RE.findall(body)))
-        print(f"  感知尺度翻译  {len(s_hits)} 处   " +
-              (f"🟢 有身体感知画面（{'、'.join(s_hits[:5])}）" if s_hits
-               else "🟡 暂无生活参照 → 把晦涩参数译成头发丝/电磁炉/名片/做10扔8等画面"))
-
-        # 4) 段 4（长版人梁 / 短版可省略）
-        if tier == "long":
-            q4 = ('「' in s4) or ('“' in s4) or ('"' in s4)
-            if not s4.strip():
-                print("  段4 人与产线  🟡 长版缺段 4")
-            else:
-                print("  段4 人与产线  " + ("🟢 A 档：有引号原话" if q4 else "🟡 B 档：无原话"))
-
-        # 5) 段 5 收口
-        hook = re.search(r"下期|下次|下一条|下一集|下一篇", s5) if s5 else None
-        bad_act = re.search(r"点赞|三连|评论区聊聊|评论区见|求关注|点个关注|记得关注|双击", s5) if s5 else None
-        if bad_act:
-            print("  段5 收口      🔴 出现求赞求评 → 删掉，用内容钩替代行为钩")
-        elif hook and sig_full:
-            print("  段5 收口      🟢 内容钩 + 落款完整")
-        elif hook:
-            print("  段5 收口      🟡 有内容钩，落款待核（见上方落款项）")
-        else:
-            print("  段5 收口      🟡 缺下期内容钩 → 补一句：下期拆XXX")
+            q = sk.count("？") + sk.count("?")
+            an = len(ANALOGY_RE.findall(sk))
+            mid = k not in (keys[0], keys[-1])
+            miss = []
+            if mid:
+                if not (tk or fk): miss.append("缺数字")
+                if not an: miss.append("缺比喻")
+                if not q and not NEXT_Q_RE.search(sk): miss.append("缺推进问题")
+            flag = ("  ← " + "/".join(miss)) if miss else ""
+            print(f"  段{k} {pad(lab.get(k, '').strip()[:10], 20)} {n:>4} 字  数字 {len(tk)+len(fk):>2}  "
+                  f"比喻 {an:>2}  问号 {q:>2}{flag}")
 
     g = sum(1 for r in rows if r[1] == "G")
     y = sum(1 for r in rows if r[1] == "Y")
     r = sum(1 for r in rows if r[1] == "R")
-    print("-" * 72)
-    print(f"绿 {g} / 黄 {y} / 红 {r}（字数不计入；科技质感与收口为提示项）")
+    print("-" * 76)
+    print(f"绿 {g} / 黄 {y} / 红 {r}")
     if r > 0:
-        print("结论：不放行（有红线项，必须修）")
-    elif y > 2:
+        print("结论：不放行（有红项，必须修）")
+    elif y > 4:
         print("结论：不放行（黄项过多，需返工）")
     elif y > 0:
-        print("结论：条件放行（黄项可接受，需人工复核）")
+        print("结论：条件放行（黄项需人工复核）")
     else:
         print("结论：放行")
-    print("=" * 72)
+    print("=" * 76)
+    return r
+
 
 if __name__ == "__main__":
     argv = sys.argv[1:]
-    tier = None
+    opts = {"tier": None, "brand": "heixiang", "source": None}
     files = []
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a.startswith("--tier="):
-            tier = a.split("=", 1)[1]
-        elif a == "--tier" and i + 1 < len(argv):
-            tier = argv[i + 1]; i += 1
+        if a.startswith("--") and "=" in a:
+            k, v = a[2:].split("=", 1); opts[k] = v
+        elif a in ("--tier", "--brand", "--source") and i + 1 < len(argv):
+            opts[a[2:]] = argv[i + 1]; i += 1
         elif not a.startswith("--"):
             files.append(a)
         i += 1
-    main(files[0] if files else "draft.md", tier)
+    red = main(files[0] if files else "draft.md", opts["tier"], opts["brand"], opts["source"])
+    sys.exit(1 if red else 0)
