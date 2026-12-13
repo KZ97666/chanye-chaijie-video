@@ -50,7 +50,7 @@ STYLE_THEMES = {
 }
 
 
-def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False):
+def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False, is_cinema: bool = False):
     font_css = (
         '@font-face { font-family: "CJKDisplay"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
         if serif else
@@ -105,7 +105,21 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
       const c = document.getElementById("c");
       const g = c.getContext("2d");
       function render(t) {{
-        if (window.VFX && window.VFX.renderFrame) window.VFX.renderFrame(g, t);
+        if (window.STUDIO && window.STUDIO.setTime) window.STUDIO.setTime(t);
+        if (window.__STUDIO_ACTS && window.__STUDIO_ACTS.length) {{
+          const acts = window.__STUDIO_ACTS;
+          let active = acts[acts.length - 1];
+          for (let i = 0; i < acts.length; i++) {{ if (t < acts[i].end) {{ active = acts[i]; break; }} }}
+          if (active && active.draw) active.draw(g, t);
+          for (let i = 1; i < acts.length; i++) {{
+            const cut = acts[i].start, dt = t - (cut - 0.16);
+            if (dt > 0 && dt < 0.34 && window.STUDIO && window.STUDIO.drawFlareCut) {{
+              window.STUDIO.drawFlareCut(g, dt / 0.34, i % 2 === 0 ? "#F5B94C" : "#38BDF8");
+            }}
+          }}
+        }} else if (window.VFX && window.VFX.renderFrame) {{
+          window.VFX.renderFrame(g, t);
+        }}
       }}
       window.addEventListener("hf-seek", function (e) {{ render(e.detail.time); }});
       render(0);
@@ -397,6 +411,11 @@ def main():
         shutil.copyfile(os.path.join(CORE_DIR, "assets", "vendor", "three.min.js"), os.path.join(proj, "assets", "three.min.js"))
         shutil.copyfile(os.path.join(CORE_DIR, "engines", "core3d.js"), os.path.join(proj, "assets", "core3d.js"))
         extra_scripts = '  <script src="assets/three.min.js"></script>\n  <script src="assets/core3d.js"></script>\n'
+    if th.get("cinema", False):
+        shutil.copyfile(os.path.join(CORE_DIR, "engines", "cinema-webgl.js"), os.path.join(proj, "assets", "cinema-webgl.js"))
+        extra_scripts += '  <script src="assets/cinema-webgl.js"></script>\n'
+        if os.path.exists(os.path.join(proj, "assets", "audio_env.js")):
+            extra_scripts += '  <script src="assets/audio_env.js"></script>\n'
 
     eng_src = os.path.join(CORE_DIR, "engines", f"{args.style}.js")
     if not os.path.exists(eng_src):
@@ -430,7 +449,7 @@ def main():
         open(cap_js, "w", encoding="utf-8").write("window.__CAPTIONS = [];\n")
 
     # 3. Write thin compositions (zero bloat!)
-    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d)
+    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=th.get("cinema", False))
     write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao)
     write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color)
 

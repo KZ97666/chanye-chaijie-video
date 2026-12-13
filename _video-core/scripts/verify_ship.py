@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 
-STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "captions.js"}
+STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "audio_env.js", "captions.js"}
 BAD_RUNTIME_RE = [
     (re.compile(r"\bMath\.random\s*\("), "Math.random() breaks determinism"),
     (re.compile(r"\bDate\.now\s*\("), "Date.now() breaks determinism"),
