@@ -223,8 +223,8 @@
     const { x, y, tx, ty, title, line1, line2, color, alpha, active, align } = opts;
     if (alpha <= 0.01) return;
     const isLeft = align === "right", elbowX = isLeft ? x + 32 : x - 32, textX = isLeft ? x - 22 : x + 22, ve = getVoiceEnergy();
-    g.save(); g.globalAlpha = alpha * (active ? 1.0 : 0.42);
-    g.strokeStyle = color; g.lineWidth = active ? 3 : 1.8;
+    g.save(); g.globalAlpha = alpha * (active ? 1.0 : 0.68);
+    g.strokeStyle = color; g.lineWidth = active ? 3.2 : 2.0;
     g.beginPath(); g.moveTo(x, y); g.lineTo(elbowX, y); g.lineTo(tx, ty); g.stroke();
     if (active) {
       const rr = 12 + ((curT * 1.4) % 1) * (16 + ve * 10);
@@ -232,9 +232,9 @@
       g.beginPath(); g.arc(tx, ty, rr, 0, Math.PI * 2); g.stroke(); g.restore();
     }
     g.fillStyle = color; g.beginPath(); g.arc(tx, ty, active ? 7.5 + ve * 2.2 : 5, 0, Math.PI * 2); g.fill();
-    drawText(g, title, textX, y - 22, { size: 36, weight: 900, color: active ? color : "#F1F5F9", align, glow: active ? color : null, blur: 18 + ve * 8, shadow: !active });
-    if (line1) drawText(g, line1, textX, y + 20, { size: 25, weight: 700, color: "#CBD5E1", align, shadow: true });
-    if (line2) drawText(g, line2, textX, y + 52, { size: 22, weight: 600, color: "#94A3B8", align, shadow: true });
+    drawText(g, title, textX, y - 22, { size: 38, weight: 900, color: active ? color : "#F8FAFC", align, glow: active ? color : null, blur: 16 + ve * 6, shadow: true });
+    if (line1) drawText(g, line1, textX, y + 22, { size: 26, weight: 700, color: active ? "#F1F5F9" : "#CBD5E1", align, shadow: true });
+    if (line2) drawText(g, line2, textX, y + 54, { size: 22, weight: 600, color: "#94A3B8", align, shadow: true });
     g.restore();
   }
   function drawSideScrim(g, side, alpha) {

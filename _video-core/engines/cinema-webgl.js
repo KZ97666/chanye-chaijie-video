@@ -1,6 +1,6 @@
 /* cinema-webgl.js v6.0 — Free Deterministic WebGL 2.5D Depth-Parallax, Sobel Metallic Relighting & Anamorphic Bloom */
 (function () {
-  const CW = 1280, CH = 720;
+  const CW = 1920, CH = 1080;
   let canvas = null, gl = null, prog = null, locs = null, ready = false;
   const texCache = new Map();
 
@@ -60,14 +60,14 @@
         return;
       }
 
-      // 2. Subtle Cinema Edge Chromatic Micro-Aberration
-      vec2 fromC = pUv - 0.5;
-      float r2 = dot(fromC, fromC);
-      vec2 caOff = fromC * r2 * 0.0032;
-      float colR = texture2D(uTex, clamp(pUv + caOff, 0.0, 1.0)).r;
-      float colG = texture2D(uTex, pUv).g;
-      float colB = texture2D(uTex, clamp(pUv - caOff, 0.0, 1.0)).b;
-      vec3 base = vec3(colR, colG, colB);
+      // 2. Native-Sharp Unsharp Mask (Eliminates 1344->1920 Upscale Softness, Zero Chromatic Smear)
+      vec3 base = texture2D(uTex, pUv).rgb;
+      vec3 b1 = texture2D(uTex, clamp(pUv + vec2(uTexel.x * 1.1, 0.0), 0.0, 1.0)).rgb;
+      vec3 b2 = texture2D(uTex, clamp(pUv - vec2(uTexel.x * 1.1, 0.0), 0.0, 1.0)).rgb;
+      vec3 b3 = texture2D(uTex, clamp(pUv + vec2(0.0, uTexel.y * 1.1), 0.0, 1.0)).rgb;
+      vec3 b4 = texture2D(uTex, clamp(pUv - vec2(0.0, uTexel.y * 1.1), 0.0, 1.0)).rgb;
+      vec3 blur4 = (b1 + b2 + b3 + b4) * 0.25;
+      base = clamp(base + (base - blur4) * 0.48, 0.0, 1.0);
       float baseL = luma(base);
 
       // Pure black studio void stays 100% pure black
@@ -102,7 +102,7 @@
       vec3 bloomCol = hi * uBloom * (1.0 + uVoice * 0.22);
 
       // 5. Ultra-Fine 35mm Cinema Grain (foreground only, zero black lift)
-      float gNoise = (hash12(pUv * vec2(1280.0, 720.0) + floor(uTime * 30.0) * 1.37) - 0.5) * uGrain * 0.55 * fgMask;
+      float gNoise = (hash12(pUv * vec2(1920.0, 1080.0) + floor(uTime * 30.0) * 1.37) - 0.5) * uGrain * 0.35 * fgMask;
 
       vec3 finalCol = clamp(base + relight + bloomCol + vec3(gNoise), 0.0, 1.0);
       gl_FragColor = vec4(finalCol, 1.0);
