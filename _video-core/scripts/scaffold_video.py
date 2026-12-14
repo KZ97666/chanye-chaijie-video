@@ -496,8 +496,8 @@ def main():
     meta_js = json.dumps({
         "profile": args.profile, "style": args.style, "aspect": aspect,
         "company": args.company, "coverDur": cover_dur, "totalDur": total_dur,
-        "brandTop": "胖虎的花房" if args.profile == "panghu" else ("半只肥猫" if is_3d else "逻辑黑箱"),
-        "brandBottom": "" if (args.profile == "panghu" or is_3d) else "逻辑黑箱",
+        "brandTop": "胖虎的花房" if args.profile == "panghu" else ("半只肥猫" if is_feimao else "逻辑黑箱"),
+        "brandBottom": "" if (args.profile == "panghu" or is_feimao) else "逻辑黑箱",
     }, ensure_ascii=False)
 
     idx_html = f"""<!DOCTYPE html>

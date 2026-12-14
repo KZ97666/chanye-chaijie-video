@@ -52,6 +52,16 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
         for rx, msg in BAD_RUNTIME_RE:
             if rx.search(txt):
                 errors.append(f"[RUNTIME] {base}: {msg}")
+        if base.startswith("act") and base.endswith(".js"):
+            photo_calls = len(re.findall(r"\b(?:drawPhoto|drawImage)\s*\(", txt))
+            kinetic_calls = len(re.findall(
+                r"\b(?:drawParticleStream|drawPulsePath|drawGlowBar|drawOdometer|drawLoupe|drawShockwave|drawStamp|drawDiagonalSplit|drawWarmDossierCard|drawTrackLaps|drawRackMatrixExpand|drawDetourMap|drawHostBlade|beginPath|lineTo|arc|quadraticCurveTo|bezierCurveTo|stroke)\s*\(",
+                txt,
+            ))
+            if photo_calls >= 2 and kinetic_calls < photo_calls:
+                errors.append(
+                    f"[NO_STATIC_PAN_PPT] {base}: {photo_calls} bitmap draw calls with only {kinetic_calls} kinetic/procedural motion calls — 严禁使用静态图片/位图位移冒充视频！"
+                )
         if is_black_studio and base.startswith("act") and base.endswith(".js"):
             if LOW_POLY_3D_RE.search(txt):
                 errors.append(f"[ANTI_LOWPOLY] {base}: forbidden low-poly Three.js geometry inside black-studio photoreal cinema project")
