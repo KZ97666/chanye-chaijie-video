@@ -26,7 +26,7 @@ description: 一站式生成 45–65 秒强钩子、高完播的财经/科技「
 
 ## 二、短版跟拍口播结构（V5.0 · 2026-12-13 定案：选题不原创，什么火跟什么）
 
-> **开工先读 1 份手册**：`~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md`（V5.3）。**先读「爆款八条」再写稿**（讲"你"的事、先讲用途再说名字、挖坑必填、1 句〔金句〕、1 处真人表达、不吓唬不夸大、结尾情绪往上、一条走到底的线）。先做【关 0 跟拍卡】：原文存为 `<proj>/source.txt`，输出 5 行跟拍卡（原作问题 / 原作切口 / 我的换角度方法 / 新增量 / 时长与还原度）。**尽量还原原文并适度口语化**：文字重复度 ≤60%，原作数据逐条核实。
+> **开工先读 1 份手册**：`~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md`（V5.3）。**先读「爆款八条」再写稿**（讲"你"的事、先讲用途再说名字、挖坑必填、1 句〔金句〕、1 处真人表达、不吓唬不夸大、结尾情绪往上、一条走到底的线）。先做【关 0 跟拍卡】：原文存为 `<proj>/source.txt`，若拿到爆款原片 MP4 可用 `hf_toolkit.py measure <ref.mp4> --out <proj>/ref_measure` 量化切镜节奏（只学节奏不抄构图），输出 5 行跟拍卡（原作问题 / 原作切口 / 我的换角度方法 / 新增量 / 时长与还原度）。**尽量还原原文并适度口语化**：文字重复度 ≤60%，原作数据逐条核实。
 
 1. **`【1 钩子】`（0–8s｜30–45 字）**：第一句必须有"你"，3 秒内问出问题 → 替观众说出常识答案 → 翻转 → 一句话交代"今天只看哪一站"。不出现英文缩写和术语。
 2. **`【2 第一层】`（8–25s｜70–90 字）**：这一站是什么、为什么重要；用站点四件套（比喻定位 + 数字马上翻译 + 生活化比喻 + 推进问题）。
@@ -73,11 +73,11 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    ```
 
 ### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 交付
-1. 守门 + 抽帧拼图：
+1. 守门 + 抽帧拼图/元素清单 + 洋葱皮轨迹图（`scaffold_video.py` 已自动注入 `bgm_beats.js`，分幕可调用 `VFX.nearestBeat` / `VFX.beatPulse` 踩点）：
    ```bash
-   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-short --snapshot
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-short --snapshot --keyframes
    ```
-   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 与 `keyframes-ghost.png` 并核查 `assets/captions.js`（渲染自动启用 M4 实测最优 `--workers 3`）。
 2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者」，逐项排查①画面是否单调/PPT化/有传播钩子；②画面/文字/字幕/内容是否有错漏、重叠、劈字或小字；③偏素枯燥即刻自行优化并复验抽帧；④确认达到一条合格好视频标准后再渲染交付。
 3. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
    ```bash

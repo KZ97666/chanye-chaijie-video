@@ -208,8 +208,41 @@
     }
   }
 
+  function getBeatList(downbeatsOnly) {
+    const b = window.__BGM_BEATS;
+    if (!b) return [];
+    return (downbeatsOnly && b.downbeats && b.downbeats.length) ? b.downbeats : (b.beatTimes || []);
+  }
+  function nearestBeat(t, tol, downbeatsOnly) {
+    const arr = getBeatList(downbeatsOnly);
+    if (!arr.length) return t;
+    let lo = 0, hi = arr.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] < t) lo = mid + 1; else hi = mid;
+    }
+    let best = arr[lo];
+    if (lo > 0 && Math.abs(arr[lo - 1] - t) < Math.abs(best - t)) best = arr[lo - 1];
+    return (tol === undefined || Math.abs(best - t) <= tol) ? best : t;
+  }
+  function beatPulse(t, decay, downbeatsOnly) {
+    const arr = getBeatList(downbeatsOnly);
+    if (!arr.length) return 0;
+    let lo = 0, hi = arr.length - 1, idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] <= t) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    if (idx < 0) return 0;
+    const dt = t - arr[idx];
+    const d = decay || 0.22;
+    if (dt < 0 || dt > d * 3) return 0;
+    return Math.exp(-dt / d);
+  }
+
   window.VFX = {
     clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, spring, hash, mulberry32,
+    nearestBeat, beatPulse,
     FONT_SANS, FONT_SERIF, layout, roundRect, drawOdometer, drawStampSlam, drawWarmArchiveCard,
     drawHalfCatBadge, drawBrandChrome, registerAct, renderFrame, acts, style: {}
   };

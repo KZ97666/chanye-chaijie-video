@@ -445,6 +445,20 @@ def main():
     if not bef:
         shutil.copyfile(os.path.join(CORE_DIR, "assets", "bgm", bgm_file), os.path.join(proj, "assets", "bgm", bgm_file))
 
+    # 1b. Bundle BGM beat map (prefer project-computed bgm_beats.json, else pre-extracted cache)
+    proj_beats_json = os.path.join(proj, "assets", "audio", "bgm_beats.json")
+    bgm_stem = os.path.splitext(bgm_file)[0]
+    if is_feimao and th.get("cinema", False) and bgm_stem == "04-ambiment":
+        cached_beats_json = os.path.join(CORE_DIR, "assets", "bgm", "beats", "05-industrial-cinematic.json")
+    else:
+        cached_beats_json = os.path.join(CORE_DIR, "assets", "bgm", "beats", f"{bgm_stem}.json")
+    beats_src = proj_beats_json if os.path.exists(proj_beats_json) else (cached_beats_json if os.path.exists(cached_beats_json) else None)
+    beats_script_tag = ""
+    if beats_src:
+        beats_raw = open(beats_src, encoding="utf-8").read().strip()
+        open(os.path.join(proj, "assets", "bgm_beats.js"), "w", encoding="utf-8").write(f"window.__BGM_BEATS = {beats_raw};\n")
+        beats_script_tag = '  <script src="assets/bgm_beats.js"></script>\n'
+
     # 2. Load timeline.json or synthesize fallback
     tl_path = os.path.join(proj, "assets", "audio", "timeline.json")
     if os.path.exists(tl_path):
@@ -489,7 +503,32 @@ def main():
             write_act_stub(apath, act, idx, len(acts))
         act_scripts.append(f'  <script src="assets/{act["id"]}.js"></script>')
 
-    # 5. Wire index.html
+    # 5. Wire index.html (including optional native HyperFrames overlay / Registry / dotLottie slots)
+    overlay_tags = []
+    overlays_path = os.path.join(proj, "assets", "overlays.json")
+    if os.path.exists(overlays_path):
+        try:
+            ov_list = json.load(open(overlays_path, encoding="utf-8"))
+        except Exception as exc:
+            sys.exit(f"Invalid assets/overlays.json: {exc}")
+        for idx_ov, ov in enumerate(ov_list):
+            ov_id = ov["id"]
+            ov_src = ov["src"]
+            ov_start = float(ov.get("start", 0))
+            ov_dur = float(ov.get("duration", content_dur))
+            ov_z = int(ov.get("zIndex", 25))
+            ov_track = int(ov.get("trackIndex", 15 + idx_ov))
+            ov_vars = ov.get("vars")
+            vars_attr = ""
+            if ov_vars:
+                vars_json = json.dumps(ov_vars, ensure_ascii=False).replace("'", "&#39;")
+                vars_attr = f" data-variable-values='{vars_json}'"
+            overlay_tags.append(
+                f'  <div id="{ov_id}" class="clip" data-composition-id="{ov_id}" data-composition-src="{ov_src}"\n'
+                f'       data-track-kind="graphics" data-track-index="{ov_track}" data-start="{ov_start:.2f}" data-duration="{ov_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:{ov_z};"{vars_attr}></div>'
+            )
+    overlay_block = ("\n".join(overlay_tags) + "\n") if overlay_tags else ""
+
     vo_tags = [
         f'  <audio id="vo-{s["id"]}" class="clip" src="{s["file"]}" data-start="{s["start"]:.2f}" data-duration="{s["duration"]:.2f}" data-volume="1" data-track-index="4"></audio>'
         for s in segs
@@ -532,7 +571,7 @@ def main():
   <script>window.__VIDEO_META = {meta_js};</script>
   <script src="assets/gsap.min.js"></script>
   <script src="assets/core.js"></script>
-{extra_scripts}  <script src="assets/engine.js"></script>
+{beats_script_tag}{extra_scripts}  <script src="assets/engine.js"></script>
   <script src="assets/captions.js"></script>
 {chr(10).join(act_scripts)}
 </head>
@@ -540,7 +579,7 @@ def main():
 <div id="root" data-composition-id="main" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}">
   <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
        data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:10;"></div>
-{graphics}{chr(10).join(vo_tags)}
+{overlay_block}{graphics}{chr(10).join(vo_tags)}
 {music}{sfx_tag}{outro_tag}
 </div>
 <script>

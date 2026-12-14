@@ -56,7 +56,8 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
      --company "<公司名>" --title "<四字上行|四字下行>" --sub "<生活化钩子一句>"
    ```
 2. 按 `timeline.json` 写出 12 行紧凑节拍表，再分批编写 `assets/act01.js`..`actNN.js`（**每文件 ≤220 行、单轮最多写 2 个文件**）：
-   - 动作、表情、纸偶挥手、RPG 掉血/金币、火柴人脉冲、撕纸翻页精确踩在 `words[].start`；
+   - 动作、表情、纸偶挥手、RPG 掉血/金币、火柴人脉冲、撕纸翻页精确踩在 `words[].start` 与 `03-inspired.mp3` 的 `VFX.nearestBeat` / `VFX.beatPulse`（已自动注入 `bgm_beats.js`，120 BPM）；
+   - 如需更灵动的角色骨骼动作，可通过 `hf_toolkit.py lottie-slot` 挂载确定性 `dotLottie` 图层（`window.__hfLottie` 逐帧同步，零静图位移）；**严禁将 HyperFrames Registry 中的欧美暗黑/SaaS 科技积木混入胖虎画风**；
    - 严守画面温暖有趣、手机端最小字号 `≥28px`、与主号零关联。
 3. 写 `assets/audio/events.json`（支持 `select / hit / levelup / coin / freeze / save / pop / page_flip / scribble / stamp / boom / chime`）并一键合成整轨 `sfx.wav`（再重跑一次 `scaffold_video.py` 自动挂入 `index.html`，绝不堆几十个 `<audio>` 标签）：
    ```bash
@@ -65,11 +66,11 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    ```
 
 ### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 随片交付文案
-1. 守门（含行数 ≤260 + 零串台词校验）+ 抽帧拼图：
+1. 守门（含行数 ≤260 + 零串台词校验）+ 抽帧拼图 + 洋葱皮轨迹图：
    ```bash
-   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu --snapshot
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu --snapshot --keyframes
    ```
-   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+   用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 与 `keyframes-ghost.png` 并核查 `assets/captions.js`（终渲染自动启用 M4 最优 `--workers 3`，也可先开 `hyperframes preview <proj>` 拖时间轴复核）。
 2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者」，逐项审视①画面是否生动有趣有传播力、拒绝单调静态卡片；②画面/文字/字幕/内容是否零错误、零劈字、零串台；③偏素乏味即刻自行升级并复验；④确认达到合格好视频标准后再渲染交付。
 3. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
    ```bash

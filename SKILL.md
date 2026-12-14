@@ -34,7 +34,7 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解视
 
 ### 关 0 · 跟拍卡（选题不原创，什么火跟什么 · 2026-12-13 定案）
 - **开工先读 1 份手册**：`~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md`（V5.3 爆款口播手册）。**先读「爆款八条」再写稿**：讲"你"的事、先讲用途再说名字、挖坑必填、1–2 句〔金句〕、真人表达、不吓唬不夸大、结尾情绪往上、一条走到底的线；写完做饭桌测试和念出来测试。
-- 用户给爆款链接、口播原文或截图 → 原文存为 `<proj>/source.txt` → 输出 5 行跟拍卡（原作问题 / 原作切口 / 我的换角度方法 / 新增量 / 时长与还原度）。用户要求直接出片时，自查后直接开工。
+- 用户给爆款链接、口播原文或截图 → 原文存为 `<proj>/source.txt` → 输出 5 行跟拍卡（原作问题 / 原作切口 / 我的换角度方法 / 新增量 / 时长与还原度）。若拿到对标爆款 MP4，先跑 `python3 ~/.gemini/config/skills/_video-core/scripts/hf_toolkit.py measure <ref.mp4> --out <proj>/ref_measure` 量化原片切镜频率与单镜时长（**只学节奏，严禁照搬构图**）。用户要求直接出片时，自查后直接开工。
 - **尽量还原原文，适度口语化改写**：完整保留原作核心事实、数据与主线逻辑，`--source` 测出的 8 字片段重复度 `≤60%`（`≤40%` 最佳）；原作里的数据逐条核实。
 
 ### 关 1 · 完整版口播稿（V5.2 跟着走骨架）+ `qc.py` V5.2 0 红放行
@@ -66,7 +66,7 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    ```
    - 自动拷贝静态 `core.js`、`engine.js`、`gsap.min.js`、`bgm`，并生成 28 行 `stage.html`、62 行 `captions.html`、内置封面 `cover.html`、`index.html` 与全部 `assets/act01.js..actNN.js` 桩文件。
 2. 输出 **15 行精简节拍清单**（时间段｜关键词｜画面动作｜SFX；用户要求直接出片则自查后直接开工），再逐批编写 `assets/act01.js`..`actNN.js`：
-   - 善用 `VFX.style.*` 与 `VFX.drawOdometer` / `drawStampSlam` / `drawWarmArchiveCard` / `drawHalfCatBadge`；
+   - 善用 `VFX.style.*` 与 `VFX.drawOdometer` / `drawStampSlam` / `drawWarmArchiveCard` / `drawHalfCatBadge` / `VFX.nearestBeat` / `VFX.beatPulse`（已自动注入 `bgm_beats.js`）；需要真实官网/公告/UI 动效卡片时，可用 `hyperframes capture <url>` 或 `hf_toolkit.py add-overlay` 挂入 `z-index:25` 槽位；
    - **按叙事推进动作，3–5 秒作为巡检间隔**，核心数字与砸章精确踩在 `timeline.json` 的 `words[].start` 上；
    - 画面极简少字（单标签 3–6 字），严禁复述口播或写 `注：...`。
 3. 写 `assets/audio/events.json`，一键合成整轨 `sfx.wav` 并自动在反转/金句前切出 `0.25s` BGM 真空静音（再重跑一次 `scaffold_video.py` 自动挂载 `sfx.wav` 与 `bgm_ducked.mp3`，加不覆写 act 默认保护）：
@@ -78,11 +78,11 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    ```
 
 ### 关 4 · 一键守门 + 最严厉反对者红队质检 + 渲染母带 + 交付
-1. 静态护栏 + 抽帧拼图（一次最多 10 帧覆盖封面与各幕中点）：
+1. 守门 + 抽帧拼图/DOM 元素清单 + 洋葱皮动效轨迹图（一次最多 10 帧覆盖封面与各幕中点）：
    ```bash
-   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full --snapshot
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full --snapshot --keyframes
    ```
-   用 `read_file` 按手机缩略图视角审看 `<proj>/snapshots/contact-sheet.jpg` 并核查 `assets/captions.js`。
+   用 `read_file` 按手机缩略图视角审看 `<proj>/snapshots/contact-sheet.jpg` 与 `keyframes-ghost.png` 并核查 `assets/captions.js`（多版封面选版可用 `hf_toolkit.py compare`，终渲前可开 `hyperframes preview <proj>` 拖时间轴验卡点）。
 2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者 / 毒舌总编」，一票否决核查四项——①画面是否单调/PPT化/缺具象动态视觉隐喻与传播力；②画面/文字/字幕/内容是否有错漏、重叠、劈字或标点残渣；③凡判定偏素或枯燥，必须先自行升级画面与封面并复验抽帧；④是否达到一条合格好视频的标准。
 3. 顺序渲染 30fps MP4（**一次只渲一条**）+ 自动母带响度修正 + 导出第 0 帧 `cover.png`：
    ```bash

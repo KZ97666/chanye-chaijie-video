@@ -16,7 +16,7 @@ from pathlib import Path
 from visual_rules import inspect_act, repeated, shape
 from visual_check import audit
 
-STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js"}
+STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js", "bgm_beats.js"}
 LOW_POLY_3D_RE = re.compile(r"\bTHREE\.(?:BoxGeometry|CylinderGeometry|TorusGeometry|SphereGeometry|ConeGeometry)\b")
 BIG_BOX_RECT_RE = re.compile(r"fillRoundRect\s*\([^,]+,[^,]+,[^,]+,\s*(\d{3,4})\s*,\s*(\d{3,4})")
 BAD_RUNTIME_RE = [
@@ -90,6 +90,9 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
     return errors, warnings
 
 
+LOCAL_BENIGN_LINT_CODES = {"font_face_local_only"}
+
+
 def run_hf_check(proj: str):
     p = subprocess.run(["hyperframes", "check", proj, "--json"], capture_output=True, text=True)
     out = p.stdout
@@ -98,11 +101,17 @@ def run_hf_check(proj: str):
         return {"ok": False, "raw": out + p.stderr}
     data = json.loads(out[i:])
     lint = data.get("lint", {})
+    findings = lint.get("findings", [])
+    real_findings = [f for f in findings if f.get("code") not in LOCAL_BENIGN_LINT_CODES]
+    ignored_count = len(findings) - len(real_findings)
+    real_errors = sum(1 for f in real_findings if f.get("severity") == "error")
+    real_warnings = sum(1 for f in real_findings if f.get("severity") == "warning")
     return {
-        "lint_errors": lint.get("errorCount", 0),
-        "lint_warnings": lint.get("warningCount", 0),
+        "lint_errors": real_errors if findings else lint.get("errorCount", 0),
+        "lint_warnings": real_warnings if findings else lint.get("warningCount", 0),
+        "ignored_local_warnings": ignored_count,
         "browser_skipped": data.get("browserSkipped", False),
-        "findings": lint.get("findings", []),
+        "findings": real_findings,
     }
 
 
@@ -122,7 +131,13 @@ def compute_sample_times(proj: str, max_frames: int = 10):
                 times.append(round((a["start"] + a["end"]) / 2.0, 2))
         times.append(max(0.5, round(tl["total_duration"] - 0.8, 2)))
     else:
-        times = [0.2, 5.0, 15.0, 30.0, 45.0, 55.0]
+        dur = 60.0
+        idx_html = os.path.join(proj, "index.html")
+        if os.path.exists(idx_html):
+            m = re.search(r'data-duration="([0-9.]+)"', Path(idx_html).read_text(encoding="utf-8"))
+            if m:
+                dur = max(1.0, float(m.group(1)))
+        times = [0.2] + [round(dur * k / 5.0, 2) for k in range(1, 5)] + [max(0.5, round(dur - 0.5, 2))]
     return sorted(set(times))[:max_frames]
 
 
@@ -153,10 +168,13 @@ def probe_video(mp4: str):
 def main():
     ap = argparse.ArgumentParser(description="Verify, snapshot, render, and audit video project")
     ap.add_argument("proj", help="Project directory")
-    ap.add_argument("--profile", choices=["heixiang-bef", "feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], default="feimao-short")
-    ap.add_argument("--snapshot", action="store_true", help="Generate multi-frame contact-sheet.jpg")
+    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu", "heixiang-bef"], default="feimao-short")
+    ap.add_argument("--snapshot", action="store_true", help="Generate multi-frame contact-sheet.jpg (+ elements.json)")
+    ap.add_argument("--keyframes", action="store_true", help="Generate canvas/WebGL ghost onion-skin motion sheet")
+    ap.add_argument("--kf-range", default="", help="Optional 'start,end' seconds for --keyframes (default: auto mid-act window)")
     ap.add_argument("--render", default="", help="Render 30fps MP4 to this path")
     ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--workers", type=int, default=0, help="HyperFrames render workers (0 = auto-selected optimal)")
     ap.add_argument("--auto-master", action="store_true", help="Auto-apply loudnorm -15 LUFS if out of range")
     args = ap.parse_args()
 
@@ -174,17 +192,44 @@ def main():
     if chk.get("lint_errors", 1) > 0 or chk.get("lint_warnings", 0) > 0:
         print("HYPERFRAMES LINT ISSUES:", json.dumps(chk, ensure_ascii=False, indent=2))
         sys.exit(1)
-    print(f"[PASS] HyperFrames lint: 0 errors, 0 warnings (browserSkipped={chk.get('browser_skipped')})")
+    ign = chk.get("ignored_local_warnings", 0)
+    ign_note = f", ignored_local_font_warn={ign}" if ign else ""
+    print(f"[PASS] HyperFrames lint: 0 errors, 0 warnings{ign_note} (browserSkipped={chk.get('browser_skipped')})")
 
     if args.snapshot:
         pts = compute_sample_times(args.proj)
         at_arg = ",".join(str(x) for x in pts)
         out_dir = os.path.join(args.proj, "snapshots")
-        subprocess.check_call(["hyperframes", "snapshot", args.proj, "--at", at_arg, "--out", out_dir])
-        print(f"[PASS] Snapshots generated ({len(pts)} frames): {os.path.join(out_dir, 'contact-sheet.jpg')}")
+        os.makedirs(out_dir, exist_ok=True)
+        elems_json = os.path.join(out_dir, "elements.json")
+        subprocess.check_call([
+            "hyperframes", "snapshot", args.proj, "--at", at_arg, "--out", out_dir, "--elements", elems_json
+        ])
+        print(f"[PASS] Snapshots generated ({len(pts)} frames): {os.path.join(out_dir, 'contact-sheet.jpg')} | elements: {elems_json}")
+
+    if args.keyframes:
+        out_dir = os.path.join(args.proj, "snapshots")
+        os.makedirs(out_dir, exist_ok=True)
+        kf_png = os.path.join(out_dir, "keyframes-ghost.png")
+        if args.kf_range and "," in args.kf_range:
+            kf_from, kf_to = [x.strip() for x in args.kf_range.split(",", 1)]
+        else:
+            pts = compute_sample_times(args.proj)
+            mid = pts[len(pts) // 2] if len(pts) > 2 else 3.0
+            kf_from, kf_to = f"{max(0.8, mid - 2.0):.2f}", f"{mid + 2.0:.2f}"
+        subprocess.check_call([
+            "hyperframes", "keyframes", args.proj, "--shot", kf_png, "--ghost",
+            "--from", kf_from, "--to", kf_to, "--samples", "9"
+        ])
+        print(f"[PASS] Ghost onion-skin keyframes ({kf_from}s-{kf_to}s): {kf_png}")
 
     if args.render:
-        subprocess.check_call(["hyperframes", "render", args.proj, "-o", args.render, "--fps", str(args.fps)])
+        is_gpu_heavy = os.path.exists(os.path.join(args.proj, "assets", "cinema-webgl.js")) or \
+                       os.path.exists(os.path.join(args.proj, "assets", "core3d.js"))
+        workers = args.workers if args.workers > 0 else (2 if is_gpu_heavy else 3)
+        render_cmd = ["hyperframes", "render", args.proj, "-o", args.render, "--fps", str(args.fps), "--workers", str(workers)]
+        print(f"[INFO] Rendering with HyperFrames v0.10+ (--workers {workers}, gpu_heavy={is_gpu_heavy})")
+        subprocess.check_call(render_cmd)
         w, h, fps_s, dur = probe_video(args.render)
         print(f"[INFO] Rendered: {args.render} | {w}x{h} @ {fps_s} | {dur:.2f}s")
         loud = measure_loudness(args.render)

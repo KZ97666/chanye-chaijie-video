@@ -76,17 +76,18 @@ description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚�
    - 严格遵循 `ANTI-PPT-AND-QUALITY-SPEC.md`：零圆角对比双卡、零三列 KPI 盒、零左竖线大纲母版、零扁平线框流程图、零低模 3D、零闪黑切镜；
    - 根据工艺动作决定构图，关键变化对准 timeline.json 的旁白锚点。
    - 硬件高光叠字必配 `S.drawTopBotScrim` / `S.drawSideScrim`。
-2. 混音：合成 3 段式电影 BGM（`bgm_ducked.mp3`，含高潮前 `0.25s` 真空静音）+ 克制空间拟音 `sfx.wav` + 末尾 `outro_sfx.wav`（重跑一次 `scaffold_video.py` 自动挂载音频，已有 `act*.js` 不覆写）。
+2. 混音 + 节拍同步：合成 3 段式电影 BGM（`bgm_ducked.mp3`，含高潮前 `0.25s` 真空静音）+ 克制空间拟音 `sfx.wav` + 末尾 `outro_sfx.wav`；运行 `hf_toolkit.py beats <proj>` 从混音后 BGM 提取节拍注入 `assets/bgm_beats.js`，分幕中用 `STUDIO.nearestBeat` / `STUDIO.beatPulse` 让炫光切镜与高光脉动同时踩在口播与音乐重拍上；若本集需高阶动态图表/WebGPU 光流，可用 `hf_toolkit.py add-overlay` 挂入 `z-index:25` 原生 Registry 槽位（重跑一次 `scaffold_video.py` 自动挂载音频与槽位，已有 `act*.js` 不覆写）。
 
-### 关 4 · 静态反 PPT 守门 + 红队 24+ 帧原图复核 + Metal 渲染 + 两遍响度母带
-1. 先跑静态守门（自动校验 ≤260 行、确定性、Shadow 清零、反低模 `[ANTI_LOWPOLY]`、反大框 PPT `[ANTI_PPT]`、锁定片尾检查与 HyperFrames lint）：
+### 关 4 · 静态反 PPT 守门 + 红队 24+ 帧原图/洋葱皮复核 + M4 并行渲染 + 两遍响度母带
+1. 先跑静态守门 + 抽帧/元素清单 + Canvas/WebGL 洋葱皮轨迹图（自动校验 ≤260 行、确定性、Shadow 清零、反低模 `[ANTI_LOWPOLY]`、反大框 PPT `[ANTI_PPT]`、锁定片尾检查与 HyperFrames v0.10 lint）：
    ```bash
-   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-3d
+   python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-3d --snapshot --keyframes
    ```
-2. 抽取 **24–36 帧**覆盖封面、每一幕高密数据/机理帧、切点边界（核查 **0 黑屏帧**）与锁定 4 秒片尾，先看 `contact-sheet*.jpg`，**再至少 `read_file` 直看 4 张原尺寸 PNG 单帧**（严查亮底压字、警戒线碰撞、滚轮串位、PPT 边框残影与跨集撞版）；发现问题必须先修到位并复验。
-3. 顺序渲染 30fps MP4（一次只渲一条）：
+   （封面多版对比可用 `hf_toolkit.py compare`，终渲染前可开 `hyperframes preview <proj>` 拖时间轴验高潮卡点。）
+2. 抽取 **24–36 帧**覆盖封面、每一幕高密数据/机理帧、切点边界（核查 **0 黑屏帧**）与锁定 4 秒片尾，先看 `contact-sheet*.jpg` 与 `keyframes-ghost.png`，**再至少 `read_file` 直看 4 张原尺寸 PNG 单帧**（严查亮底压字、警戒线碰撞、滚轮串位、PPT 边框残影与跨集撞版）；发现问题必须先修到位并复验。
+3. 顺序渲染 30fps MP4（一次只渲一条；M4 16GB 实测 `--workers 2` 较单核提速 **3.68×** 且零 OOM）：
    ```bash
-   hyperframes render <proj> -o <proj>/output-raw-16x9.mp4 --fps 30 --workers 1
+   hyperframes render <proj> -o <proj>/output-raw-16x9.mp4 --fps 30 --workers 2
    ```
 4. 两遍线性 `loudnorm` 校准至 `-15.0 LUFS / ≤ -1.5 dBTP`（`-c:v copy -movflags +faststart`），同步导出 `cover.png`（16:9）与居中裁切 `cover-3x4.png`，复核抽帧和整片后按固定格式交付（单行 `标题 + 5 个去财经敏感词标签` + 简明红队自检与返工记录）。
    交付前对母带执行 `python3 ~/.gemini/config/skills/_video-core/scripts/visual_check.py "$final" --project "$proj" --profile feimao-3d --record`。疑点未处理完时停止交付。
@@ -105,4 +106,4 @@ description: 专供独立旗舰账号「半只肥猫」的 16:9 电影级黑棚�
    - **节点 2 · 中段 2–3 处第一人称吐槽/反常识节点（100% 复用 `base/` 基础库，每次 `2.2–2.8s`）**：仅卡在口播出现“我 / 咱们 / 吐槽 / 泼冷水”的句子（如「我也心里咯噔了一下」「又欠一期」「咱们必须保持清醒」），按 `gaze` 方向选对应情绪位，以 **暖金斜切光刃纯黑视窗（`drawDiagonalSplit`）** 滑出，同时将原片主体文字/图表向反方向平滑避让（零遮字、零挡柱、字幕锁居中）；
    - **节点 3 · 真空静音金句与高密度机理拆解（强制退场）**：高密数据对比、物理仿真与真空静音大字墙期间，人物 100% 退场不抢戏；
    - **节点 4 · 结尾微笑致意 → 锁定 4 秒硅晶圆片尾（复用 `host_06_outro_smile`，`2.8–3.3s`）**：卡在最后一句「这里是半只肥猫，下期见」，纯黑 `#000000` 以有表情变化的动态镜头渐隐，缺素材时直接切，零缝隙升起锁定 4 秒硅晶圆金属片尾，将主理人长相与品牌徽标深度绑定。
-3. **平滑演进到实拍动态**：未来用户补拍 1 分钟暗房无台词 3 秒微动作循环并存入 `live_clips/*.mp4` 后，同槽位直接替换静图，无需改流程。
+3. **平滑演进到实拍动态 + 本地离线抠像**：未来用户补拍 1 分钟暗房无台词 3 秒微动作循环并存入 `live_clips/*.mp4` 后，可直接用本机离线 CoreML 抠像（零云端上传）：`python3 ~/.gemini/config/skills/_video-core/scripts/hf_toolkit.py host-cutout <clip.mp4> -o <cutout.webm>`，配合 `hyperframes media-treatment` 统一黑棚光温，并利用 `z-index:25` 槽位实现“巨字/数据穿插在人物背后”的电影景深层（HyperFrames `v0.10.17+` 已修复 `<video>` 片段内存泄漏）。

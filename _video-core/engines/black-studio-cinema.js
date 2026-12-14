@@ -438,11 +438,42 @@
     }
     g.restore();
   }
+  function getBeatList(downbeatsOnly) {
+    const b = window.__BGM_BEATS;
+    if (!b) return [];
+    return (downbeatsOnly && b.downbeats && b.downbeats.length) ? b.downbeats : (b.beatTimes || []);
+  }
+  function nearestBeat(t, tol, downbeatsOnly) {
+    const arr = getBeatList(downbeatsOnly);
+    if (!arr.length) return t;
+    let lo = 0, hi = arr.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] < t) lo = mid + 1; else hi = mid;
+    }
+    let best = arr[lo];
+    if (lo > 0 && Math.abs(arr[lo - 1] - t) < Math.abs(best - t)) best = arr[lo - 1];
+    return (tol === undefined || Math.abs(best - t) <= tol) ? best : t;
+  }
+  function beatPulse(t, decay, downbeatsOnly) {
+    const arr = getBeatList(downbeatsOnly);
+    if (!arr.length) return 0;
+    let lo = 0, hi = arr.length - 1, idx = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] <= t) { idx = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    if (idx < 0) return 0;
+    const dt = t - arr[idx];
+    const d = decay || 0.24;
+    if (dt < 0 || dt > d * 3) return 0;
+    return Math.exp(-dt / d);
+  }
   function drawBrandMark(g, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; drawText(g, "半只肥猫", W - 76, 54, { size: 26, weight: 700, color: "rgba(226,232,240,0.42)", align: "right" }); g.restore(); }
   function drawStationBadge(g, num, name, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; fillRoundRect(g, 92, 46, 5, 34, 3, "#F5B94C"); drawText(g, `${num}  ·  ${name}`, 114, 63, { size: 26, weight: 800, color: "#CBD5E1", align: "left", mono: true, shadow: true }); g.restore(); }
 
   window.STUDIO = {
-    W, H, FONT, MONO, IMGS, setTime, preloadImages, getVoiceEnergy,
+    W, H, FONT, MONO, IMGS, setTime, preloadImages, getVoiceEnergy, nearestBeat, beatPulse,
     clamp, lerp, invLerp, easeOut, easeInOut, easeOutBack, hash,
     clearBlack, drawPhoto, drawLoupe, drawFlareCut, roundRectPath, fillRoundRect, drawText, drawFramelessCallout,
     drawSideScrim, drawTopBotScrim, drawGlowBar, drawStamp, drawLetterbox, drawDiagonalSplit, drawBleedBackdropText,
