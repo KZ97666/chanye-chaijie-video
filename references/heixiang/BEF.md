@@ -14,7 +14,7 @@
 
 ### 生成补图
 
-有合适编号先复用。缺图时使用私有库中的已确认生成形象作参照，同一场景先做试帧，经确认再扩展。新生成涉及额外费用时先停在已可用的本地素材方案。
+有合适编号先复用。缺图时使用素材库中的已确认生成形象作参照，同一场景先做试帧，经确认再扩展。新生成涉及额外费用时先停在已可用的本地素材方案。
 
 - B 以本期物件为焦点，人物在右，左留四成低对比暗部，手指自然，轮廓暖光。道具与头部都要在手机缩略图上看清。
 - E 把动作、眼神落点、场景灯光和实际设备尺度写进提示词。先确认静态结构，再做关键帧，保留背景和镜框稳定。参考帧 E01–03 仅供生成。
@@ -30,20 +30,18 @@
 
 ## 首次安装与日常复用
 
-从仓库根目录运行。Python 3.9+ 和 FFmpeg、ffprobe 需可用，合成需 libx264、subtitles、drawtext 及 ebur128。制作底片使用 HyperFrames。工具不读取自拍、婚纱照或账户凭证。私人素材库单独保管，换设备时需一并迁移。
+从仓库根目录运行。Python 3.9+ 和 FFmpeg、ffprobe 需可用，合成需 libx264、subtitles、drawtext 及 ebur128。制作底片使用 HyperFrames。工具不读取自拍、婚纱照或账户凭证。[随仓人物与动效素材](../../assets/heixiang/bef/README.md)克隆即可用。另行新增的个人素材按需迁移。
 
 ```bash
 python3 scripts/bef.py list
-# 新设备首次安装时传入已解压的两个私有目录。已有库跳过此行
-python3 scripts/bef.py install "/path/BEF人物库" "/path/动效素材包"
 python3 scripts/bef.py check
 p="$HOME/Movies/逻辑黑箱/项目/本期"
 python3 scripts/bef.py init "$p"
 ```
 
-库默认在 `~/Movies/逻辑黑箱/BEF`，可用环境变量 `BEF_HOME` 或在子命令前加 `--home 路径`。安装校验两个私有 manifest、图片尺寸和透明度、视频帧数及 SHA-256。已有库和已有稿件不会被覆盖。打开库内「动效素材包/封面工作台.html」改字换图，横图另存为工程根的 `cover.jpg`。仓库提供[空白封面模板](../../examples/heixiang/bef/cover.html)，可选择本地底图，旁边放有权使用的 heavy.otf。
+读取顺序为 `--home 路径`、环境变量 `BEF_HOME`、已有的 `~/Movies/逻辑黑箱/BEF`、仓库内 `assets/heixiang/bef`。若需要独立工作副本，可执行 `python3 scripts/bef.py install assets/heixiang/bef/BEF人物库 assets/heixiang/bef/动效素材包`。检查内容包括两个 manifest、图片尺寸和透明度、视频帧数及 SHA-256。已有库和已有稿件不会被覆盖。打开库内「动效素材包/封面工作台.html」改字换图，横图另存为工程根的 `cover.jpg`。仓库提供[空白封面模板](../../examples/heixiang/bef/cover.html)，可选择本地底图，旁边放有权使用的 heavy.otf。
 
-[编号表](../../examples/heixiang/bef/catalog.json)有 13 张历史素材、4 条净画面和 1 张封面底图。扩展素材放私有库的 extra 目录，私有库根目录的 `extra.json` 写同结构数组，使用新编号、相对路径和 sha256。scene 须填写 frames，overlay 须填 width、height、side 并使用透明 PNG。新镜头先测长度、构图和实物对应，再加入排镜。私有动效包内另有源图、动作参数、74 张面部关键帧、合成工程及说明。公开库不分发形象、模型、密钥或成片。
+[编号表](../../examples/heixiang/bef/catalog.json)有 13 张历史素材、4 条净画面和 1 张封面底图。扩展素材放私有库的 extra 目录，私有库根目录的 `extra.json` 写同结构数组，使用新编号、相对路径和 sha256。scene 须填写 frames，overlay 须填 width、height、side 并使用透明 PNG。新镜头先测长度、构图和实物对应，再加入排镜。随仓动效包内另有生成源图、动作参数、74 张面部关键帧、合成工程及说明。原始照片、模型权重、密钥和完整成片不随仓分发。
 
 ## 新做底片
 
@@ -66,7 +64,7 @@ python3 "$core/verify_ship.py" "$p" --profile heixiang-bef --fps 24 --render "$p
 
 ## 合成和复核
 
-把出镜表写入工程 `bef.json`。空表可仅合成封面和字幕。下例的数值单位是帧，起点包含、终点不含，所有时间从视频第 0 帧算起。scene 替换整幅画面，label 仅适合短标题。overlay 叠加到现有动作上，side 可选左侧或右侧。F07 使用完整场景。参考[本期四段时点](../../examples/heixiang/bef/ai.json)，新稿逐句重排。示例仅标明出镜窗口，消息发送、数据动画等定制镜头由私有工程完成。
+把出镜表写入工程 `bef.json`。空表可仅合成封面和字幕。下例的数值单位是帧，起点包含、终点不含，所有时间从视频第 0 帧算起。scene 替换整幅画面，label 仅适合短标题。overlay 叠加到现有动作上，side 可选左侧或右侧。F07 使用完整场景。参考[本期四段时点](../../examples/heixiang/bef/ai.json)，新稿逐句重排。示例仅标明出镜窗口，消息发送、数据动画等定制镜头可参考随仓动效包的工程代码。
 
 ```json
 {"shots":[

@@ -1,0 +1,2 @@
+# Preserve SHA-256 of the packaged BEF library on every platform.
+assets/heixiang/bef/** -text

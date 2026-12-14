@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""逻辑黑箱 BEF · 私有素材登记、工程初始化、离线合成与复核。"""
+"""逻辑黑箱 BEF · 素材登记、工程初始化、离线合成与复核。"""
 import argparse
 import hashlib
 import json
@@ -14,6 +14,17 @@ from bef_media import inspect_video, render, verify, validate
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/heixiang/bef"
 DEFAULT = Path.home() / "Movies/逻辑黑箱/BEF"
+
+
+BUNDLED = ROOT / "assets/heixiang/bef"
+
+
+def library(override, command):
+    if override is not None:
+        return Path(override).expanduser().resolve()
+    if command == "install" or DEFAULT.exists():
+        return DEFAULT.resolve()
+    return BUNDLED.resolve()
 
 
 def load(path):
@@ -112,7 +123,7 @@ def init(project):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--home", type=Path, default=os.getenv("BEF_HOME") or DEFAULT)
+    cli.add_argument("--home", type=Path, default=os.getenv("BEF_HOME") or None)
     sub = cli.add_subparsers(dest="cmd", required=True)
     add = sub.add_parser("install")
     add.add_argument("stills", type=Path)
@@ -127,7 +138,9 @@ def main():
             task.add_argument("movie", type=Path)
             task.add_argument("--baseline", type=Path)
     args = cli.parse_args()
-    home = args.home.expanduser().resolve()
+    home = library(args.home, args.cmd)
+    if args.cmd in {"check", "list", "plan", "render"}:
+        print("素材库", home)
     if args.cmd == "list":
         for key, x in catalog(home).items():
             print(key, x["mode"], x["label"], x.get("usage", ""), x.get("frames", ""),

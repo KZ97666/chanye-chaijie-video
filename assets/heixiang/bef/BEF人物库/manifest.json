@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "B01",
+      "file": "B/B01.png",
+      "label": "托腮思考",
+      "side": "右侧",
+      "when": "提出疑问，目光落向左下方的对象",
+      "origin": "沿用",
+      "width": 677,
+      "height": 986,
+      "sha256": "b212ac1d1c407bf014491b17e3d6ade2dd6c6ac768794514ff205368b4d6dd83"
+    },
+    {
+      "id": "B02",
+      "file": "B/B02.png",
+      "label": "掌心展示",
+      "side": "右侧",
+      "when": "左边放标题或结论，手掌下沿留给字幕",
+      "origin": "沿用",
+      "width": 769,
+      "height": 992,
+      "sha256": "850fd26f8e7180521c43ab18205a6ab7c194ea44cb29e3037bce56c9cb036dc7"
+    },
+    {
+      "id": "B03",
+      "file": "B/B03.png",
+      "label": "指向左上",
+      "side": "右侧",
+      "when": "突出左上角某个接口或一行数字",
+      "origin": "新增",
+      "width": 663,
+      "height": 995,
+      "sha256": "9f7ee69085865a113ed18ff68c3c21ec9b63c36f59c3be911b44120243116f66"
+    },
+    {
+      "id": "B04",
+      "file": "B/B04.png",
+      "label": "向右展示",
+      "side": "左侧",
+      "when": "图在右边时展示对象，保留手掌空间",
+      "origin": "新增",
+      "width": 817,
+      "height": 1000,
+      "sha256": "0aba240fc8e5d1721a83f3dc84fc4abcc2975d31f391f564b813bea2e1cd5946"
+    },
+    {
+      "id": "E01",
+      "file": "E/E01.png",
+      "label": "地铁看手机",
+      "side": "全屏",
+      "when": "日常使用场景，左边留给聊天内容",
+      "origin": "沿用",
+      "width": 1448,
+      "height": 1086,
+      "sha256": "79d62d0bf62a721a746247cf79a4c78169fe2b4bff636e02c2b2ab848535f965"
+    },
+    {
+      "id": "E02",
+      "file": "E/E02.png",
+      "label": "机房观察",
+      "side": "全屏",
+      "when": "从软件切入硬件，左侧留给设备名",
+      "origin": "沿用",
+      "width": 1448,
+      "height": 1086,
+      "sha256": "492fff878c93c2030a8e83a8891aa1ac1407d5105d0d60234191cec2262086c3"
+    },
+    {
+      "id": "E03",
+      "file": "E/E03.png",
+      "label": "夜间查资料",
+      "side": "全屏",
+      "when": "核对账单、财报或数据，左侧可放来源摘录",
+      "origin": "新增",
+      "width": 1448,
+      "height": 1086,
+      "sha256": "af5c6a7e6f9f1138750f4d104e2fadddaeb80b37f06f5f83041218ce6cc3f12a"
+    },
+    {
+      "id": "F01",
+      "file": "F/F01.png",
+      "label": "查看手机",
+      "side": "右侧",
+      "when": "消息、消费或软件操作，和 E01 衔接",
+      "origin": "沿用",
+      "width": 405,
+      "height": 1016,
+      "sha256": "69744a20bb86a1bd46f4070ef8a904a0658294be53e491b37a9587212dee4c30"
+    },
+    {
+      "id": "F02",
+      "file": "F/F02.png",
+      "label": "举起芯片",
+      "side": "右侧",
+      "when": "引出算力或硬件，转到真实产品前退出",
+      "origin": "沿用",
+      "width": 498,
+      "height": 1014,
+      "sha256": "b448f8d55f781523f1aaab4ae6cd9d2b9cb321d9bd46d2f00fd3ee86d1441a38"
+    },
+    {
+      "id": "F03",
+      "file": "F/F03.png",
+      "label": "托腮思考",
+      "side": "右侧",
+      "when": "让提问停一拍，先不显示答案",
+      "origin": "新增",
+      "width": 381,
+      "height": 1021,
+      "sha256": "40453f96ed5eeb7519087107ae14bfa2ecaf74115c14f049986021feba536ca3"
+    },
+    {
+      "id": "F04",
+      "file": "F/F04.png",
+      "label": "指向左上",
+      "side": "右侧",
+      "when": "提示左侧单一重点，避免双栏比较时使用",
+      "origin": "新增",
+      "width": 468,
+      "height": 1016,
+      "sha256": "f985706ad647166eb6f56494aa26bac5715b31bc1c409fda658148befa65e831"
+    },
+    {
+      "id": "F05",
+      "file": "F/F05.png",
+      "label": "向右展示",
+      "side": "左侧",
+      "when": "把问题交给右侧图示或物件",
+      "origin": "新增",
+      "width": 600,
+      "height": 1012,
+      "sha256": "46b0f202375fb1cef1badc02854b4a88a45d98eb91ef9fbf7443ea58c384ebc9"
+    },
+    {
+      "id": "F06",
+      "file": "F/F06.png",
+      "label": "抱臂微笑",
+      "side": "右侧",
+      "when": "短句收束或栏目落款，避免用于风险警示",
+      "origin": "新增",
+      "width": 326,
+      "height": 1011,
+      "sha256": "25c65948b4f2f9661cbd466a3ec809567a4e0fa2f4e18557cc650f2fe869d1de"
+    }
+  ]
+}

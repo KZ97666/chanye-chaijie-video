@@ -19,10 +19,17 @@ node_modules/
 .hyperframes/
 .DS_Store
 
-# Local presenter libraries and jobs never belong in the public repo
+# Ignore working libraries and jobs. Only the curated BEF files are tracked.
 .bef/
 BEF人物库/
 动效素材包/
 *.onnx
 *.m4a
 *.zip
+
+# Maintain only the two published packages. Ignore generated renders and caches.
+!/assets/heixiang/bef/BEF人物库/
+!/assets/heixiang/bef/动效素材包/
+/assets/heixiang/bef/动效素材包/工程/qa/
+/assets/heixiang/bef/动效素材包/工程/out/
+/assets/heixiang/bef/动效素材包/工程/models/

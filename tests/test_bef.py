@@ -18,6 +18,18 @@ class TestBEF(unittest.TestCase):
         self.p = Path(tmp.name)
         self.items = bef.catalog(self.p)
 
+    def test_bundled_library(self):
+        from unittest.mock import patch
+        with patch.object(bef, "DEFAULT", self.p / "missing"):
+            self.assertEqual(bef.library(None, "check"), bef.BUNDLED)
+            self.assertEqual(bef.library(None, "install"), bef.DEFAULT.resolve())
+            self.assertEqual(bef.library(self.p, "list"), self.p.resolve())
+            bef.DEFAULT.mkdir()
+            self.assertEqual(bef.library(None, "render"), bef.DEFAULT.resolve())
+        items = bef.check(bef.BUNDLED)
+        self.assertEqual(len(items), 18)
+        self.assertEqual(len(list(bef.BUNDLED.glob("动效素材包/工程/motion/*.png"))), 74)
+
     def test_handoff(self):
         self.assertEqual(len(self.items),18)
         plan = bef.load(bef.EXAMPLE/"ai.json")["shots"]

@@ -1,0 +1,1 @@
+module.exports={toy:["../源图/toy.png",[645,-63,756],.29],portrait:["../源图/portrait.png",[704,-45,815],.25],metro:['../源图/s1.png',[602,-42,826],.23],aisle:['../源图/s2.png',[758,-18,676],.28],hardware:['../源图/shardware.png',[695,-35,830],.21]}

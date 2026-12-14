@@ -6,7 +6,7 @@
 
 [全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面模板](examples/heixiang/bef/cover.html)
 
-逻辑黑箱深度片使用 `heixiang-bef`。写实封面、场景人物和手办互动随内容安排。使用本机私有库，配音可复用，支持 4∶3、24 fps 和首帧半秒封面。仓库只保存工具与模板。
+逻辑黑箱深度片使用 `heixiang-bef`。写实封面、场景人物和手办互动随内容安排。支持 4∶3、24 fps、刘飞配音和首帧半秒封面。克隆后可直接读取[随仓人物与动效素材](assets/heixiang/bef/README.md)，含静态形象、4 条净画面、74 个面部关键帧和带底图的封面工作台。
 
 ```bash
 python3 scripts/bef.py list

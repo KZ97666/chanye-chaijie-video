@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict')
+const BEF=require('./presenter.js')
+const items=['B01','E01','F01'].map(id=>({id,width:450,height:900,side:'右侧'}))
+const s={id:'F01',start:1,end:3}
+const test=shots=>BEF.check(items,shots,960,720)
+test([s,{...s,start:3,end:5}])
+for(const bad of [{id:'F07'},{start:4},{center:1},{bottom:.92},{height:-1}])assert.throws(()=>test([{...s,...bad}]))
+assert.throws(()=>test([s,s]))
+const x=BEF.layout(items[2],s,960,720)
+assert(x[0]>480&&x[1]+x[3]<600)
+for(const t of [0,3]) BEF.draw(null,null,items[2],s,t,960,720)
+console.log('图层边界、手办字幕区、空档与冲突时码测试通过')
