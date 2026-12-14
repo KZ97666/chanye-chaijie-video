@@ -1,5 +1,7 @@
 # 逻辑黑箱 · B＋E＋F 制作手册
 
+> 开工先读[视频制作负面清单](../../_video-core/docs/VIDEO-REDLINES.md)。禁止图片位移冒充视频、PPT 套版及跨片复用同一模板。分镜对比往期，按本期问题重做构图和动作。正式输出须通过源码、成片画面检查并由制作者完整看听。旧示例的固定节拍和排版与本清单冲突时，以清单为准。
+
 对话中可说「按逻辑黑箱 B＋E＋F 做《选题》，沿用刘飞，先查本地素材，按本期旁白排镜，交付完整验证版」。适用于逻辑黑箱深度片。旧片改版按用户指定的原画幅与原音轨处理。新工程使用 `heixiang-bef`，独立于快拆、半只肥猫及胖虎。
 
 ## 人物与动作
@@ -39,7 +41,7 @@ p="$HOME/Movies/逻辑黑箱/项目/本期"
 python3 scripts/bef.py init "$p"
 ```
 
-读取顺序为 `--home 路径`、环境变量 `BEF_HOME`、已有的 `~/Movies/逻辑黑箱/BEF`、仓库内 `assets/heixiang/bef`。若需要独立工作副本，可执行 `python3 scripts/bef.py install assets/heixiang/bef/BEF人物库 assets/heixiang/bef/动效素材包`。检查内容包括两个 manifest、图片尺寸和透明度、视频帧数及 SHA-256。已有库和已有稿件不会被覆盖。打开库内「动效素材包/封面工作台.html」改字换图，横图另存为工程根的 `cover.jpg`。仓库提供[空白封面模板](../../examples/heixiang/bef/cover.html)，可选择本地底图，旁边放有权使用的 heavy.otf。
+读取顺序为 `--home 路径`、环境变量 `BEF_HOME`、已有的 `~/Movies/逻辑黑箱/BEF`、仓库内 `assets/heixiang/bef`。若需要独立工作副本，可执行 `python3 scripts/bef.py install assets/heixiang/bef/BEF人物库 assets/heixiang/bef/动效素材包`。检查内容包括两个 manifest、图片尺寸和透明度、视频帧数及 SHA-256。已有库和已有稿件不会被覆盖。封面工作台和[空白封面工具](../../examples/heixiang/bef/cover.html)供试排与裁切，字体使用有权使用的 heavy.otf。每期独立设计主体、机位、标题位置和视觉关系，禁止只换字换底图。
 
 [编号表](../../examples/heixiang/bef/catalog.json)有 13 张历史素材、4 条净画面和 1 张封面底图。扩展素材放私有库的 extra 目录，私有库根目录的 `extra.json` 写同结构数组，使用新编号、相对路径和 sha256。scene 须填写 frames，overlay 须填 width、height、side 并使用透明 PNG。新镜头先测长度、构图和实物对应，再加入排镜。随仓动效包内另有生成源图、动作参数、74 张面部关键帧、合成工程及说明。原始照片、模型权重、密钥和完整成片不随仓分发。
 
@@ -80,5 +82,7 @@ python3 scripts/bef.py render "$p"
 python3 scripts/bef.py verify "$p/final.mp4" --baseline "$p/base.mp4"
 python3 -m unittest discover -s tests
 ```
+
+首次运行先按[本地检查工具](../../_video-core/docs/VIDEO-REDLINES.md#本地检查工具)安装检测依赖，登记可用的往期参照。正式合成触发画面疑点时查看工程内 visual-qc.json 和 .bef/ 待审片，按清单修订或记录真实误报，再次执行正式合成。
 
 预览允许静音模拟和占位稿，正式合成会拦截。输出 preview 或 final 对应的 MP4、SRT 和 qc.json。保留已有视频，返工另存版本。程序检查时间、素材、解码帧数、AAC 内容、附件封面、响度、黑场及长静音。目标 −15 LUFS，接受 −16.5 至 −14.5 LUFS，真峰值不高于 −1 dBTP。异常按报告复核。自动检查不能取代逐段核听、字形检查、资料核实或平台预览。

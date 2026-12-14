@@ -29,19 +29,18 @@ function check(items,shots,W,H){
 }
 function draw(g,im,item,s,t,W,H){
  if(t<s.start||t>=s.end)return
- const [x,y,w,h]=layout(item,s,W,H),k=item.id[0],dt=t-s.start,p=dt/(s.end-s.start)
+ const [x,y,w,h]=layout(item,s,W,H),k=item.id[0],dt=t-s.start
  g.save()
  try{
   if(k==='E'){
-   const z=1+.04*p
-   g.drawImage(im,x*z+.7*W*(1-z),y*z+.38*H*(1-z),w*z,h*z)
+   // E 静图仅供分镜预览。正片改用有主体动作的场景。
+   g.drawImage(im,x,y,w,h)
    return
   }
   const v=ease(dt/.22),out=ease((s.end-t)/.18)
   g.globalAlpha*=s.cut?1:v*out
-  const d=s.cut?0:(1-v)*.022*H
   if(k==='F'){
-   const cx=x+w*.5,cy=y+h+d,rx=Math.max(.096*W,w*.63)
+   const cx=x+w*.5,cy=y+h,rx=Math.max(.096*W,w*.63)
    g.save();g.translate(cx,cy)
    for(const [offset,color] of [[.016,'#100e0d'],[.012,'#c49759'],[.009,'#201f20'],[0,'#38332c']]){
     g.beginPath();g.ellipse(0,offset*H,rx,.021*H,0,0,Math.PI*2);g.fillStyle=color;g.fill()
@@ -50,7 +49,7 @@ function draw(g,im,item,s,t,W,H){
    g.beginPath();g.ellipse(0,0,rx*.75,.013*H,0,0,Math.PI*2);g.fillStyle='#0b0908ca';g.fill()
    g.restore()
   }
-  g.drawImage(im,x,y+d,w,h)
+  g.drawImage(im,x,y,w,h)
  }finally{g.restore()}
 }
 const api={layout,draw,check}

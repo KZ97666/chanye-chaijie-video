@@ -5,6 +5,8 @@ description: 一站式生成高质感、强动效的财经/科技产业拆解视
 
 # 产业拆解视频 · 工业级多幕电影流水线（不限时长）
 
+> 开工先读[视频制作负面清单](_video-core/docs/VIDEO-REDLINES.md)。禁止图片位移冒充视频、PPT 套版及跨片复用同一模板。分镜对比往期，按本期问题重做构图和动作。正式输出须通过源码、成片画面检查并由制作者完整看听。旧示例的固定节拍和排版与本清单冲突时，以清单为准。
+
 ## 逻辑黑箱深度片优先入口
 
 用户指定逻辑黑箱、沿用 B＋E＋F 或调用人物 IP 时，先读[制作手册](references/heixiang/BEF.md)，执行 `python3 scripts/bef.py list` 和 `python3 scripts/bef.py check`。新片用 `heixiang-bef`，1920×1440、24 fps、首帧覆盖半秒、刘飞 3.0。改画面保留原声。优先复用已有本机素材，未安装本机库时自动调用 assets/heixiang/bef 随仓素材，不要求每日录制，不自动消费付费服务。按旁白定镜，成片完整复核。该分支以制作手册为准，下面的旧版默认参数仅供其他流程使用。
@@ -65,7 +67,7 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    - 自动拷贝静态 `core.js`、`engine.js`、`gsap.min.js`、`bgm`，并生成 28 行 `stage.html`、62 行 `captions.html`、内置封面 `cover.html`、`index.html` 与全部 `assets/act01.js..actNN.js` 桩文件。
 2. 输出 **15 行精简节拍清单**（时间段｜关键词｜画面动作｜SFX；用户要求直接出片则自查后直接开工），再逐批编写 `assets/act01.js`..`actNN.js`：
    - 善用 `VFX.style.*` 与 `VFX.drawOdometer` / `drawStampSlam` / `drawWarmArchiveCard` / `drawHalfCatBadge`；
-   - **每 3–5 秒必有明确动效变化**，核心数字与砸章精确踩在 `timeline.json` 的 `words[].start` 上；
+   - **按叙事推进动作，3–5 秒作为巡检间隔**，核心数字与砸章精确踩在 `timeline.json` 的 `words[].start` 上；
    - 画面极简少字（单标签 3–6 字），严禁复述口播或写 `注：...`。
 3. 写 `assets/audio/events.json`，一键合成整轨 `sfx.wav` 并自动在反转/金句前切出 `0.25s` BGM 真空静音（再重跑一次 `scaffold_video.py` 自动挂载 `sfx.wav` 与 `bgm_ducked.mp3`，加不覆写 act 默认保护）：
    ```bash
@@ -87,7 +89,7 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-full \
      --render <proj>/output-3x4.mp4 --auto-master
    ```
-   （常规日更以 `contact-sheet.jpg` + 反对者自检全过 + `verify_ship.py` 时长/响度全绿即交付；新风格首跑或异常时再 `read_file` 抽看 MP4。）
+   逐段复核成片和旧片差异，记录问题、修改及复验时码。抽帧和响度合格后仍需完整看听。
 4. 交付物：成片链接 + 独立 `cover.png` + **单行「标题 + 5 个标签」**（标题 = 一个问题 + 一个人人认识的名字；封面主字 ≤12 字，写成问题或反差，不放"不作投资建议"这类研报元素）（紧跟标题后，共 5 个，严禁出现 `#A股 / #财经 / #研报 / #财报 / #投资`）+ 简明红队自检与返工记录。
 
 ---

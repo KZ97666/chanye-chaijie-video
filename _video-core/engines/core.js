@@ -162,23 +162,13 @@
       ctx.fillStyle = subFg; ctx.font = `800 28px ${FONT_SANS}`; ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillText(meta.brandBottom || "逻辑黑箱", L.safeL, L.H - (L.isWide ? 42 : 70));
     }
-    if (meta.totalDur > 90 && t >= (meta.coverDur || 0.60)) {
+    if (meta.showProgress === true && meta.totalDur > 90 && t >= (meta.coverDur || 0.60)) {
       const prog = clamp((t - (meta.coverDur || 0.6)) / Math.max(1, meta.totalDur - (meta.coverDur || 0.6)), 0, 1);
       const bx = L.safeL + 148, bw = rightX - bx, by = L.H - (L.isWide ? 42 : 70);
       ctx.fillStyle = dark ? "rgba(255,255,255,0.14)" : "rgba(22,26,34,0.12)";
       roundRect(ctx, bx, by - 4, bw, 8, 4); ctx.fill();
       ctx.fillStyle = accent; roundRect(ctx, bx, by - 4, bw * prog, 8, 4); ctx.fill();
     }
-    ctx.restore();
-  }
-
-  function drawCenteredCard(ctx, L, title, sub, p) {
-    const a = easeOutCubic(clamp(p * 4, 0, 1));
-    ctx.save(); ctx.globalAlpha = a;
-    ctx.fillStyle = "rgba(15,23,42,0.08)"; roundRect(ctx, L.cx - 380, L.cy - 140, 760, 280, 28); ctx.fill();
-    ctx.fillStyle = "#161A22"; ctx.font = `900 54px ${FONT_SANS}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(title, L.cx, L.cy - 34);
-    ctx.font = `700 36px ${FONT_SANS}`; ctx.fillStyle = "#475569"; ctx.fillText(sub, L.cx, L.cy + 44);
     ctx.restore();
   }
 
@@ -221,6 +211,6 @@
   window.VFX = {
     clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, spring, hash, mulberry32,
     FONT_SANS, FONT_SERIF, layout, roundRect, drawOdometer, drawStampSlam, drawWarmArchiveCard,
-    drawHalfCatBadge, drawBrandChrome, drawCenteredCard, registerAct, renderFrame, acts, style: {}
+    drawHalfCatBadge, drawBrandChrome, registerAct, renderFrame, acts, style: {}
   };
 })();

@@ -260,8 +260,8 @@ function phone(){
 function draw(f){
  c.setTransform(2,0,0,2,0,0);c.lineCap=c.lineJoin='round';c.clearRect(0,0,960,720)
  if(nm==='metro'&&f<12){covers();return}
- let [zoom,x,y]=({metro:[1.008+.064*m,833,452],toy:[1+.042*m+.038*show(3.05,2.42),697,269],aisle:[1.088-.08*m,798,451],hardware:[1.015+.065*m,798,442]})[nm]
- at(0,0,960/1448,()=>at(x,y,zoom,()=>{c.translate(-x,-y);c.drawImage(art[nm],0,0);skin(f);lighting()}))
+ // 固定构图，保留独立面部动作及指尖触发的电路响应。
+ at(0,0,960/1448,()=>{c.drawImage(art[nm],0,0);skin(f);lighting()})
  if(clean)return
  edge();if(nm==='metro')phone()
  if(nm==='toy'){night(475,.38);mark('数据中心',57,151);big('AI 芯片',52,237,74,cream,372);let h=show(3.04,.48);alpha(h,()=>{line(60,304,60+236*h,304,ramp(60,0,298,0,G,'#f6af4200'),1.6);big('算力瓶颈',57,353+10*(1-h),37,Y,317)})}

@@ -7,6 +7,10 @@ import re
 import shutil
 import subprocess as sp
 import tempfile
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"_video-core/scripts"))
+from visual_check import audit, digest
 
 
 def probe(path):
@@ -173,6 +177,18 @@ def render(p, items, shots, font, preview):
                 "-disposition:v:1","attached_pic","-movflags","+faststart","cut.mp4"]
         sp.run(cmd,cwd=wd,check=True)
         report = verify(wd/"cut.mp4",base,preview)
+        if not preview:
+            try:
+                report["visual"] = audit(wd/"cut.mp4", p, "heixiang-bef", record=True)
+            except (OSError, ValueError):
+                review = p/".bef"/(digest(wd/"cut.mp4")+".mp4")
+                review.parent.mkdir(exist_ok=True)
+                if not review.exists():
+                    (wd/"cut.mp4").rename(review)
+                print("保留待审样片", review)
+                raise
+        else:
+            print("预览未作正式画面验收，禁止交付。")
         (wd/"cut.mp4").rename(dest)
         (p/(name+".qc.json")).write_text(json.dumps(report,ensure_ascii=False,indent=2))
         shutil.copyfile(wd/"captions.srt",p/(name+".srt"))

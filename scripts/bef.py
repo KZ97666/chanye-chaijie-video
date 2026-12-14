@@ -9,7 +9,7 @@ import shutil
 import subprocess
 import tempfile
 
-from bef_media import inspect_video, render, verify, validate
+from bef_media import audit, inspect_video, render, verify, validate
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples/heixiang/bef"
@@ -153,6 +153,7 @@ def main():
         install(home, args.stills, args.motion)
     elif args.cmd == "verify":
         verify(args.movie, args.baseline)
+        audit(args.movie, args.movie.parent, "heixiang-bef")
     else:
         items = check(home)
         if args.cmd == "check":

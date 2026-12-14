@@ -1,10 +1,12 @@
 # 产业拆解视频 · 工业级多风格短视频生产管线
 
+> 开工先读[视频制作负面清单](_video-core/docs/VIDEO-REDLINES.md)。禁止图片位移冒充视频、PPT 套版及跨片复用同一模板。分镜对比往期，按本期问题重做构图和动作。正式输出须通过源码、成片画面检查并由制作者完整看听。旧示例的固定节拍和排版与本清单冲突时，以清单为准。
+
 面向「半只肥猫 / 逻辑黑箱」（长版 1–4 分钟产业拆解 + 45–65 秒快拆爆款）与「胖虎的花房」（100% 彻底隔离的趣味财经与手绘矩阵）的一站式自动化视频生产底座（Skill + 静态视觉引擎库 + 批产脚本）。
 
 ## 逻辑黑箱 · B＋E＋F 人物 IP
 
-[全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面模板](examples/heixiang/bef/cover.html)
+[全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面尺寸工具](examples/heixiang/bef/cover.html)
 
 逻辑黑箱深度片使用 `heixiang-bef`。写实封面、场景人物和手办互动随内容安排。支持 4∶3、24 fps、刘飞配音和首帧半秒封面。克隆后可直接读取[随仓人物与动效素材](assets/heixiang/bef/README.md)，含静态形象、4 条净画面、74 个面部关键帧和带底图的封面工作台。
 

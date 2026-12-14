@@ -33,3 +33,7 @@ BEF人物库/
 /assets/heixiang/bef/动效素材包/工程/qa/
 /assets/heixiang/bef/动效素材包/工程/out/
 /assets/heixiang/bef/动效素材包/工程/models/
+
+# Local editorial reviews
+visual-qc.json
+visual-review.json

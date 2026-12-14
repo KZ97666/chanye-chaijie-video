@@ -12,6 +12,9 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
+from visual_rules import inspect_act, repeated, shape
+from visual_check import audit
 
 STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js"}
 LOW_POLY_3D_RE = re.compile(r"\bTHREE\.(?:BoxGeometry|CylinderGeometry|TorusGeometry|SphereGeometry|ConeGeometry)\b")
@@ -41,7 +44,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
     has_locked_outro_ref = False
     for fp in sorted(files):
         base = os.path.basename(fp)
-        txt = open(fp, encoding="utf-8").read()
+        txt = Path(fp).read_text(encoding="utf-8")
         if "renderLockedOutro" in txt or "feimao_outro" in txt or "emblem_b_wafer_master" in txt:
             has_locked_outro_ref = True
         if base in STATIC_EXEMPT:
@@ -53,15 +56,9 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             if rx.search(txt):
                 errors.append(f"[RUNTIME] {base}: {msg}")
         if base.startswith("act") and base.endswith(".js"):
-            photo_calls = len(re.findall(r"\b(?:drawPhoto|drawImage)\s*\(", txt))
-            kinetic_calls = len(re.findall(
-                r"\b(?:drawParticleStream|drawPulsePath|drawGlowBar|drawOdometer|drawLoupe|drawShockwave|drawStamp|drawDiagonalSplit|drawWarmDossierCard|drawTrackLaps|drawRackMatrixExpand|drawDetourMap|drawHostBlade|beginPath|lineTo|arc|quadraticCurveTo|bezierCurveTo|stroke)\s*\(",
-                txt,
-            ))
-            if photo_calls >= 2 and kinetic_calls < photo_calls:
-                errors.append(
-                    f"[NO_STATIC_PAN_PPT] {base}: {photo_calls} bitmap draw calls with only {kinetic_calls} kinetic/procedural motion calls — 严禁使用静态图片/位图位移冒充视频！"
-                )
+            issues, cautions = inspect_act(txt, base)
+            errors.extend(issues)
+            warnings.extend(cautions)
         if is_black_studio and base.startswith("act") and base.endswith(".js"):
             if LOW_POLY_3D_RE.search(txt):
                 errors.append(f"[ANTI_LOWPOLY] {base}: forbidden low-poly Three.js geometry inside black-studio photoreal cinema project")
@@ -88,6 +85,8 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
                     errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
     if profile in ("feimao-3d", "feimao-3d-h3") and is_black_studio and not has_locked_outro_ref:
         warnings.append("[OUTRO_WARN] black-studio-cinema project missing locked 4s Feimao silicon-wafer outro (renderLockedOutro / emblem_b_wafer_master.jpg)")
+    if repeated(shape(proj)):
+        warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
     return errors, warnings
 
 
@@ -169,7 +168,7 @@ def main():
         for e in errs:
             print("  -", e)
         sys.exit(1)
-    print("[PASS] Static guard: all files <=260 lines, deterministic, zero bad labels, anti-PPT & anti-lowpoly clean")
+    print("[PASS] 源码初筛完成。尚未验证成片动作及跨片版式。")
 
     chk = run_hf_check(args.proj)
     if chk.get("lint_errors", 1) > 0 or chk.get("lint_warnings", 0) > 0:
@@ -207,6 +206,13 @@ def main():
             "ffmpeg", "-y", "-ss", "0.08", "-i", args.render, "-frames:v", "1", cover_png
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(f"[PASS] Cover exported: {cover_png}")
+        if args.profile == "heixiang-bef":
+            print("[底片] 仅供合成。正式出片由 bef.py render 检查合成后的画面。")
+        else:
+            try:
+                audit(args.render, args.proj, args.profile, record=True)
+            except (ValueError, OSError) as exc:
+                sys.exit(str(exc))
 
 
 if __name__ == "__main__":

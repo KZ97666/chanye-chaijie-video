@@ -370,7 +370,7 @@ def write_act_stub(path: str, act: dict, idx: int, total_acts: int):
       const L = V.layout(ctx);
       if (E && E.drawBackdrop) E.drawBackdrop(ctx, L, lt, gt);
       // TODO: Fill bespoke visual metaphor & beat animations synced to timeline.json (keep file <= 220 lines)
-      V.drawCenteredCard(ctx, L, "{act['segment']}", "待填充本幕核心视觉", p);
+      // 待填充本幕核心视觉。写明主体、动作、起止状态及证据。禁止套卡片或移动静图。
     }}
   }});
 }})();
