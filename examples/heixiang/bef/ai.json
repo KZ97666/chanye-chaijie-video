@@ -1,0 +1,8 @@
+{
+  "shots": [
+    {"id":"E01-motion", "start":12, "end":98, "cue":"日常聊天", "label":"基础聊天"},
+    {"id":"E02-motion", "start":3256, "end":3332, "cue":"机房"},
+    {"id":"F07", "start":4663, "end":4792, "cue":"芯片瓶颈", "label":"AI 芯片"},
+    {"id":"E04", "start":4792, "end":4898, "cue":"整机交付", "label":"AI 服务器"}
+  ]
+}

@@ -19,6 +19,7 @@ CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PANGHU_LEMO = os.path.expanduser("~/.gemini/config/skills/胖虎的花房视频/references/lemo-styles")
 
 ASPECTS = {
+    "4x3":  (1920, 1440, 100, 100, 100, 1318, 64),
     "3x4":  (1080, 1440, 64, 64, 150, 1204, 52),
     "9x16": (1080, 1920, 64, 148, 210, 1384, 50),
     "16x9": (1920, 1080, 110, 110, 84, 922, 50),
@@ -380,9 +381,9 @@ def write_act_stub(path: str, act: dict, idx: int, total_acts: int):
 def main():
     ap = argparse.ArgumentParser(description="Scaffold modular HyperFrames video project")
     ap.add_argument("--proj", required=True)
-    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], required=True)
+    ap.add_argument("--profile", choices=["heixiang-bef", "feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], required=True)
     ap.add_argument("--style", choices=list(STYLE_THEMES.keys()), required=True)
-    ap.add_argument("--aspect", choices=["3x4", "9x16", "16x9"], default=None)
+    ap.add_argument("--aspect", choices=["4x3", "3x4", "9x16", "16x9"], default=None)
     ap.add_argument("--company", default="主体公司名")
     ap.add_argument("--title", default="核心标题|四字两行")
     ap.add_argument("--sub", default="关键反差事实一句")
@@ -396,6 +397,11 @@ def main():
     th = STYLE_THEMES[args.style]
     is_3d = th.get("is3d", False)
     is_feimao = args.profile in ("feimao-3d", "feimao-3d-h3") or is_3d or th.get("cinema", False)
+    bef = args.profile == "heixiang-bef"
+    if bef and (is_feimao or args.aspect not in (None, "4x3")):
+        sys.exit("BEF 使用 4x3 深度片画布，请选 news-blackgold 等产业引擎")
+    if bef:
+        args.aspect = "4x3"
     aspect = args.aspect or ("16x9" if is_feimao else ("9x16" if args.profile == "panghu" else "3x4"))
     w, h, safe_l, safe_r, safe_t, cap_y, cap_fs = ASPECTS[aspect]
 
@@ -436,12 +442,15 @@ def main():
     bgm_file = th["bgm"]
     if args.profile == "panghu":
         bgm_file = "03-inspired.mp3"
-    shutil.copyfile(os.path.join(CORE_DIR, "assets", "bgm", bgm_file), os.path.join(proj, "assets", "bgm", bgm_file))
+    if not bef:
+        shutil.copyfile(os.path.join(CORE_DIR, "assets", "bgm", bgm_file), os.path.join(proj, "assets", "bgm", bgm_file))
 
     # 2. Load timeline.json or synthesize fallback
     tl_path = os.path.join(proj, "assets", "audio", "timeline.json")
     if os.path.exists(tl_path):
         tl = json.load(open(tl_path, encoding="utf-8"))
+        if bef and tl.get("profile") != "heixiang-bef":
+            sys.exit("新建 BEF 底片请用 heixiang-bef 时间轴。已有成片可直接用 bef.py 合成")
         total_dur = tl["total_duration"]
         cover_dur = tl["cover_dur"]
         segs = tl["segments"]
@@ -500,6 +509,15 @@ def main():
         "brandBottom": "" if (args.profile == "panghu" or is_feimao) else "逻辑黑箱",
     }, ensure_ascii=False)
 
+    # In BEF the final composite adds captions and the half-second cover.
+    graphics = "" if bef else f'''  <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html"
+       data-track-kind="captions" data-track-index="2" data-start="0" data-duration="{content_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:50;"></div>
+  <div id="cover" class="clip" data-composition-id="cover" data-composition-src="compositions/cover.html"
+       data-track-kind="graphics" data-track-index="3" data-start="0" data-duration="{cover_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:90;"></div>
+'''
+    music = f'''  <audio id="bgm-main" class="clip" src="{bgm_src}" data-start="0" data-duration="{content_dur:.2f}" data-volume="{bgm_vol}" data-fade-in="0.35" data-fade-out="1.2" data-track-index="5"></audio>'''
+    if bef and not os.path.isfile(os.path.join(proj, bgm_src)):
+        music = ""
     idx_html = f"""<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -522,12 +540,8 @@ def main():
 <div id="root" data-composition-id="main" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}">
   <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
        data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:10;"></div>
-  <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html"
-       data-track-kind="captions" data-track-index="2" data-start="0" data-duration="{content_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:50;"></div>
-  <div id="cover" class="clip" data-composition-id="cover" data-composition-src="compositions/cover.html"
-       data-track-kind="graphics" data-track-index="3" data-start="0" data-duration="{cover_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:90;"></div>
-{chr(10).join(vo_tags)}
-  <audio id="bgm-main" class="clip" src="{bgm_src}" data-start="0" data-duration="{content_dur:.2f}" data-volume="{bgm_vol}" data-fade-in="0.35" data-fade-out="1.2" data-track-index="5"></audio>{sfx_tag}{outro_tag}
+{graphics}{chr(10).join(vo_tags)}
+{music}{sfx_tag}{outro_tag}
 </div>
 <script>
   window.__timelines = window.__timelines || {{}};

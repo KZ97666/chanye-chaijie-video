@@ -1,0 +1,50 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封面工作台 · 产业拆解</title>
+<style>
+@font-face{font-family:Heavy;src:url("./heavy.otf");font-weight:900}
+*{box-sizing:border-box}body{background:#121415;color:#f6f0e5;margin:0;font:15px/1.6 -apple-system,"PingFang SC",sans-serif}
+main{max-width:1230px;margin:auto;padding:4vh 30px}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #373937;padding:0 0 20px;margin-bottom:32px}h1{font-size:24px;margin:0}header span{font-size:13px;color:#d4b77f}
+section{display:grid;grid-template-columns:minmax(250px,300px) 1fr;gap:44px}label{color:#bfbcaf;font-size:13px;display:block;margin-bottom:16px}
+input,button{color:#fff5e3;font:inherit;border-radius:6px;background:#212426;border:1px solid #3e4343;padding:10px 12px;width:100%}input{margin-top:6px;font-size:16px}button,.pick{cursor:pointer}button:hover,.pick:hover{border-color:#f4d396}button.active,button#download{background:#f1cf91;color:#191715;font-weight:650}nav{display:flex;gap:8px;margin:0 0 18px}nav button{padding:9px 2px}#pic{display:none}.row{display:flex;gap:10px}.pick{background:#212426;border:1px solid #3e4343;border-radius:6px;display:block;padding:11px 9px;font-size:14px;text-align:center;margin:0;width:100%;color:#fff2dc}#download{margin:14px 0}small{color:#9fa59e;display:block}figure{margin:0;min-width:0;text-align:center}canvas{display:block;margin:auto;max-width:100%;max-height:74vh;height:auto;box-shadow:0 6px 40px #0005}figcaption{margin-top:18px;font:13px monospace;color:#a6a298} @media(max-width:770px){main{padding:20px}section{grid-template-columns:1fr;gap:20px}figure{grid-row:1}canvas{max-height:45vh}header{margin-bottom:20px}h1{font-size:18px}}
+</style>
+<main><header><h1>产业拆解　封面工作台</h1><span>本地编辑 · 离线可用</span></header>
+<section><aside><nav><button class="active">4 ∶ 3</button><button>3 ∶ 4</button><button>1 ∶ 1</button></nav>
+<label>标题上行<input id="t1" value="中国 AI" maxlength="10"></label>
+<label>标题下行<input id="t2" value="产业链" maxlength="8"></label>
+<label>副标题上行<input id="s1" value="免费聊天，" maxlength="10"></label>
+<label>副标题下行<input id="s2" value="谁在买单？" maxlength="10"></label>
+<div class="row"><label class="pick" for="pic">更换底图</label><input id="pic" type="file" accept="image/png,image/jpeg,image/webp"><button id="reset">重置文字</button></div>
+<button id="download">保存高清 JPG</button><small id="msg">请先点更换底图。建议使用人物在右、左侧留空的横图。竖版和方版会自动合并标题，留意人脸和道具的位置。</small>
+</aside><figure><canvas id="art" width="960" height="720" style="background:#222"></canvas><figcaption id="size"></figcaption></figure></section></main>
+<script>
+const $=k=>document.getElementById(k),cv=$('art'),c=cv.getContext('2d'),photo=new Image,src='',buttons=[...document.querySelectorAll('nav button')],inputs=['t1','t2','s1','s2'].map($)
+let idx=0
+function draw(){
+ if(!photo.naturalWidth)return
+ let [w,h]=[[960,720],[720,960],[720,720]][idx],W=idx?(idx===1?1078:880):960
+ cv.width=2*w;cv.height=2*h;c.scale(2,2);c.fillStyle='#040607';c.fillRect(0,0,w,h)
+ const sc=Math.max(W/photo.width,.75*W/photo.height),iw=sc*photo.width,ih=sc*photo.height
+ c.drawImage(photo,w-W+(W-iw)*.68,(W*.75-ih)*.35,iw,ih)
+ function gradient(x,y,X,Y,...colors){let g=c.createLinearGradient(x,y,X,Y);colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g}
+ function text(s,x,y,z,width,ink,align='left',type='Heavy'){
+ c.font='900 '+z+'px '+type+', "PingFang SC", sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillStyle=ink;c.fillText(s,x,y-z*.04,width)}
+ let [a,b,d,e]=inputs.map(o=>o.value.trim())
+ if(idx===0){
+ c.fillStyle=gradient(0,0,456,0,'#06090c99','#040a0e55','#040a0e00');c.fillRect(0,0,456,h)
+ text(a,51,227,102,349,'#fff4de');text(b,49,351,119,366,gradient(0,296,0,412,'#fff0ce','#f2d497','#dcaa56'))
+ c.fillStyle=gradient(60,0,377,0,'#edc47f','#edc47f00');c.fillRect(60,441,317,1.4)
+ text(d,58,494,42,300,'#fffaf0');text(e,58,550,46,305,'#ffe4b1')
+ }else{
+ let fade=idx===1?430:340,base=h-(idx===1?195:167)
+ c.fillStyle=gradient(0,h-fade,0,h,'#04050700','#040507dc','#040507','#040507');c.fillRect(0,h-fade,720,fade)
+ text([a,b].join(' ').trim(),360,base,91,645,gradient(0,base-46,0,base+49,'#fff3d7','#f4c064'),'center')
+ text(d+e,360,base+104,46,625,'#fffaf0','center')}
+ c.shadowColor='black';c.shadowBlur=8;text('AI 生成画面',49,42,16,130,'#fff','left','sans-serif')
+ $('size').textContent=cv.width+' × '+cv.height+' px'
+}
+buttons.forEach((b,i)=>b.onclick=()=>{idx=i;buttons.forEach((j,k)=>j.classList.toggle('active',i===k));draw()})
+inputs.forEach(i=>i.oninput=draw);photo.onload=draw;document.fonts.load('900 36px Heavy').then(draw).catch(draw)
+$('pic').onchange=()=>{let f=$('pic').files[0];if(!f)return;let fr=new FileReader();fr.onload=()=>{photo.src=fr.result};fr.readAsDataURL(f)}
+$('reset').onclick=()=>{inputs.forEach(o=>o.value=o.defaultValue);$('pic').value='';buttons[0].click()}
+$('download').onclick=()=>{if(!cv.width||!photo.naturalWidth)return;let a=document.createElement('a');a.download=inputs[0].value+inputs[1].value+'-'+['4x3','3x4','1x1'][idx]+'.jpg';a.href=cv.toDataURL('image/jpeg',.97);a.click()}
+</script></html>

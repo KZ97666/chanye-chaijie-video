@@ -96,6 +96,10 @@ PROFILES = {
     },
 }
 
+# BEF uses the first half-second of existing footage for the cover.
+# cover_dur in the voice timeline is the audio lead-in only.
+PROFILES["heixiang-bef"] = dict(PROFILES["feimao-3d"], cover_dur=0.10, bgm_vol=0.14, bgm="")
+
 ACRONYM_RE = re.compile(r"(?<![A-Za-z])([A-Z]{2,5})(?![A-Za-z])")
 KEEP_WORDS = {"OK", "APP", "IT", "PC", "TV"}
 NUM_HL_RE = re.compile(
@@ -708,6 +712,7 @@ def main():
     acts = plan_acts(global_segs, cfg["cover_dur"], total_dur)
     timeline = {
         "profile": args.profile,
+        "mock": args.mock,
         "api_version": cfg.get("api_version", "v3"),
         "model": cfg.get("model", "doubao-seed-tts-3.0"),
         "speaker": cfg["speaker"],

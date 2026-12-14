@@ -154,7 +154,7 @@ def probe_video(mp4: str):
 def main():
     ap = argparse.ArgumentParser(description="Verify, snapshot, render, and audit video project")
     ap.add_argument("proj", help="Project directory")
-    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], default="feimao-short")
+    ap.add_argument("--profile", choices=["heixiang-bef", "feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], default="feimao-short")
     ap.add_argument("--snapshot", action="store_true", help="Generate multi-frame contact-sheet.jpg")
     ap.add_argument("--render", default="", help="Render 30fps MP4 to this path")
     ap.add_argument("--fps", type=int, default=30)

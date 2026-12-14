@@ -1,0 +1,168 @@
+[
+  {
+    "key": "B01",
+    "file": "BEF人物库/B/B01.png",
+    "label": "托腮思考",
+    "usage": "提出疑问，目光落向左下方的对象",
+    "mode": "overlay",
+    "width": 677,
+    "height": 986,
+    "side": "右侧"
+  },
+  {
+    "key": "B02",
+    "file": "BEF人物库/B/B02.png",
+    "label": "掌心展示",
+    "usage": "左边放标题或结论，手掌下沿留给字幕",
+    "mode": "overlay",
+    "width": 769,
+    "height": 992,
+    "side": "右侧"
+  },
+  {
+    "key": "B03",
+    "file": "BEF人物库/B/B03.png",
+    "label": "指向左上",
+    "usage": "突出左上角某个接口或一行数字",
+    "mode": "overlay",
+    "width": 663,
+    "height": 995,
+    "side": "右侧"
+  },
+  {
+    "key": "B04",
+    "file": "BEF人物库/B/B04.png",
+    "label": "向右展示",
+    "usage": "图在右边时展示对象，保留手掌空间",
+    "mode": "overlay",
+    "width": 817,
+    "height": 1000,
+    "side": "左侧"
+  },
+  {
+    "key": "E01",
+    "file": "BEF人物库/E/E01.png",
+    "label": "地铁看手机",
+    "usage": "日常使用场景，左边留给聊天内容",
+    "mode": "reference",
+    "width": 1448,
+    "height": 1086,
+    "side": "全屏"
+  },
+  {
+    "key": "E02",
+    "file": "BEF人物库/E/E02.png",
+    "label": "机房观察",
+    "usage": "从软件切入硬件，左侧留给设备名",
+    "mode": "reference",
+    "width": 1448,
+    "height": 1086,
+    "side": "全屏"
+  },
+  {
+    "key": "E03",
+    "file": "BEF人物库/E/E03.png",
+    "label": "夜间查资料",
+    "usage": "核对账单、财报或数据，左侧可放来源摘录",
+    "mode": "reference",
+    "width": 1448,
+    "height": 1086,
+    "side": "全屏"
+  },
+  {
+    "key": "F01",
+    "file": "BEF人物库/F/F01.png",
+    "label": "查看手机",
+    "usage": "消息、消费或软件操作，和 E01 衔接",
+    "mode": "overlay",
+    "width": 405,
+    "height": 1016,
+    "side": "右侧"
+  },
+  {
+    "key": "F02",
+    "file": "BEF人物库/F/F02.png",
+    "label": "举起芯片",
+    "usage": "引出算力或硬件，转到真实产品前退出",
+    "mode": "overlay",
+    "width": 498,
+    "height": 1014,
+    "side": "右侧"
+  },
+  {
+    "key": "F03",
+    "file": "BEF人物库/F/F03.png",
+    "label": "托腮思考",
+    "usage": "让提问停一拍，先不显示答案",
+    "mode": "overlay",
+    "width": 381,
+    "height": 1021,
+    "side": "右侧"
+  },
+  {
+    "key": "F04",
+    "file": "BEF人物库/F/F04.png",
+    "label": "指向左上",
+    "usage": "提示左侧单一重点，避免双栏比较时使用",
+    "mode": "overlay",
+    "width": 468,
+    "height": 1016,
+    "side": "右侧"
+  },
+  {
+    "key": "F05",
+    "file": "BEF人物库/F/F05.png",
+    "label": "向右展示",
+    "usage": "把问题交给右侧图示或物件",
+    "mode": "overlay",
+    "width": 600,
+    "height": 1012,
+    "side": "左侧"
+  },
+  {
+    "key": "F06",
+    "file": "BEF人物库/F/F06.png",
+    "label": "抱臂微笑",
+    "usage": "短句收束或栏目落款，避免用于风险警示",
+    "mode": "overlay",
+    "width": 326,
+    "height": 1011,
+    "side": "右侧"
+  },
+  {
+    "key": "E01-motion",
+    "file": "动效素材包/净画面/E01-地铁.mp4",
+    "label": "地铁看手机",
+    "mode": "scene",
+    "frames": 86
+  },
+  {
+    "key": "E02-motion",
+    "file": "动效素材包/净画面/E02-机房.mp4",
+    "label": "机柜前抬眼",
+    "mode": "scene",
+    "frames": 76
+  },
+  {
+    "key": "F07",
+    "file": "动效素材包/净画面/F07-芯片.mp4",
+    "label": "指尖与芯片线路亮起",
+    "mode": "scene",
+    "frames": 129
+  },
+  {
+    "key": "E04",
+    "file": "动效素材包/净画面/E04-服务器.mp4",
+    "label": "查看服务器",
+    "mode": "scene",
+    "frames": 106
+  },
+  {
+    "key": "B05",
+    "file": "动效素材包/源图/portrait.png",
+    "mode": "cover",
+    "label": "手持芯片封面底图",
+    "width": 1448,
+    "height": 1086
+  }
+]

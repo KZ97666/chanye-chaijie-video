@@ -18,3 +18,11 @@ __pycache__/
 node_modules/
 .hyperframes/
 .DS_Store
+
+# Local presenter libraries and jobs never belong in the public repo
+.bef/
+BEF人物库/
+动效素材包/
+*.onnx
+*.m4a
+*.zip

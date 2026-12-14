@@ -2,6 +2,18 @@
 
 面向「半只肥猫 / 逻辑黑箱」（长版 1–4 分钟产业拆解 + 45–65 秒快拆爆款）与「胖虎的花房」（100% 彻底隔离的趣味财经与手绘矩阵）的一站式自动化视频生产底座（Skill + 静态视觉引擎库 + 批产脚本）。
 
+## 逻辑黑箱 · B＋E＋F 人物 IP
+
+[全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面模板](examples/heixiang/bef/cover.html)
+
+逻辑黑箱深度片使用 `heixiang-bef`。写实封面、场景人物和手办互动随内容安排。使用本机私有库，配音可复用，支持 4∶3、24 fps 和首帧半秒封面。仓库只保存工具与模板。
+
+```bash
+python3 scripts/bef.py list
+python3 scripts/bef.py check
+python3 scripts/bef.py init "$HOME/Movies/逻辑黑箱/项目/本期"
+```
+
 ---
 
 ## 一、共享工业级流水线底座（`_video-core/` · 2026-12-08 升级）

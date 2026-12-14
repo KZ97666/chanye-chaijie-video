@@ -1,9 +1,13 @@
 ---
 name: 产业拆解视频
-description: 一站式生成高质感、强动效的财经/科技产业拆解视频（不限时长，按原文体量自然展开，默认 3:4 1080×1440，支持 9:16 抖音与 16:9 横屏）。基于 _video-core 工业级流水线与「七大静态预置视觉引擎」（S1 news-blackgold / S2 factory-3d / S3 editorial-collage / S4 physics-sandbox / S5 exploded-hardware / S6 geo-tactical-map / S7 boardgame-diorama），动态多幕架构（按总时长自动切分多幕，单文件硬限 ≤220 行永不断流）+ vo_batch.py 自动分块配音/字幕 + scaffold_video.py 一键脚手架 + mix_sfx.py 整轨拟音与真空静音 + verify_ship.py 全自动质检渲染母带。触发词：产业拆解视频、用产业拆解视频出片、用固定流程出片、做成产业拆解视频、3D微缩工厂风、桌面拼贴风、物理沙盒风、硬件爆炸解剖风、3D地图航线风、微缩桌游棋盘风、日更风格轮换。
+description: 一站式生成高质感、强动效的财经/科技产业拆解视频（不限时长，按原文体量自然展开，默认 3:4 1080×1440，支持 9:16 抖音与 16:9 横屏）。基于 _video-core 工业级流水线与「七大静态预置视觉引擎」（S1 news-blackgold / S2 factory-3d / S3 editorial-collage / S4 physics-sandbox / S5 exploded-hardware / S6 geo-tactical-map / S7 boardgame-diorama），动态多幕架构（按总时长自动切分多幕，单文件硬限 ≤220 行永不断流）+ vo_batch.py 自动分块配音/字幕 + scaffold_video.py 一键脚手架 + mix_sfx.py 整轨拟音与真空静音 + verify_ship.py 全自动质检渲染母带。逻辑黑箱 B＋E＋F、人物 IP、按逻辑黑箱出片优先使用 heixiang-bef。触发词：产业拆解视频、用产业拆解视频出片、用固定流程出片、做成产业拆解视频、3D微缩工厂风、桌面拼贴风、物理沙盒风、硬件爆炸解剖风、3D地图航线风、微缩桌游棋盘风、日更风格轮换。
 ---
 
 # 产业拆解视频 · 工业级多幕电影流水线（不限时长）
+
+## 逻辑黑箱深度片优先入口
+
+用户指定逻辑黑箱、沿用 B＋E＋F 或调用人物 IP 时，先读[制作手册](references/heixiang/BEF.md)，执行 `python3 scripts/bef.py list` 和 `python3 scripts/bef.py check`。新片用 `heixiang-bef`，1920×1440、24 fps、首帧覆盖半秒、刘飞 3.0。改画面保留原声。私有素材优先复用，不要求每日录制，不自动消费付费服务。按旁白定镜，成片完整复核。该分支以制作手册为准，下面的旧版默认参数仅供其他流程使用。
 
 > **【全局第一位最高红线 · 100% 强制生效 · 一票否决】严禁使用静态图片/位图位移（缓慢放大/平移）来冒充视频！**
 > 无论任何题材与画幅，绝不允许靠贴一张位图做缓慢缩放/平移撑时长、旁边摆几行字冒充“动态视频”。每一幕必须由七大引擎的真实程序化动画、动态剖面、数据演化、机械/物理运动与高频视觉推进驱动，杜绝“剪映 5 分钟 PPT 质感”和后半段偷懒降质！
