@@ -104,7 +104,10 @@
       // 5. Ultra-Fine 35mm Cinema Grain (foreground only, zero black lift)
       float gNoise = (hash12(pUv * vec2(1920.0, 1080.0) + floor(uTime * 30.0) * 1.37) - 0.5) * uGrain * 0.35 * fgMask;
 
-      vec3 finalCol = clamp(base + relight + bloomCol + vec3(gNoise), 0.0, 1.0);
+      // 6. Seamless outer border feather (prevents hard Sobel/box seams when framing off-center)
+      float edgeFade = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x)
+                     * smoothstep(0.0, 0.03, vUv.y) * smoothstep(1.0, 0.97, vUv.y);
+      vec3 finalCol = clamp(base + relight + bloomCol + vec3(gNoise), 0.0, 1.0) * edgeFade;
       gl_FragColor = vec4(finalCol, 1.0);
     }
   `;

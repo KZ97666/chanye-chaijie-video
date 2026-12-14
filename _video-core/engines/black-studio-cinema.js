@@ -1,4 +1,10 @@
-/* black-studio-cinema.js v6.0 — 半只肥猫 Dark-Studio Cinema Core (WebGL 2.5D Parallax Relighting + Voice Envelope + Optical Loupe + Flare Cut + Disney Motion) */
+/* black-studio-cinema.js v9.0 — 半只肥猫 Full Kinetic Motion-Graphics + Photoreal Black-Studio Cinema Engine
+ * Benchmarked on final approved Ascend 950 EP1 (v9) & EP2 (kinetic):
+ *   - WebGL 2.5D Parallax Relighting + Edge Feather + Voice Envelope + Optical Loupe (dark pill label)
+ *   - Frameless Kinetic Primitives: Top/Bottom & Side Scrims, GlowBar, Stamp, CJK-safe Odometer,
+ *     ParticleStream, PulsePath, WarmDossierCard (max 1-2x/video), FlareCut, Locked 4s Silicon-Wafer Outro
+ *   - ANTI-PPT: Never use fillRoundRect to draw boxed side-by-side comparison cards or KPI grids!
+ */
 (function () {
   const W = 1920, H = 1080;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -79,15 +85,19 @@
     g.fillStyle = rg; g.fillRect(0, 0, W, H); g.restore();
   }
   function drawOdometer(g, str, x, y, prog, opts) {
-    const o = opts || {}, size = o.size || 120, color = o.color || "#F5B94C", alpha = o.alpha !== undefined ? o.alpha : 1;
+    if (prog <= 0.001) return;
+    const o = opts || {}, size = o.size || 120, color = o.color || "#F5B94C";
+    const alpha = (o.alpha !== undefined ? o.alpha : 1) * clamp(prog * 5, 0, 1);
     const chars = String(str).split("");
     g.save(); g.globalAlpha = clamp(alpha, 0, 1);
     g.font = `900 ${size}px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "center";
-    const cw = size * 0.62, totalW = chars.reduce((s, c) => s + (c === "," || c === "." ? cw * 0.45 : cw), 0);
+    const cw = size * 0.62;
+    const charWidth = (c) => (/[\u4e00-\u9fff]/.test(c) ? size * 1.04 : (c === "," || c === "." ? cw * 0.45 : (c === " " ? cw * 0.48 : cw)));
+    const totalW = chars.reduce((s, c) => s + charWidth(c), 0);
     let curX = o.align === "left" ? x : (o.align === "right" ? x - totalW : x - totalW * 0.5);
     const clipH = size * 1.18;
     chars.forEach((ch, idx) => {
-      const w = (ch === "," || ch === ".") ? cw * 0.45 : cw, cx = curX + w * 0.5;
+      const w = charWidth(ch), cx = curX + w * 0.5;
       curX += w;
       if (/\d/.test(ch)) {
         const target = parseInt(ch, 10), eased = easeOut(clamp((prog - idx * 0.06) / Math.max(0.25, 1 - chars.length * 0.05), 0, 1));
@@ -195,7 +205,12 @@
     g.beginPath(); g.moveTo(lx - 22, ly); g.lineTo(lx + 22, ly); g.moveTo(lx, ly - 22); g.lineTo(lx, ly + 22); g.stroke();
     g.restore();
     g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.arc(lx, ly, r, 0, Math.PI * 2); g.stroke();
-    if (o.label) drawText(g, o.label, lx, ly + r + 28, { size: 22, weight: 900, color: col, mono: true, shadow: true });
+    if (o.label) {
+      g.font = `900 22px ${MONO}`;
+      const lw = Math.ceil(g.measureText(o.label).width) + 34;
+      fillRoundRect(g, lx - lw * 0.5, ly + r + 10, lw, 38, 6, "rgba(5,7,11,0.90)", col, 1.5);
+      drawText(g, o.label, lx, ly + r + 29, { size: 22, weight: 900, color: col, mono: true });
+    }
     g.restore();
   }
   function drawFlareCut(g, prog, color) {
@@ -291,14 +306,147 @@
     g.fillStyle = grd; g.fillRect(x - 160, -900, 320, 1800); g.restore();
   }
   function drawFadeTransition(g, t, start, end, dur) { return Math.min(invLerp(start, start + dur, t), 1 - invLerp(end - dur, end, t)); }
-  function drawBrandMark(g, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; drawText(g, "半只肥猫", W - 76, 54, { size: 26, weight: 700, color: "rgba(226,232,240,0.48)", align: "right" }); g.restore(); }
+  function drawTopBotScrim(g, topH, botH, alpha) {
+    if (alpha <= 0.01) return;
+    g.save(); g.globalAlpha = clamp(alpha, 0, 1);
+    if (topH > 0) {
+      const tg = g.createLinearGradient(0, 0, 0, topH);
+      tg.addColorStop(0, "rgba(0,0,0,0.92)"); tg.addColorStop(0.6, "rgba(0,0,0,0.48)"); tg.addColorStop(1, "rgba(0,0,0,0)");
+      g.fillStyle = tg; g.fillRect(0, 0, W, topH);
+    }
+    if (botH > 0) {
+      const bg = g.createLinearGradient(0, H - botH, 0, H);
+      bg.addColorStop(0, "rgba(0,0,0,0)"); bg.addColorStop(0.5, "rgba(0,0,0,0.62)"); bg.addColorStop(1, "rgba(0,0,0,0.94)");
+      g.fillStyle = bg; g.fillRect(0, H - botH, W, botH);
+    }
+    g.restore();
+  }
+  function drawGlowBar(g, x, y, w, h, col, alpha) {
+    if (w <= 4 || (alpha !== undefined && alpha <= 0.01)) return;
+    g.save(); if (alpha !== undefined) g.globalAlpha = clamp(alpha, 0, 1);
+    const grd = g.createLinearGradient(x, y, x + w, y);
+    grd.addColorStop(0, "rgba(15,23,42,0.55)"); grd.addColorStop(0.28, col); grd.addColorStop(1, col);
+    g.beginPath(); roundRectPath(g, x, y, w, h, Math.min(10, h * 0.4));
+    g.fillStyle = grd; g.fill();
+    const hl = g.createLinearGradient(x, y, x, y + h);
+    hl.addColorStop(0, "rgba(255,255,255,0.34)"); hl.addColorStop(0.4, "rgba(255,255,255,0.03)"); hl.addColorStop(1, "rgba(0,0,0,0.28)");
+    g.fillStyle = hl; g.fill();
+    g.globalCompositeOperation = "lighter";
+    const fx = x + w - 4, fy = y + h * 0.5;
+    const rg = g.createRadialGradient(fx, fy, 2, fx, fy, h * 1.1);
+    rg.addColorStop(0, "#FFFFFF"); rg.addColorStop(0.32, col); rg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = rg; g.beginPath(); g.arc(fx, fy, h * 1.1, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+  function drawStamp(g, cx, cy, txt, col, bg, rot, prog, alpha) {
+    if (prog <= 0.01) return;
+    const sc = lerp(1.9, 1.0, easeOutBack(clamp(prog, 0, 1)));
+    g.save(); g.translate(cx, cy); g.rotate(rot || -0.12); g.scale(sc, sc);
+    g.globalAlpha = clamp(prog * 2, 0, 1) * (alpha !== undefined ? alpha : 1);
+    g.font = `900 34px ${FONT}`;
+    const w = Math.ceil(g.measureText(txt).width) + 56;
+    fillRoundRect(g, -w * 0.5, -34, w, 68, 10, bg || "rgba(180,83,9,0.94)", col || "#F5B94C", 3);
+    drawText(g, txt, 0, 2, { size: 34, weight: 900, color: "#FFFBEB" });
+    g.restore();
+  }
+  function drawLetterbox(g, barH, alpha) {
+    const a = alpha !== undefined ? clamp(alpha, 0, 1) : 1;
+    if (a <= 0.01) return;
+    const bh = barH || 138; // 2.39:1 cinema letterbox bars on 1920x1080
+    g.save(); g.globalAlpha = a; g.fillStyle = "#000000";
+    g.fillRect(0, 0, W, bh); g.fillRect(0, H - bh, W, bh);
+    g.restore();
+  }
+  function drawDiagonalSplit(g, leftKey, rightKey, opts) {
+    const o = opts || {}, alpha = o.alpha !== undefined ? o.alpha : 1;
+    if (alpha <= 0.01) return;
+    const cx = o.cx || W * 0.5, slant = o.slant !== undefined ? o.slant : 150;
+    const topX = cx + slant, botX = cx - slant;
+    g.save();
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(topX, 0); g.lineTo(botX, H); g.lineTo(0, H); g.closePath(); g.clip();
+    drawPhoto(g, leftKey, Object.assign({ cx: W * 0.30, cy: H * 0.50, zoom: 1.06, alpha, vignette: 0.45 }, o.leftOpts || {}));
+    g.restore();
+    g.save();
+    g.beginPath(); g.moveTo(topX, 0); g.lineTo(W, 0); g.lineTo(W, H); g.lineTo(botX, H); g.closePath(); g.clip();
+    drawPhoto(g, rightKey, Object.assign({ cx: W * 0.70, cy: H * 0.50, zoom: 1.06, alpha, vignette: 0.45 }, o.rightOpts || {}));
+    g.restore();
+    if (o.lineColor !== false) {
+      drawPulsePath(g, [[topX, 0], [botX, H]], o.t !== undefined ? o.t : curT, o.lineColor || "#F5B94C", o.lineWidth || 4, 0.9, 4);
+    }
+  }
+  function drawBleedBackdropText(g, txt, cx, cy, opts) {
+    const o = opts || {}, alpha = o.alpha !== undefined ? o.alpha : 0.14;
+    if (alpha <= 0.005) return;
+    g.save(); g.globalAlpha = clamp(alpha, 0, 1);
+    g.font = `900 ${o.size || 260}px ${o.mono ? MONO : FONT}`;
+    g.textAlign = o.align || "center"; g.textBaseline = "middle";
+    if (o.stroke) {
+      g.strokeStyle = o.color || "#F8FAFC"; g.lineWidth = o.strokeWidth || 2.5;
+      g.strokeText(txt, cx, cy);
+    } else {
+      g.fillStyle = o.color || "#F8FAFC";
+      g.fillText(txt, cx, cy);
+    }
+    g.restore();
+  }
+  function renderLockedOutro(g, localT, imgKey) {
+    if (window.CINEMA_V8 && window.CINEMA_V8.renderLockedOutro) {
+      window.CINEMA_V8.renderLockedOutro(g, W, H, localT);
+      return;
+    }
+    const easeInCub = (x) => x * x * x;
+    g.save(); clearBlack(g);
+    const fadeIn = easeOut(clamp(localT / 0.85, 0, 1));
+    const fadeOut = 1 - easeInCub(clamp((localT - 3.35) / 0.65, 0, 1));
+    const masterA = fadeIn * fadeOut;
+    if (masterA <= 0.005) { g.restore(); return; }
+    const emblemImg = IMGS[imgKey || "feimaoOutro"];
+    if (emblemImg && emblemImg.complete && emblemImg.naturalWidth > 0) {
+      const scale = lerp(0.95, 1.025, easeOut(clamp(localT / 3.6, 0, 1)));
+      const ew = W * 0.56 * scale, eh = ew * (emblemImg.naturalHeight / emblemImg.naturalWidth);
+      const ex = (W - ew) * 0.5, ey = (H - eh) * 0.5 - 58;
+      const sweepU = easeInOut(clamp((localT - 0.30) / 2.25, 0, 1));
+      let src = emblemImg;
+      if (window.CINEMA_FX && window.CINEMA_FX.renderPhoto) {
+        const rendered = window.CINEMA_FX.renderPhoto(emblemImg, localT * 1.4, {
+          parallax: 0.25, voiceEnergy: Math.sin(sweepU * Math.PI) * 0.65,
+          lightColor: "#F5C46C", bloom: 0.14 + Math.sin(sweepU * Math.PI) * 0.16, grain: 0.010,
+        });
+        if (rendered) src = rendered;
+      }
+      g.save(); g.globalAlpha = masterA; g.drawImage(src, ex, ey, ew, eh); g.restore();
+      if (sweepU > 0.04 && sweepU < 0.96) {
+        const glintX = ex + ew * lerp(0.26, 0.74, sweepU), glintY = ey + eh * 0.48;
+        const glintA = Math.sin(sweepU * Math.PI) * 0.26 * masterA;
+        g.save(); g.globalCompositeOperation = "lighter";
+        const rg = g.createRadialGradient(glintX, glintY, 6, glintX, glintY, 240);
+        rg.addColorStop(0, `rgba(245,196,108,${glintA.toFixed(3)})`); rg.addColorStop(1, "rgba(245,196,108,0)");
+        g.fillStyle = rg; g.fillRect(ex, ey, ew, eh); g.restore();
+      }
+    }
+    const textIn = easeOut(clamp((localT - 0.72) / 0.75, 0, 1)) * fadeOut;
+    if (textIn > 0.01) {
+      g.save(); g.globalAlpha = textIn;
+      const ty = H * 0.795 + (1 - textIn) * 14;
+      g.fillStyle = "#F1F5F9"; g.font = `700 44px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+      const chars = ["半", "只", "肥", "猫"], spacing = 78, startX = W * 0.5 - ((chars.length - 1) * spacing) * 0.5;
+      chars.forEach((ch, idx) => g.fillText(ch, startX + idx * spacing, ty));
+      const rw = 144 * easeOut(clamp((localT - 1.02) / 0.65, 0, 1));
+      const lg = g.createLinearGradient(W * 0.5 - rw, ty + 46, W * 0.5 + rw, ty + 46);
+      lg.addColorStop(0, "rgba(217,161,74,0)"); lg.addColorStop(0.5, "rgba(217,161,74,0.78)"); lg.addColorStop(1, "rgba(217,161,74,0)");
+      g.fillStyle = lg; g.fillRect(W * 0.5 - rw, ty + 44, rw * 2, 1.5); g.restore();
+    }
+    g.restore();
+  }
+  function drawBrandMark(g, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; drawText(g, "半只肥猫", W - 76, 54, { size: 26, weight: 700, color: "rgba(226,232,240,0.42)", align: "right" }); g.restore(); }
   function drawStationBadge(g, num, name, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; fillRoundRect(g, 92, 46, 5, 34, 3, "#F5B94C"); drawText(g, `${num}  ·  ${name}`, 114, 63, { size: 26, weight: 800, color: "#CBD5E1", align: "left", mono: true, shadow: true }); g.restore(); }
 
   window.STUDIO = {
     W, H, FONT, MONO, IMGS, setTime, preloadImages, getVoiceEnergy,
     clamp, lerp, invLerp, easeOut, easeInOut, easeOutBack, hash,
     clearBlack, drawPhoto, drawLoupe, drawFlareCut, roundRectPath, fillRoundRect, drawText, drawFramelessCallout,
-    drawSideScrim, drawEmbers, drawPulsePath, drawSweep, drawFadeTransition, drawBrandMark, drawStationBadge,
+    drawSideScrim, drawTopBotScrim, drawGlowBar, drawStamp, drawLetterbox, drawDiagonalSplit, drawBleedBackdropText,
+    drawEmbers, drawPulsePath, drawSweep, drawFadeTransition, drawBrandMark, drawStationBadge, renderLockedOutro,
     shakeOffset, drawShockwave, drawScanGrid, drawSpotlight, drawOdometer, drawParticleStream, drawWarmDossierCard,
   };
 })();

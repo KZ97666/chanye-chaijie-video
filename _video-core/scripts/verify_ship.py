@@ -13,7 +13,9 @@ import re
 import subprocess
 import sys
 
-STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "audio_env.js", "captions.js"}
+STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js"}
+LOW_POLY_3D_RE = re.compile(r"\bTHREE\.(?:BoxGeometry|CylinderGeometry|TorusGeometry|SphereGeometry|ConeGeometry)\b")
+BIG_BOX_RECT_RE = re.compile(r"fillRoundRect\s*\([^,]+,[^,]+,[^,]+,\s*(\d{3,4})\s*,\s*(\d{3,4})")
 BAD_RUNTIME_RE = [
     (re.compile(r"\bMath\.random\s*\("), "Math.random() breaks determinism"),
     (re.compile(r"\bDate\.now\s*\("), "Date.now() breaks determinism"),
@@ -31,20 +33,37 @@ LUOJI_CROSS_BLEED = ["半只肥猫", "胖虎的花房", "罗辑黑箱"]
 
 def run_static_guard(proj: str, profile: str, max_lines: int = 260):
     errors = []
+    warnings = []
     files = glob.glob(os.path.join(proj, "*.html")) + \
             glob.glob(os.path.join(proj, "compositions", "*.html")) + \
             glob.glob(os.path.join(proj, "assets", "*.js"))
+    is_black_studio = os.path.exists(os.path.join(proj, "assets", "cinema-webgl.js"))
+    has_locked_outro_ref = False
     for fp in sorted(files):
         base = os.path.basename(fp)
+        txt = open(fp, encoding="utf-8").read()
+        if "renderLockedOutro" in txt or "feimao_outro" in txt or "emblem_b_wafer_master" in txt:
+            has_locked_outro_ref = True
         if base in STATIC_EXEMPT:
             continue
-        txt = open(fp, encoding="utf-8").read()
         n_lines = txt.count("\n") + 1
         if n_lines > max_lines:
             errors.append(f"[LINE_LIMIT] {base}: {n_lines} lines > {max_lines} (split into smaller acts!)")
         for rx, msg in BAD_RUNTIME_RE:
             if rx.search(txt):
                 errors.append(f"[RUNTIME] {base}: {msg}")
+        if is_black_studio and base.startswith("act") and base.endswith(".js"):
+            if LOW_POLY_3D_RE.search(txt):
+                errors.append(f"[ANTI_LOWPOLY] {base}: forbidden low-poly Three.js geometry inside black-studio photoreal cinema project")
+            big_boxes = [
+                (int(m.group(1)), int(m.group(2)))
+                for m in BIG_BOX_RECT_RE.finditer(txt)
+                if int(m.group(1)) >= 260 and int(m.group(2)) >= 120
+            ]
+            if len(big_boxes) >= 6:
+                errors.append(f"[ANTI_PPT] {base}: {len(big_boxes)} large fillRoundRect boxes detected (>=6) — refactor boxed PPT cards into frameless split/scrim/glow-bar visuals")
+            elif len(big_boxes) >= 3:
+                warnings.append(f"[ANTI_PPT_WARN] {base}: {len(big_boxes)} large fillRoundRect boxes detected — verify not slipping back into boxed PPT cards")
         if profile == "panghu":
             for w in PANGHU_CROSS_BLEED:
                 if w in txt:
@@ -57,7 +76,9 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             for w in FEIMAO_BAD_LABELS + LUOJI_CROSS_BLEED:
                 if w in txt:
                     errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
-    return errors
+    if profile in ("feimao-3d", "feimao-3d-h3") and is_black_studio and not has_locked_outro_ref:
+        warnings.append("[OUTRO_WARN] black-studio-cinema project missing locked 4s Feimao silicon-wafer outro (renderLockedOutro / emblem_b_wafer_master.jpg)")
+    return errors, warnings
 
 
 def run_hf_check(proj: str):
@@ -130,13 +151,15 @@ def main():
     ap.add_argument("--auto-master", action="store_true", help="Auto-apply loudnorm -15 LUFS if out of range")
     args = ap.parse_args()
 
-    errs = run_static_guard(args.proj, args.profile)
+    errs, warns = run_static_guard(args.proj, args.profile)
+    for w in warns:
+        print(f"  [WARN] {w}")
     if errs:
         print("STATIC GUARD FAILED:")
         for e in errs:
             print("  -", e)
         sys.exit(1)
-    print("[PASS] Static guard: all files <=260 lines, deterministic, zero bad labels")
+    print("[PASS] Static guard: all files <=260 lines, deterministic, zero bad labels, anti-PPT & anti-lowpoly clean")
 
     chk = run_hf_check(args.proj)
     if chk.get("lint_errors", 1) > 0 or chk.get("lint_warnings", 0) > 0:

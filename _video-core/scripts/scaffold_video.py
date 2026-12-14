@@ -50,7 +50,7 @@ STYLE_THEMES = {
 }
 
 
-def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False, is_cinema: bool = False):
+def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False, is_cinema: bool = False, outro_start: float = 0.0):
     font_css = (
         '@font-face { font-family: "CJKDisplay"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
         if serif else
@@ -106,15 +106,16 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
       const g = c.getContext("2d");
       function render(t) {{
         if (window.STUDIO && window.STUDIO.setTime) window.STUDIO.setTime(t);
+        {f'if (t >= {outro_start:.2f} && window.STUDIO && window.STUDIO.renderLockedOutro) {{ window.STUDIO.renderLockedOutro(g, t - {outro_start:.2f}); return; }}' if (is_cinema and outro_start > 0) else ''}
         if (window.__STUDIO_ACTS && window.__STUDIO_ACTS.length) {{
           const acts = window.__STUDIO_ACTS;
           let active = acts[acts.length - 1];
           for (let i = 0; i < acts.length; i++) {{ if (t < acts[i].end) {{ active = acts[i]; break; }} }}
           if (active && active.draw) active.draw(g, t);
           for (let i = 1; i < acts.length; i++) {{
-            const cut = acts[i].start, dt = t - (cut - 0.16);
-            if (dt > 0 && dt < 0.34 && window.STUDIO && window.STUDIO.drawFlareCut) {{
-              window.STUDIO.drawFlareCut(g, dt / 0.34, i % 2 === 0 ? "#F5B94C" : "#38BDF8");
+            const cut = acts[i].start, dt = t - (cut - 0.14);
+            if (dt > 0 && dt < 0.30 && window.STUDIO && window.STUDIO.drawFlareCut) {{
+              window.STUDIO.drawFlareCut(g, dt / 0.30, i % 2 === 0 ? "#F5B94C" : "#38BDF8");
             }}
           }}
         }} else if (window.VFX && window.VFX.renderFrame) {{
@@ -413,9 +414,19 @@ def main():
         extra_scripts = '  <script src="assets/three.min.js"></script>\n  <script src="assets/core3d.js"></script>\n'
     if th.get("cinema", False):
         shutil.copyfile(os.path.join(CORE_DIR, "engines", "cinema-webgl.js"), os.path.join(proj, "assets", "cinema-webgl.js"))
-        extra_scripts += '  <script src="assets/cinema-webgl.js"></script>\n'
+        shutil.copyfile(os.path.join(CORE_DIR, "engines", "cinema-v8.js"), os.path.join(proj, "assets", "cinema-v8.js"))
+        extra_scripts += '  <script src="assets/cinema-webgl.js"></script>\n  <script src="assets/cinema-v8.js"></script>\n'
         if os.path.exists(os.path.join(proj, "assets", "audio_env.js")):
             extra_scripts += '  <script src="assets/audio_env.js"></script>\n'
+        # Auto-copy locked 4s Feimao silicon-wafer metallic outro assets
+        feimao_brand_dir = os.path.join(CORE_DIR, "brands", "feimao")
+        os.makedirs(os.path.join(proj, "assets", "img"), exist_ok=True)
+        emblem_src = os.path.join(feimao_brand_dir, "emblem_b_wafer_master.jpg")
+        outro_wav_src = os.path.join(feimao_brand_dir, "outro_sfx.wav")
+        if os.path.exists(emblem_src):
+            shutil.copyfile(emblem_src, os.path.join(proj, "assets", "img", "emblem_b_wafer_master.jpg"))
+        if os.path.exists(outro_wav_src):
+            shutil.copyfile(outro_wav_src, os.path.join(proj, "assets", "audio", "outro_sfx.wav"))
 
     eng_src = os.path.join(CORE_DIR, "engines", f"{args.style}.js")
     if not os.path.exists(eng_src):
@@ -448,13 +459,21 @@ def main():
     if not os.path.exists(cap_js):
         open(cap_js, "w", encoding="utf-8").write("window.__CAPTIONS = [];\n")
 
+    # Locked 4.0s outro timing for black-studio-cinema (半只肥猫 v9.0)
+    is_cinema = th.get("cinema", False)
+    content_dur = total_dur
+    outro_dur = 4.00 if (is_cinema and os.path.exists(os.path.join(proj, "assets", "img", "emblem_b_wafer_master.jpg"))) else 0.0
+    total_dur = round(content_dur + outro_dur, 2)
+
     # 3. Write thin compositions (zero bloat!)
-    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=th.get("cinema", False))
+    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=is_cinema, outro_start=(content_dur if outro_dur > 0 else 0.0))
     write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao)
     write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color)
 
     # 4. Write starter act stubs
     act_scripts = []
+    if is_cinema and os.path.exists(os.path.join(proj, "assets", "studio-core.js")):
+        act_scripts.append('  <script src="assets/studio-core.js"></script>')
     for idx, act in enumerate(acts, 1):
         apath = os.path.join(proj, "assets", f"{act['id']}.js")
         if args.overwrite_acts or not os.path.exists(apath):
@@ -469,7 +488,10 @@ def main():
     bgm_src = "assets/audio/bgm_ducked.mp3" if os.path.exists(os.path.join(proj, "assets", "audio", "bgm_ducked.mp3")) else f"assets/bgm/{bgm_file}"
     sfx_tag = ""
     if os.path.exists(os.path.join(proj, "assets", "audio", "sfx.wav")):
-        sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{total_dur:.2f}" data-volume="0.34" data-track-index="6"></audio>'
+        sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{content_dur:.2f}" data-volume="0.65" data-track-index="6"></audio>'
+    outro_tag = ""
+    if outro_dur > 0 and os.path.exists(os.path.join(proj, "assets", "audio", "outro_sfx.wav")):
+        outro_tag = f'\n  <audio id="outro-sfx" class="clip" src="assets/audio/outro_sfx.wav" data-start="{content_dur:.2f}" data-duration="{outro_dur:.2f}" data-volume="0.85" data-track-index="7"></audio>'
 
     meta_js = json.dumps({
         "profile": args.profile, "style": args.style, "aspect": aspect,
@@ -501,11 +523,11 @@ def main():
   <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
        data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:10;"></div>
   <div id="captions" class="clip" data-composition-id="captions" data-composition-src="compositions/captions.html"
-       data-track-kind="captions" data-track-index="2" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:50;"></div>
+       data-track-kind="captions" data-track-index="2" data-start="0" data-duration="{content_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:50;"></div>
   <div id="cover" class="clip" data-composition-id="cover" data-composition-src="compositions/cover.html"
        data-track-kind="graphics" data-track-index="3" data-start="0" data-duration="{cover_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:90;"></div>
 {chr(10).join(vo_tags)}
-  <audio id="bgm-main" class="clip" src="{bgm_src}" data-start="0" data-duration="{total_dur:.2f}" data-volume="{bgm_vol}" data-fade-in="0.3" data-fade-out="0.6" data-track-index="5"></audio>{sfx_tag}
+  <audio id="bgm-main" class="clip" src="{bgm_src}" data-start="0" data-duration="{content_dur:.2f}" data-volume="{bgm_vol}" data-fade-in="0.35" data-fade-out="1.2" data-track-index="5"></audio>{sfx_tag}{outro_tag}
 </div>
 <script>
   window.__timelines = window.__timelines || {{}};

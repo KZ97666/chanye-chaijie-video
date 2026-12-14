@@ -151,7 +151,116 @@ def parse_script_sections(md_path: str):
     return sections
 
 
+TTS_PRONUNCIATION_MAP = [
+    ("昇腾", "升腾"),
+    ("灵衢", "灵渠"),
+    ("μm", "微米"),
+    ("℃", "摄氏度"),
+]
+
+# High-risk heteronyms, rare semiconductor/industrial terms & symbols that must be audited after TTS
+PRONUNCIATION_WATCH_TERMS = [
+    "昇腾", "灵衢", "翘曲", "鳍片", "阈值", "栅极", "载板", "键合", "良率", "模组",
+    "耦合", "拓扑", "母排", "吞吐", "掺杂", "外延", "衬底", "光栅", "衍射", "串扰",
+    "砷化镓", "氮化镓", "碳化硅", "硅光", "微凸块", "倒装", "钌", "铪", "钼", "钇",
+    "钕", "钽", "铌", "镓", "锗", "硒", "碲", "铟",
+]
+SPOKEN_SYMBOL_RISK_RE = [
+    (re.compile(r"\b\d+/\d+\b"), "分数斜杠（如 1/3 易读成一斜杠三，口播稿请写中文如'三分之一'）"),
+    (re.compile(r"\d+\s*[-~～]\s*\d+"), "数字范围符（如 35-70 易读成减号，口播稿请写'35 到 70'）"),
+    (re.compile(r"[<>≥≤≈±×]"), "数学比较/乘号符号（口播稿请改写为'大于/小于/约/乘以'）"),
+]
+
+
+def apply_pronunciation_map(text: str) -> str:
+    for orig, pron in TTS_PRONUNCIATION_MAP:
+        text = text.replace(orig, pron)
+    return text
+
+
+def audit_script_pronunciation(sections: list) -> dict:
+    """Scan spoken sections for mapped terms, high-risk polyphones/rare words, unsafe symbols & acronyms."""
+    mapped_hits, watch_hits, symbol_hits, acronym_hits = {}, {}, [], {}
+    for idx, sec in enumerate(sections, 1):
+        txt = sec["text"]
+        for orig, pron in TTS_PRONUNCIATION_MAP:
+            cnt = txt.count(orig)
+            if cnt:
+                mapped_hits[f"{orig}->{pron}"] = mapped_hits.get(f"{orig}->{pron}", 0) + cnt
+        for term in PRONUNCIATION_WATCH_TERMS:
+            cnt = txt.count(term)
+            if cnt:
+                watch_hits[term] = watch_hits.get(term, 0) + cnt
+        for rx, reason in SPOKEN_SYMBOL_RISK_RE:
+            found = rx.findall(txt)
+            if found:
+                symbol_hits.append(f"seg{idx}: {found[:4]} -> {reason}")
+        for m in re.finditer(r"\b[A-Za-z][A-Za-z0-9]{2,}\b", txt):
+            tok = m.group(0)
+            if tok not in KEEP_WORDS:
+                acronym_hits[tok] = acronym_hits.get(tok, 0) + 1
+    return {
+        "mapped": mapped_hits,
+        "watch": watch_hits,
+        "symbols": symbol_hits,
+        "acronyms": acronym_hits,
+    }
+
+
+def export_pronunciation_audit_clips(global_segs: list, audio_dir: str, terms: list):
+    """Slice 2.2s audio verification clips around every occurrence of specified/mapped terms."""
+    if not terms:
+        return []
+    audit_dir = os.path.join(audio_dir, "audio_audit")
+    os.makedirs(audit_dir, exist_ok=True)
+    # Build search targets including both original spelling and TTS mapped pronunciation spelling
+    search_pairs = []
+    map_dict = dict(TTS_PRONUNCIATION_MAP)
+    for t in terms:
+        t = t.strip()
+        if not t:
+            continue
+        search_pairs.append((t, map_dict.get(t, t)))
+    exported = []
+    for seg in global_segs:
+        mp3_path = os.path.join(audio_dir, f"{seg['id']}.mp3")
+        js_path = os.path.join(audio_dir, f"{seg['id']}.json")
+        if not (os.path.exists(mp3_path) and os.path.exists(js_path)):
+            continue
+        seg_data = json.load(open(js_path, encoding="utf-8"))
+        words = seg_data.get("words") or []
+        if not words:
+            continue
+        # Concatenate words with char->word index map for exact timestamp lookup
+        joined, char_to_w = [], []
+        for wi, w in enumerate(words):
+            wt = w.get("word", "")
+            joined.append(wt)
+            char_to_w.extend([wi] * len(wt))
+        full_s = "".join(joined)
+        for orig, lookup in search_pairs:
+            pos = 0
+            hit_idx = 0
+            while True:
+                found = full_s.find(lookup, pos)
+                if found < 0:
+                    break
+                w_start = words[char_to_w[found]]["start"]
+                clip_s = max(0.0, w_start - 0.8)
+                safe_name = re.sub(r"[^0-9A-Za-z\u4e00-\u9fff]+", "_", orig)
+                out_clip = os.path.join(audit_dir, f"{seg['id']}_{safe_name}_{hit_idx}.mp3")
+                subprocess.run([
+                    "ffmpeg", "-y", "-ss", f"{clip_s:.2f}", "-t", "2.2", "-i", mp3_path,
+                    "-c:a", "libmp3lame", "-b:a", "128k", out_clip
+                ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                exported.append({"term": orig, "seg": seg["id"], "at": round(w_start, 2), "file": out_clip})
+                hit_idx += 1
+                pos = found + len(lookup)
+    return exported
+
+
 def protect_tts_text(text: str) -> str:
+    text = apply_pronunciation_map(text)
     def repl(m):
         w = m.group(1)
         return w if w in KEEP_WORDS else " ".join(list(w))
@@ -338,7 +447,8 @@ def synth_mock(text: str, out_mp3: str, rate: int):
 def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool, mock: bool):
     api_ver = cfg.get("api_version", "v3")
     model = cfg.get("model", "doubao-seed-tts-3.0" if api_ver == "v3" else "seed-tts-2.0")
-    sig = hashlib.sha256(json.dumps([text, api_ver, model, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
+    tts_text = apply_pronunciation_map(text) if api_ver == "v3" else protect_tts_text(text)
+    sig = hashlib.sha256(json.dumps([tts_text, api_ver, model, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
     hash_path = out_mp3 + ".hash"
     if not force and os.path.exists(out_mp3) and os.path.exists(out_json) and os.path.exists(hash_path):
         if open(hash_path).read().strip() == sig:
@@ -350,7 +460,6 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
         dur, words = synth_mock(text, out_mp3, cfg["rate"])
     else:
         api_key = load_api_key()
-        tts_text = text if api_ver == "v3" else protect_tts_text(text)
         chunks = split_chunks(tts_text, 210)
         raw_parts, all_words, offset = [], [], 0.0
         for idx, ch in enumerate(chunks):
@@ -476,6 +585,10 @@ def build_captions(segments: list, max_chars: int, keywords: list):
 
         for idx_i, item in enumerate(refined):
             html = item["txt"]
+            seg_orig_text = seg.get("text", "")
+            for orig, pron in TTS_PRONUNCIATION_MAP:
+                if orig in seg_orig_text:
+                    html = html.replace(pron, orig)
             html = NUM_HL_RE.sub(r"<span class='hl'>\1</span>", html)
             for kw in keywords:
                 if kw and kw in html and f">{kw}<" not in html:
@@ -534,6 +647,7 @@ def main():
     ap.add_argument("--cover-dur", type=float, default=None)
     ap.add_argument("--max-chars", type=int, default=14, help="Max chars per caption line (14 vertical, 18 16:9)")
     ap.add_argument("--keywords", default="", help="Comma-separated highlight keywords")
+    ap.add_argument("--audit-words", default="", help="Comma-separated terms to slice 2.2s audio clips for pronunciation verification (use 'auto' for all mapped/watchlist terms)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--mock", action="store_true", help="Offline silent mock mode for testing pipeline")
     args = ap.parse_args()
@@ -553,6 +667,18 @@ def main():
     audio_dir = os.path.join(args.out, "assets", "audio")
     os.makedirs(audio_dir, exist_ok=True)
     sections = parse_script_sections(args.script_md)
+    pron_report = audit_script_pronunciation(sections)
+    print("PRONUNCIATION AUDIT:")
+    if pron_report["mapped"]:
+        print(f"  [AUTO-MAPPED] {pron_report['mapped']}")
+    if pron_report["watch"]:
+        print(f"  [WATCHLIST]   {pron_report['watch']} (建议合成后抽听复核)")
+    if pron_report["symbols"]:
+        print("  [SYMBOL-RISK] 发现口播未口语化符号（建议改中文防误读）:")
+        for s_warn in pron_report["symbols"]:
+            print(f"    - {s_warn}")
+    if pron_report["acronyms"]:
+        print(f"  [ACRONYMS]    {pron_report['acronyms']}")
 
     cursor = cfg["cover_dur"]
     global_segs = []
@@ -605,6 +731,14 @@ def main():
 
     print(f"DONE: {len(global_segs)} segs | {total_dur:.2f}s | {len(acts)} acts | {len(cap_lines)} caption lines")
     print(f"Timeline: {tl_path}")
+    if args.audit_words and not args.mock:
+        if args.audit_words.strip().lower() == "auto":
+            audit_terms = list(pron_report["watch"].keys()) + [k.split("->", 1)[0] for k in pron_report["mapped"].keys()]
+            audit_terms = sorted(set(audit_terms))
+        else:
+            audit_terms = [w.strip() for w in args.audit_words.split(",") if w.strip()]
+        clips = export_pronunciation_audit_clips(global_segs, audio_dir, audit_terms)
+        print(f"AUDIO AUDIT: sliced {len(clips)} verification clips into {os.path.join(audio_dir, 'audio_audit')}")
 
 
 if __name__ == "__main__":
