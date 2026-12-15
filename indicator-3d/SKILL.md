@@ -1,113 +1,112 @@
 ---
 name: 指标
-description: 一站式生产抖音/竖屏 3:4「3D 立体图解技术指标」幽默科普短视频（独立新号专属，与半只肥猫/逻辑黑箱/胖虎的花房 100% 彻底隔离）。内置全套 3D 发光水晶柱体/K线/雕塑天平/发光曲线/火柴人剧场引擎、一键项目脚手架、豆包 3.0 大壹三情绪真人化配音、三段式交叉淡化 BGM + 定制拟音、防查重虚拟数据体系、红队抽帧质检与 -15.5 LUFS 母带封装。触发词：指标、用指标做、速通指标、指标视频、做指标、3D指标、下一期指标、均线视频、KDJ视频、MACD视频、BBI视频、BOLL视频、RSI视频、成交量视频、K线视频。
+description: 「指标老掌柜」独立新号专属 2.0 黑棚真 3D 电影级技术指标科普短视频流水线（3:4 竖屏 1080×1440 · 24fps，与半只肥猫/逻辑黑箱/胖虎的花房 100% 彻底隔离）。内置 Blender 4.5 多机位黑棚真 3D 渲染规范、一键 2.0 脚手架、豆包 3.0 大壹三情绪真人配音（5 幕紧凑防截断）、双段电影 BGM + Openverse CC0 实录机械拟音、极简 2 行 3D 封面、无框小白就地细引线 HUD、全状态原图红队质检与 -15.5 LUFS 母带封装。触发词：指标、用指标做、指标老掌柜、指标视频、做指标、3D指标、下一期指标、均线视频、KDJ视频、MACD视频、BBI视频、BOLL视频、RSI视频、成交量视频、K线视频。
 ---
 
-# 指标 · 3D 立体图解技术指标视频工业流水线
+# 指标老掌柜 · 2.0 黑棚真 3D 电影科普流水线
 
-> **【最高红线】**
-> 1. **严禁静态图片位移/Ken Burns 冒充视频**：每一幕必须使用 `indicator_3d_engine.js` 的真实 3D 水晶挤压、曲线生长、物理阻尼、动态火柴人表演与实时数据变化驱动，单镜头视觉推进间隔 `≤ 4 秒`。
-> 2. **三号彻底隔离 & 零违规**：本流程专供独立新号，画面/口播/标签绝不出现 `半只肥猫`、`逻辑黑箱`、`胖虎的花房`、`北冥`；100% 虚拟仿真数据，左上角常驻 `本视频仅为知识科普，不构成任何投资建议`（`≥28px`）；零荐股/零导流/零实盘代码/零财经敏感标签。详细红线与爆款结构见 [compliance-and-viral-dna.md](./references/compliance-and-viral-dna.md)。
+> **【最高红线 · 逐条一票否决】**
+> 1. **严禁静态图片位移冒充视频 & 严禁回退 1.0 2D Canvas 圆角 PPT 盒子**：每幕画面必须由 **Blender 4.5.17 LTS 真 3D 黑棚金属/玻璃实景多机位动画**驱动（`BLENDER_EEVEE_NEXT` + `AgX - High Contrast` + 共享黑棚条形光），绝不允许静图 Ken Burns、圆角描边卡片盒、扁平积木或正面平拍贴霓虹线条；**严禁出现 >1.5s 的纯黑等待空档**（第 1 帧即有主模型入镜起动，单镜头视觉推进 `≤ 4s`）。
+> 2. **品牌锁定 `指标老掌柜` & 四号彻底隔离 & 零违规**：全片画面、口播、路线图、标签永久锁定 **`指标老掌柜`**，严禁出现旧名 `速通指标` 及串台号名（`半只肥猫 / 逻辑黑箱 / 胖虎的花房 / 北冥`）；100% 实算虚拟数据；左上角常驻 `本视频仅为知识科普，不构成任何投资建议`（`≥28px`）；零荐股/零代码/零财经敏感标签。细则见 [compliance-and-viral-dna.md](./references/compliance-and-viral-dna.md)。
+> 3. **小白可读性与反工程感双底线**：无框就地细引线标注必须满足 **双行基线间距 `≥ 1.34 × fs`（净空隙 `≥ 14px`）**、**单帧标注 `≤ 3` 处**、**文字绝不压 3D 模型/线体/光环**、**全片 `≥ 30%` 高潮镜头撤掉顶部标题栏（告别套头翻页感）**、**顶栏与画面绝不双写同一数字**、**结尾不与字幕重字**。详见 [cinema-2.0-hud-and-blender-spec.md](./references/cinema-2.0-hud-and-blender-spec.md)。
 
 ---
 
 ## 一、系列总览与参考素材索引
 
-| 期号 | 指标 | Slug | 状态 / 成品路径 | 本机参考素材（如存在） | 标志性 3D 剧场（反模板轮换） |
+| 期号 | 指标 | Slug | 状态 / 成品路径 | 本机参考素材（如存在） | 2.0 标志性黑棚真 3D 物理剧场（反模板轮换） |
 |---|---|---|---|---|---|
-| **01** | K 线 | `kline` | ✅ 已完成 (`ai-indicator-kline-ep01`) | `~/Downloads/mmexport1797063701372.mp4` | 垂直拔河剧场 + 红绿低高开魔术 |
-| **02** | 成交量 | `vol` | ✅ 已完成 (`ai-indicator-vol-ep02`) | `~/Downloads/mmexport1797063683721.mp4` | 3D 金属雕塑天平 + 二手球鞋柜台握手剧场 |
-| **03** | 均线 (MA) | `ma` | ⏳ 待制作 | `~/Downloads/mmexport1797063666595.mp4` | 5 日滑动窗口传送带 + 遛狗牵引绳/多空排列剧场 |
-| **04** | KDJ | `kdj` | ⏳ 待制作 | `~/Downloads/mmexport1797063605413.mp4` | 0–100 弹簧压力舱 + 超买超卖钝化警报器 |
-| **05** | MACD | `macd` | ✅ V2 已完成 (`ai-indicator-macd-v2`) | `~/Downloads/mmexport1797063632051.mp4` | 双车竞速快慢线 + 3D 棱柱动能衰减天梯 |
-| **06** | BBI | `bbi` | ⏳ 待制作 | `~/Downloads/mmexport1797063648757.mp4` | 4 条均线四合一熔炉 + 单线巡航护城河 |
-| **07** | 组合框架 | `combo` | ⏳ 待制作 | 无（总复习原创） | 趋势 × 位置 × 动能 × 量能 4 维作战仪表盘 |
-| **扩展** | BOLL / RSI / WR 等 | 自定义 | 按需调用 | 按用户提供或原创 | 为每期定制专属物理隐喻剧场 |
+| **01** | K 线 | `kline` | ✅ 1.0 已完成 (`ai-indicator-kline-ep01`) | `~/Downloads/mmexport1797063701372.mp4` | 垂直拔河剧场 + 红绿低高开魔术 |
+| **02** | 成交量 | `vol` | ✅ 1.0 已完成 (`ai-indicator-vol-ep02`) | `~/Downloads/mmexport1797063683721.mp4` | 3D 金属雕塑天平 + 柜台成交剧场 |
+| **03** | 均线 (MA) | `ma` | ✅ **2.0 电影版定稿** (`ai-indicator-ma-ep03-v2`) | `~/Downloads/mmexport1797063666595.mp4` | 5 日齿轮滑动传送带 + 20 日悬臂梁 + 多空/金死叉 3D 金属轨 |
+| **04** | KDJ | `kdj` | ⏭️ **下一期（2.0）** | `~/Downloads/mmexport1797063605413.mp4` | 0–100 机械弹簧压力舱 + 精准指针仪表 + 高位钝化卡死剧场 |
+| **05** | MACD | `macd` | ✅ V2 已完成 (`ai-indicator-macd-v2`) | `~/Downloads/mmexport1797063632051.mp4` | 双车竞速快慢线 + 3D 棱柱动能天梯 |
+| **06** | BBI | `bbi` | ⏳ 待制作（2.0） | `~/Downloads/mmexport1797063648757.mp4` | 四线合一黄铜熔炉 + 单轨巡航护城河 |
+| **07** | 组合框架 | `combo` | ⏳ 待制作（2.0） | 无（总复习原创） | 趋势 × 位置 × 动能 × 量能 四维机械控制台 |
+| **扩展** | BOLL / RSI / WR 等 | 自定义 | 按需调用（2.0） | 按用户提供或原创 | 为每期定制专属黑棚机械物理隐喻 |
 
-> **跨期防撞脸铁律**：相邻两期必须在 **封面构图母版**（A 垂直对决 / B 巨柱悖论 / C 发光双曲线 / D 仪表盘破框）、**辅助高光色相**（金红 / 青金 / 紫青 / 翠金）与 **核心 3D 剧场道具** 三大维度做出明显区分，绝不做双胞胎视频。
+> **跨期防撞脸铁律**：相邻两期必须在 **封面构图母版**（A 巨柱压顶悖论 / B 机械仪表破框 / C 双轨立体交锋 / D 弹簧张力剖面）、**辅助主光色相**（金紫红 / 青橙金 / 翠蓝金 / 琥珀红）与 **核心 3D 物理道具** 三大维度显著区分，绝不做双胞胎视频。
 
 ---
 
-## 二、七步标准执行流程（端到端）
+## 二、2.0 七步标准执行流程（端到端）
 
-### 第 1 步：一键脚手架建项 + 参考拆解（如有参考片）
-1. 运行脚手架直接生成完整工程目录（自动拷贝 `indicator_3d_engine.js`、`gsap.min.js`、三段 BGM、`stage.html`、`captions.html`、`gen_vo.py`、`master_mp4.py`）：
+### 第 1 步：一键 2.0 脚手架建项 + 参考拆解
+1. 运行 2.0 脚手架（自动创建 `blender/`、`assets/video/`、`assets/audio/`、`sfx/`、`compositions/`、`tools/`，预置 `blender_studio_lib.py`、双段电影 BGM、2.0 无框 `hud.html`、极简 2 行 `cover.html`、`captions.html`、`gen_vo.py`、`master_mp4.py`）：
    ```bash
    python3 ~/.gemini/config/skills/指标/scripts/scaffold_indicator.py --ep <期号> --slug <英文短名> --title "<指标中文名>"
    ```
-2. 若上表或用户指定了参考视频，先抽音轨 + 24 格分镜图学习其教学逻辑骨架，**但必须彻底重写所有数字、比喻与口播句式**（4-gram 重复率 `< 15%`）。
+2. 若上表或用户提供参考片，仅抽取其教学逻辑骨架，**必须 100% 重写虚拟价格/数值、生活比喻与口播句式**（4-gram 重复率 `< 15%`）。
 
-### 第 2 步：生成全新虚拟仿真数据 + 幽默 7 幕口播稿
-1. 编写 `tools/build_data.py` → 输出 `assets/ind_data.js`：用 **100% 全新虚拟价格/数值** 精准验算公式（如 MA5/MA10/MA20、K/D/J、BBI 等），确保画面上每一个数字经得起数学倒推。
-2. 编写 `script.md`（约 `1,750–2,000` 字，成片 `5–6` 分钟）：
-   - **强制分段格式**：必须使用 `【1 ...】` 至 `【7 ...】` 作为幕标题（`vo_batch.parse_script_sections` 识别此格式，禁止只写 `##` 导致合并成单段！）；
-   - **语感要求**：风趣幽默诙谐、像真人老友聊段子科普，先讲生活直觉再给术语，每期必含 1–2 个高共鸣生活类比 + 1 盆清醒冷水盲区 + 丝滑下期预告；
-   - **数字口语化**：口播稿写中文读法（如 `百分之五`、`十八块九`、`十二万手`），在 `gen_vo.py` 的 `DISPLAY_SUBS` 里统一映射为阿拉伯数字字幕显示；
-   - 写完立刻跑一遍违禁词扫描（零 `北冥 / 粉丝群 / 抄底 / 逃顶 / 必涨 / 荐股 / 关注我 / 死穴 / 反派 / 硬核 / 涨停`）。
+### 第 2 步：实算虚拟数据 + 5 幕锐利口播稿（3.5–4.5 分钟）
+1. 编写 `tools/build_data.py` → 输出 `assets/ind_data.js`：用 **100% 全新虚拟价格/指标序列**严格按数学公式精确验算，画面上每一个数字必须可倒推复算。
+2. 编写 `script.md`（**`1,350–1,600` 字，成片约 `3.5–4.5` 分钟**）：
+   - **强制 5 幕格式**：用 `【1 ...】` 至 `【5 ...】` 分幕，**每幕口播严格控制在 `35–58 秒`（约 `220–360` 字）**，从根源杜绝豆包 TTS 长段词级时间戳截断；
+   - **语感与结构**：犀利幽默真人唠嗑体，开场 3 秒反直觉暴击 + 中段 7 秒极速路线图 + 标志性物理拆解 + 经典形态直给 + 清醒冷水盲区 + 丝滑下期预告；
+   - **读音与口语化**：口播写中文读法（如 `百分之二十八`、`三十五块六`），在 `gen_vo.py` 的 `DISPLAY_SUBS` 中统一映射为阿拉伯数字字幕；全篇跑零违禁词扫描。
 
-### 第 3 步：豆包 3.0 大壹三情绪配音 + 字幕精修 + 三段式混音
-1. 更新 `tools/gen_vo.py` 内的 `DISPLAY_SUBS` 和 `KEYWORDS`，运行配音（涉及读取 `~/.config/vo/doubao.env` 与豆包联网接口，需按沙箱规则放行）：
+### 第 3 步：豆包 3.0 大壹配音 + 字幕精修 + 电影级双段 BGM & CC0 实录机械拟音
+1. 更新 `tools/gen_vo.py` 中的 `DISPLAY_SUBS` 与 `KEYWORDS` 并运行（联网读取 `~/.config/vo/doubao.env`，需沙箱外放行）：
    ```bash
    python3 <proj>/tools/gen_vo.py
    ```
-2. **逐条审计 `assets/captions.js`**：打印全部字幕检查跨词劈断（如 `把常/见`、`为什/么`）、句尾滞留短词（如 `，第一`、`，第二种`、`，好`）及时间重叠。
-3. 编写 `tools/polish_and_mix.py`（沙箱内纯本地执行）：
-   - 修复全部不自然断句，保证 `0` 重叠、`0` 破折号劈字；
-   - 按 `timeline.json` 精确时间点合成 `assets/audio/sfx.wav`（转场 whoosh、数据跳动 bell、剧场拍手/弹跳 pop、金句与冷水 sub drop）；
-   - 将 `bgm1_witty.mp3`（Act 1–3）→ `bgm2_mid.mp3`（Act 4–5）→ `bgm3_end.mp3`（Act 6–7）用 `2.5s` 三角交叉淡化 + `2.4kHz -3dB` 人声让位 + 4 处金句前 `0.24s` 真空静音合成为 `bgm_3stage.mp3`。
+   核对脚本输出的 **词级截断审计**（确认 5 段末尾静音差 `gap < 1.5s`，零截断）。
+2. 拉取 **Openverse CC0 真实物理拟音**（`fetch_cc0_foley.py` 下载并起音裁剪，如机械棘轮、金属撞击、表盘拨针、低频重击、弹簧拉伸等；严禁代码合成廉价电子哔哔音）。
+3. 编写并运行 `tools/polish_and_mix.py`（沙箱内纯本地）：
+   - 精修 `assets/captions.js`（`0` 重叠、`0` 跨词劈断、`0` 残余句末标点，单行 `≤ 15` 字）；
+   - 按 `timeline.json` 真实词时间点精确铺设 `assets/audio/sfx_real_cc0.wav`；
+   - 合成 `assets/audio/bgm_cinema.mp3`（`02-the-complex.mp3` → `05-industrial-cinematic.mp3` 交叉淡化 + 手机扬声器人声让位 EQ `700Hz -3.5dB` / `2.2kHz -5.5dB` / `7.2kHz lowpass` + 4 处核心金句/冷水前 `0.28s` 真空静音）。
 
-### 第 4 步：编写内置第 0 帧封面 + 7 幕 3D 动画 + `index.html`
-1. 编写 `compositions/cover.html`：
-   - 必须使用 `hf-seek` 监听控制 `#cover-wrap` 透明度（`t <= 0.56` 为 `1`，`0.56–0.86s` 平滑淡出至 `0`；**严禁使用 GSAP `opacity 1→0` 补间**）；
-   - 所有主标题（`≥ 84–106px`）、期号徽章与 3D 视觉主体严格落在中心 `1080×1080` 安全框内（`y: 180..1260, x: 84..996`）。
-2. 编写 `assets/act01.js`..`assets/act07.js`（单文件保持精炼 `≤ 250` 行）：
-   - 严格按 `timeline.json` 真实起止秒与逐字时间点驱动动画；
-   - Act 3 调用 `IND.drawSeriesRoadmap(g, t, prog, <当前期号>)`；
-   - 凡涉及阴影（`shadowBlur / shadowColor`）必须用 `g.save() / g.restore()` 严格隔离，杜绝文字重影；
-   - 卡片内文字与边框保持充足呼吸边距（`padding ≥ 20px`），正文物理字号 `≥ 28px`，绝不压扁挤字。
-3. 编写 `index.html`：
-   - 每个 `data-composition-src` 宿主 `<div>` 必须同时声明 `data-composition-id`；
-   - `<audio data-duration="...">` 设为实际 MP3 时长减去 `0.05s`（防止 `clip_media_fit` 告警）；
-   - BGM 音量 `0.14`，SFX 音量 `0.54`，人声 `1.0`。
+### 第 4 步：Blender 4.5 真 3D 黑棚渲染（先样镜定型，再全片 5 幕）
+1. **【闸门 A · 样镜定型审】**：先用 `/Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender`（需沙箱外调用 Apple Silicon Metal GPU）渲出 **封面无字 3D 主图 `assets/cover_3d_raw.png`** + **第 1 幕核心难镜单帧**，确认黑棚打光、金属/玻璃 PBR 质感、斜角透视机位、无鼓包/无灰线后，再批量渲染全部 5 幕 `assets/video/scene01..05.mp4`（`1080×1440 · 24fps · EEVEE Next · AgX - High Contrast · samples=8`）。
+2. **零黑屏铁律**：每一幕 Blender 脚本第 1 帧必须已有打光主体在画面内运动，**严禁前段空黑等待**；每幕内部须设计 `2–4` 个景别/机位推拉切换，严禁单机位呆站。
 
-### 第 5 步：HyperFrames 合约检查 + 红队抽帧质检与返工（一票否决）
-1. 合约检查（需启动无头 Chrome，按沙箱规则放行）：
+### 第 5 步：极简 2 行封面 + 2.0 无框小白标注 HUD + `index.html` 组装
+1. 完善 `compositions/cover.html`：底图挂 `assets/cover_3d_raw.png`，居中 `1080×1080` 安全区内仅放 **`期号徽章 + 指标老掌柜` + 2 行巨字主标题（`100–122px`）+ 最多 `2–3` 个极简数值角标**；用 `hf-seek` 在 `0.52–0.80s` 平滑淡出（禁 GSAP opacity 补间）。
+2. 完善 `compositions/hud.html`（严格遵守 [cinema-2.0-hud-and-blender-spec.md](./references/cinema-2.0-hud-and-blender-spec.md)）：
+   - 全片 **`≥ 30%` 高潮画面撤掉 `drawEditorialHeader` 顶栏**，以纯黑棚 3D 构图 + 精炼就地细引线释放呼吸感；
+   - 凡出现多条线/多道具/对比柱，必须给小白**直接就地标清名称 + 数字/白话含义**，但**单帧严格 `≤ 3` 处标注**；
+   - 顶栏大数与就地标注**绝不双写同一数字**；结尾若字幕出现 `指标老掌柜`，画面绝不叠加重复金字；
+   - 路线图与金句黑幕全幅覆盖 `0, 0, 1080, 1440`（并重绘左上角免责声明），消除底部硬缝。
+3. 更新 `index.html`：准确填入 5 幕视频与音频的 `data-start` / `data-duration`（音频时长留 `0.05s` 安全余量，BGM `0.16`，CC0 拟音 `0.88`，人声 `1.0`）。
+
+### 第 6 步：合约检查 + 全状态原图红队一票否决（闸门 B）
+1. 合约检查（沙箱外）：
    ```bash
    cd <proj> && npx hyperframes check --json
    ```
-   必须确认 `"ok": true` 且 lint / runtime / layout / contrast / audio **0 errors**。
-2. 抽取覆盖全片所有关键幕与转折点的 `20–24` 帧 + 导出独立封面 `cover.png`：
+   确认 `"ok": true` 且 `0 errors`。
+2. **全状态原图抽帧（绝不只看 9 宫格缩略图！）**：把全片**每一个 HUD 切换状态**的时间点一次性全部抽成原尺寸 `1080×1440` PNG（通常 `18–24` 帧），同时导出独立封面 `cover.png`：
    ```bash
-   cd <proj> && npx hyperframes snapshot --at 0,<关键时间点列表> --out qc_frames && cp qc_frames/frame-00-at-0s.png cover.png
+   cd <proj> && npx hyperframes snapshot --no-end --at 0,<全部HUD状态秒数列表> -o qc_full && cp qc_full/frame-00-at-0s.png cover.png
    ```
-3. **强制红队自检**：用 `read_file` 通看全部 `contact-sheet-*.jpg` **外加至少 4 张原尺寸 `1080×1440` PNG**（必含封面、核心剧场帧、四宫格帧、盲区帧），严查：
-   - 卡片/胶囊是否贴边、挤字、压柱子、遮挡人物手牌；
-   - 划线/箭头/虚线是否精准对齐；
-   - 是否存在大块死黑空洞或扁平塑料感组件（若某组件显单薄，立刻升级为 3D 雕塑/水晶立体件）；
-   - 发现任何瑕疵必须修改后**针对修改帧复抽验证通过**，才能进入渲染！
+3. **【闸门 B · 号主发片一票否决审】**：用 `read_file` **逐张原尺寸审看全部抽帧**，按清单逐条清零：
+   - 零黑屏空档（每帧均有清晰 3D 主体）；
+   - 零双行挤贴（`drawTag` 净空隙 `≥ 14px`）；
+   - 零文字压 3D 线体/光环/窄柱/表盘外圈，引线精准落位；
+   - 全片 `≥ 30%` 镜头无顶栏、无顶栏与画面数字双写、单帧标注 `≤ 3` 处、结尾无重字；
+   - 站在号主视角自问「如果这是我自己的号，我会不会点发布？」——有任何一项不过关立刻判 `REWORK` 调完复抽，全部通过再渲染。
 
-### 第 6 步：流式渲染 + `-15.5 LUFS` 两遍母带封装
-1. 单 Worker 流式渲染（零磁盘临时帧膨胀，Mac GPU 约 4 分钟）：
+### 第 7 步：24fps 流式渲染 + `-15.5 LUFS` 两遍母带封装 + 成品抽帧验收
+1. 渲染（沙箱外，Apple Silicon GPU 约 2 分钟）：
    ```bash
-   cd <proj> && npx hyperframes render --fps 30 --workers 1 -o raw_render.mp4
+   cd <proj> && npx hyperframes render --output raw_render.mp4
    ```
-2. 运行两遍线性响度母带脚本（纯本地沙箱运行）：
+2. 两遍线性响度母带封装 + 直接从最终 MP4 抽帧验收（纯本地沙箱运行）：
    ```bash
-   python3 <proj>/tools/master_mp4.py --in <proj>/raw_render.mp4 --out <proj>/output-<slug>-ep<ep>-3d-3x4.mp4 --verify 0.05,<高潮秒1>,<高潮秒2>
+   python3 <proj>/tools/master_mp4.py \
+     --in <proj>/raw_render.mp4 \
+     --out <proj>/output-<slug>-ep<ep>-v2-cinema-3x4.mp4 \
+     --verify 0.05,<关键高潮秒1>,<关键高潮秒2>,<关键高潮秒3>,<结尾秒>
    ```
-   确认最终成片 **`-15.5 LUFS ± 0.2 dB`、`TP <= -1.5 dB`**，并用 `read_file` 审看从成品 MP4 直接抽出的验证帧。
-
-### 第 7 步：标准交付格式
-向用户交付时必须包含：
-1. 可点击 `file://` 链接：最终母带成片 MP4、独立封面 `cover.png`、口播稿 `script.md`、核心引擎文件；
-2. 一键复制单行抖音发布文案：`<爆款反常识标题> #标签1 #标签2 #标签3 #标签4 #标签5`（严格 5 个非财经敏感标签）；
-3. 简明「反对者红队质检与返工记录」。
+   确认 **`-15.5 LUFS ± 0.2 dB`、`TP <= -1.3 dB`、`+faststart`**，并用 `read_file` 复核最终 MP4 抽出的验证帧后交付（附 clickable `file://` 链接 + 单行 5 标签发布文案 + 诚实的执行审核裁决与未验证项说明）。
 
 ---
 
 ## 三、常见避坑速查
 
-- **Python 3.9 f-string 反斜杠报错**：macOS 默认 Python 3.9 禁止在 `{...}` 内写 `\"`，字典取值先赋局部变量再格式化。
-- **`script.md` 合并成 1 段**：必须用 `【1 标题】`..`【7 标题】`，不要用 `##`。
-- **Chrome 启动 `SIGTRAP` / 缺 `DOUBAO_API_KEY`**：`gen_vo.py`、`npx hyperframes check/snapshot/render` 需在沙箱外运行；`build_data.py`、`polish_and_mix.py`、`master_mp4.py` 全部留在沙箱内纯本地运行。
-- **挂新账号名**：只需在 `index.html` 加一行 `<script>window.__BRAND_NAME = "你的号名";</script>`，系列路线图与片尾即刻全局生效。
+- **Blender 4.5.17 本机路径**：`/Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender`（必须沙箱外运行以启用 Metal GPU；`samples=8` 单帧约 `0.45–0.70s`）。
+- **沙箱边界拆分**：需要 `BypassSandbox: true` 的仅限 `gen_vo.py`、`fetch_cc0_foley.py`、`Blender`、`npx hyperframes check/snapshot/render`；`build_data.py`、`polish_and_mix.py`、`ffmpeg`、`master_mp4.py` 一律留在沙箱内纯本地执行。
+- **Python 3.9 f-string 反斜杠报错**：macOS 默认 Python 3.9 禁止在 `{...}` 内写 `\"`，字典取值先赋局部变量。
+- **禁止 `script.md` 合并成 1 段**：必须使用 `【1 标题】`..`【5 标题】`，不要只写 `##`；单段不超过 `58s` 防豆包词级截断。
+- **HyperFrames snapshot 参数**：精确时间点用 `--no-end --at 0,10,20...`（不是 `--frames`）。
