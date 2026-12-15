@@ -654,7 +654,17 @@ def main():
     ap.add_argument("--audit-words", default="", help="Comma-separated terms to slice 2.2s audio clips for pronunciation verification (use 'auto' for all mapped/watchlist terms)")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--mock", action="store_true", help="Offline silent mock mode for testing pipeline")
+    ap.add_argument("--allow-paid-tts", action="store_true", help="仅在已获用户明确计费授权后使用")
     args = ap.parse_args()
+    if os.path.isfile(os.path.join(args.out, "revision.json")):
+        ap.error("局部画面修订已锁原声，不能在该工程重新配音或写模拟音轨")
+    if args.profile == "heixiang-bef":
+        if not args.mock and not args.allow_paid_tts:
+            ap.error("未启用付费语音。保留原声，离线试排用 --mock。")
+        if os.path.exists(os.path.join(args.out,"assets/audio/timeline.json")) and args.mock:
+            with open(os.path.join(args.out,"assets/audio/timeline.json"),encoding="utf-8") as fp:
+                if not json.load(fp).get("mock"):
+                    ap.error("正式音轨已存在，请在新的试排目录运行 --mock")
 
     cfg = dict(PROFILES[args.profile])
     if args.speaker is not None:

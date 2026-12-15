@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from bef_revision import checked_plan, compare_cut, lock
 from bef_media import audit, inspect_video, render, verify, validate
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -139,6 +140,14 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--home", type=Path, default=os.getenv("BEF_HOME") or None)
     sub = cli.add_subparsers(dest="cmd", required=True)
+    edit = sub.add_parser("lock", help="等时局部改画面，锁定认可版和原声")
+    edit.add_argument("project",type=Path)
+    edit.add_argument("approved",type=Path)
+    edit.add_argument("--allow",action="append",required=True,metavar="START:END")
+    edit.add_argument("--why",required=True)
+    diff = sub.add_parser("compare",help="核对修改范围外的画面、音轨和封面")
+    diff.add_argument("project",type=Path)
+    diff.add_argument("movie",type=Path)
     add = sub.add_parser("install")
     add.add_argument("stills", type=Path)
     add.add_argument("motion", type=Path)
@@ -151,9 +160,16 @@ def main():
         if cmd == "verify":
             task.add_argument("movie", type=Path)
             task.add_argument("--baseline", type=Path)
+            task.add_argument("--project", type=Path, help="候选片另存时指定原工程和局部修改记录")
     args = cli.parse_args()
-    if args.cmd in {"init", "plan", "render"}:
+    if args.cmd in {"init", "plan", "render", "lock"}:
         show_constraints()
+    if args.cmd == "lock":
+        return lock(args.project,args.approved,args.allow,args.why)
+    if args.cmd == "compare":
+        return compare_cut(args.project,args.movie)
+    if args.cmd in {"plan","render"} and (args.project/"revision.json").is_file():
+        checked_plan(args.project)
     home = library(args.home, args.cmd)
     if args.cmd in {"check", "list", "plan", "render"}:
         print("素材库", home)
@@ -169,7 +185,15 @@ def main():
         install(home, args.stills, args.motion)
     elif args.cmd == "verify":
         verify(args.movie, args.baseline)
-        audit(args.movie, args.movie.parent, "heixiang-bef")
+        project = args.project or args.movie.parent
+        if not project.is_dir():
+            raise ValueError("工程目录不存在")
+        if (args.movie.parent/"revision.json").exists() and project.resolve()!=args.movie.parent.resolve():
+            raise ValueError("候选片目录已有修改锁，请在该目录验证")
+        revision_of = None
+        if (project/"revision.json").is_file():
+            revision_of = compare_cut(project,args.movie)["approved"]
+        audit(args.movie, project, "heixiang-bef",revision_of=revision_of)
     else:
         items = check(home)
         if args.cmd == "check":

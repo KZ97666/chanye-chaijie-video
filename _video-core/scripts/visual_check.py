@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from visual_rules import acts, compare, inspect_act, repeated, shape
+from visual_rules import layout_risks, acts, compare, inspect_act, repeated, shape
 
 HERE = Path(__file__).resolve().parent
 HISTORY = Path(os.environ.get("VIDEO_QC_HOME") or Path.home()/".local/share/video-quality/history")
@@ -70,7 +70,7 @@ def reference(movie):
     print("已保存旧片构图参照，未作验收",key[:12])
 
 
-def audit(movie,project,profile,*,record=False,against=None):
+def audit(movie,project,profile,*,record=False,against=None,revision_of=None):
     movie,project = Path(movie).resolve(),Path(project).resolve()
     target = history_for(profile,project)
     current = analyse(movie)
@@ -85,6 +85,8 @@ def audit(movie,project,profile,*,record=False,against=None):
         pending["low-texture"] = "低纹理过多，请直接查看主体变化"
     if repeated(current["acts"]):
         pending["same-act"] = "连续三幕只替换字面内容，复核版式与动作"
+    if profile == "heixiang-bef":
+        pending.update(layout_risks(project))
     blocked = []
     for path in acts(project):
         errors,warnings = inspect_act(path.read_text(encoding="utf-8"),path.name)
@@ -92,7 +94,7 @@ def audit(movie,project,profile,*,record=False,against=None):
         if warnings:
             pending[path.name] = " / ".join(warnings)
     refs = [(name,old) for name,old in previous(target)
-            if not (name.startswith("references-") and current["sha256"]==old["sha256"])]
+            if old["sha256"] != revision_of and not (name.startswith("references-") and current["sha256"]==old["sha256"])]
     if against:
         other = Path(against).resolve()
         refs.append(("explicit-"+digest(other)[:10],analyse(other)))
@@ -120,7 +122,7 @@ def audit(movie,project,profile,*,record=False,against=None):
     if unresolved:
         for k in unresolved:
             print("  ",k,pending[k])
-        raise ValueError("需逐段查实。确属图片运镜、PPT 或模板复用必须返工。误报按制作手册记录依据。")
+        raise ValueError("需逐段查实。确属图片运镜、PPT 或模板复用不能通过，范围内修复，范围外单列。误报按制作手册记录依据。")
     if record:
         save(target,current)
     return report
@@ -140,7 +142,10 @@ if __name__=="__main__":
         if args.reference_only:
             reference(args.movie)
         else:
-            audit(args.movie,args.project or args.movie.parent,args.profile,
+            project = args.project or args.movie.parent
+            if any((p/"revision.json").exists() for p in (project,args.movie.parent)):
+                raise ValueError("已锁局部修订。用 scripts/bef.py verify 候选片 --project 工程目录 核对保留区和画面")
+            audit(args.movie,project,args.profile,
                   record=args.record,against=args.against)
     except (ValueError,OSError) as e:
         sys.exit(str(e))

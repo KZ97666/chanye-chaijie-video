@@ -59,7 +59,11 @@ class TestVisual(unittest.TestCase):
             qc.reference(self.movie)
             self.assertFalse((self.p/"visual-qc.json").exists())
             self.assertEqual(qc.audit(self.movie,self.p,"heixiang-bef")["compared"],0)
+            approved = qc.digest(self.movie)
             self.movie.write_bytes(b"different cut")
+            self.assertEqual(qc.audit(self.movie,self.p,"heixiang-bef",revision_of=approved)["compared"],0)
+            with self.assertRaises(ValueError):
+                qc.audit(self.movie,self.p,"heixiang-bef",revision_of="other")
             with self.assertRaises(ValueError):
                 qc.audit(self.movie,self.p,"heixiang-bef")
             self.assertIn("similar-references-", (self.p/"visual-qc.json").read_text())

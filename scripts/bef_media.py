@@ -128,6 +128,8 @@ def captions(project, work, count):
 def render(p, items, shots, font, preview):
     name = "preview" if preview else "final"
     dest = p/(name+".mp4")
+    if not preview and any((p/name).exists() for name in ("final.srt", "final.qc.json")):
+        raise ValueError("已有交付字幕或报告，请另存工程版本")
     if dest.exists():
         raise ValueError("请另存版本，保留已有 " + dest.name)
     tl = p/"assets/audio/timeline.json"
@@ -179,7 +181,11 @@ def render(p, items, shots, font, preview):
         report = verify(wd/"cut.mp4",base,preview)
         if not preview:
             try:
-                report["visual"] = audit(wd/"cut.mp4", p, "heixiang-bef", record=True)
+                if (p/"revision.json").exists():
+                    from bef_revision import compare_cut
+                    report["revision"] = compare_cut(p,wd/"cut.mp4")
+                report["visual"] = audit(wd/"cut.mp4", p, "heixiang-bef", record=True,
+                                         revision_of=report.get("revision",{}).get("approved"))
             except (OSError, ValueError):
                 review = p/".bef"/(digest(wd/"cut.mp4")+".mp4")
                 review.parent.mkdir(exist_ok=True)

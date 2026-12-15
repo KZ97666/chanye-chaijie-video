@@ -392,7 +392,20 @@ def main():
     ap.add_argument("--acts", type=int, default=0, help="Override act count when no timeline.json")
     ap.add_argument("--duration", type=float, default=60.0)
     ap.add_argument("--overwrite-acts", action="store_true")
+    ap.add_argument("--refresh-bef", action="store_true", help="仅在新片副本中刷新已生成的脚手架")
     args = ap.parse_args()
+    if os.path.exists(os.path.join(args.proj,"revision.json")):
+        ap.error("已锁局部范围，不得重新装配整个工程")
+    if args.profile == "heixiang-bef":
+        tl_path = os.path.join(args.proj,"assets/audio/timeline.json")
+        if os.path.exists(tl_path):
+            with open(tl_path,encoding="utf-8") as source:
+                if json.load(source).get("profile") != args.profile:
+                    ap.error("时间轴不属于 heixiang-bef，未写入任何工程文件")
+        if not args.refresh_bef and (args.overwrite_acts or any(
+                os.path.exists(os.path.join(args.proj,x))
+                for x in ("index.html","assets/core.js","assets/engine.js","base.mp4","final.mp4","compositions/stage.html"))):
+            ap.error("保留已有工程。只需刷新脚手架时，在新副本中显式使用 --refresh-bef")
 
     th = STYLE_THEMES[args.style]
     is_3d = th.get("is3d", False)
@@ -471,7 +484,7 @@ def main():
         acts = tl["suggested_acts"]
         bgm_vol = tl.get("bgm_vol", 0.13 if args.profile == "panghu" else 0.14)
     else:
-        total_dur, cover_dur = args.duration, 0.60
+        total_dur, cover_dur = args.duration, (0.10 if bef else 0.60)
         segs, bgm_vol = [], (0.13 if args.profile == "panghu" else 0.14)
         n = args.acts or 4
         span = (total_dur - cover_dur) / n

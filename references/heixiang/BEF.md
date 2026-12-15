@@ -9,7 +9,7 @@
 3. **限定执行范围**。先记录本次禁做项、保留项、允许改动的时码与理由，再执行制作要求。新片独立设计。逻辑黑箱以已定稿的《海外 AI》为审美参考，禁止复刻其版式和时间表。
 4. **先小范围复核**。先检查最容易出问题的镜头及前后衔接，再批量制作。自查无需用户逐项确认。交付前比对保留项，完整看听并如实记录未验项。
 
-下文的旧示例、预设和自动流程均须遵守以上限制。
+先按[导演决策和返工边界](DIRECTING.md)区分任务。等时局部改画面先在独立副本运行 `python3 scripts/bef.py lock "$p" "$approved" --allow 240:312 --why "第十秒起修正读数"`（示例帧段），改后运行 `python3 scripts/bef.py compare "$p" "$candidate"`。删词变时长另做剪口表。封面、原混音及未列出的版式保持原样。跳过通用旧流程。
 
 对话中可说「按逻辑黑箱 B＋E＋F 做《选题》，沿用刘飞，先查本地素材，按本期旁白排镜，交付完整验证版」。适用于逻辑黑箱深度片。旧片改版按用户指定的原画幅与原音轨处理。新工程使用 `heixiang-bef`，独立于快拆、半只肥猫及胖虎。
 
@@ -56,7 +56,7 @@ python3 scripts/bef.py init "$p"
 
 ## 新做底片
 
-填写 `script.md` 和 `分镜与来源.md`。先在独立目录离线试排。已备好合格底片时直接进入合成。
+填写 `script.md` 和 `分镜与来源.md`。先在独立目录离线试排。已有合格底片时保留原版，跳过配音与装配。下方 style 仅供初始化，按此片的主体和论证重新设计动作。
 
 ```bash
 core=_video-core/scripts
@@ -64,14 +64,14 @@ python3 "$core/vo_batch.py" "$p/script.md" --profile heixiang-bef --out "$p" --m
 python3 "$core/scaffold_video.py" --profile heixiang-bef --style news-blackgold --proj "$p" --company "本期主体"
 ```
 
-预演的静音轨禁止用于成片。正式制作应使用已批准的配音或原声。去掉 `--mock` 会调用豆包并可能计费。若获准新配音，按正式时间轴重新装配并逐幕调整。保留已有 act 文件，另查旧分幕是否过期。按内容完成 assets/act*.js，替换所有占位文字，标题与证据直接写成可核对的陈述。需要的音效和已授权配乐分别放 assets/audio/sfx.wav 与 bgm_ducked.mp3，重新装配。缺音乐时不自动下载。
+预演的静音轨禁止用于成片。正式制作应使用已批准的配音或原声。去掉 `--mock` 默认会被拦截。仅在用户明确授权费用后才可加 `--allow-paid-tts`。需要重新装配时，在未锁的新版副本按正式时间轴加 `--refresh-bef` 运行 scaffold_video.py。保留已有 act 文件，另查旧分幕是否过期。按内容完成 assets/act*.js，替换所有占位文字，标题与证据直接写成可核对的陈述。需要的音效和已授权配乐分别放 assets/audio/sfx.wav 与 bgm_ducked.mp3，重新装配。缺音乐时不自动下载。
 
 ```bash
 python3 "$core/verify_ship.py" "$p" --profile heixiang-bef --snapshot
 python3 "$core/verify_ship.py" "$p" --profile heixiang-bef --fps 24 --render "$p/base.mp4" --auto-master
 ```
 
-底片为 1920×1440、24 fps、AAC，画面中不要预烧字幕或加片头。底片检查导出的 cover.png 仅供审片。自备底片配同名工程目录下的 `captions.srt`。该文件优先于脚手架的 assets/captions.js，换音轨后同步清理旧字幕。带硬字幕的成片应回到分层工程改镜，避免重叠。
+底片为 1920×1440、24 fps、AAC，画面中不要预烧字幕或加片头。底片检查导出的 base.preview.png 仅供审片。自备底片配同名工程目录下的 `captions.srt`。该文件优先于脚手架的 assets/captions.js，换音轨后同步清理旧字幕。带硬字幕的成片应回到分层工程改镜，避免重叠。
 
 ## 合成和复核
 

@@ -37,3 +37,7 @@ BEF人物库/
 # Local editorial reviews
 visual-qc.json
 visual-review.json
+
+# Local approved-cut paths and temporary Blender renders
+revision.json
+*.blend1

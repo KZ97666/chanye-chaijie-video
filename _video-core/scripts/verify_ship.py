@@ -13,7 +13,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from visual_rules import inspect_act, repeated, shape
+from visual_rules import layout_risks, inspect_act, repeated, shape
 from visual_check import audit
 
 STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js", "bgm_beats.js"}
@@ -60,7 +60,9 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             errors.extend(issues)
             warnings.extend(cautions)
         if is_black_studio and base.startswith("act") and base.endswith(".js"):
-            if LOW_POLY_3D_RE.search(txt):
+            if profile == "heixiang-bef" and LOW_POLY_3D_RE.search(txt):
+                warnings.append(f"[MODEL_REVIEW] {base}: 核对部件层次、材质、接触和运动，几何体名称不能判断质感")
+            elif LOW_POLY_3D_RE.search(txt):
                 errors.append(f"[ANTI_LOWPOLY] {base}: forbidden low-poly Three.js geometry inside black-studio photoreal cinema project")
             big_boxes = [
                 (int(m.group(1)), int(m.group(2)))
@@ -68,7 +70,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
                 if int(m.group(1)) >= 260 and int(m.group(2)) >= 120
             ]
             if len(big_boxes) >= 6:
-                errors.append(f"[ANTI_PPT] {base}: {len(big_boxes)} large fillRoundRect boxes detected (>=6) — refactor boxed PPT cards into frameless split/scrim/glow-bar visuals")
+                errors.append(f"[ANTI_PPT] {base}: {len(big_boxes)} large fillRoundRect boxes detected (>=6) — verify the underlying action and evidence, not just the box style")
             elif len(big_boxes) >= 3:
                 warnings.append(f"[ANTI_PPT_WARN] {base}: {len(big_boxes)} large fillRoundRect boxes detected — verify not slipping back into boxed PPT cards")
         if profile == "panghu":
@@ -85,6 +87,8 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
                     errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
     if profile in ("feimao-3d", "feimao-3d-h3") and is_black_studio and not has_locked_outro_ref:
         warnings.append("[OUTRO_WARN] black-studio-cinema project missing locked 4s Feimao silicon-wafer outro (renderLockedOutro / emblem_b_wafer_master.jpg)")
+    if profile == "heixiang-bef":
+        warnings.extend(f"[{k}] {v}" for k,v in layout_risks(proj).items())
     if repeated(shape(proj)):
         warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
     return errors, warnings
@@ -173,10 +177,19 @@ def main():
     ap.add_argument("--keyframes", action="store_true", help="Generate canvas/WebGL ghost onion-skin motion sheet")
     ap.add_argument("--kf-range", default="", help="Optional 'start,end' seconds for --keyframes (default: auto mid-act window)")
     ap.add_argument("--render", default="", help="Render 30fps MP4 to this path")
-    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--fps", type=int, default=None)
     ap.add_argument("--workers", type=int, default=0, help="HyperFrames render workers (0 = auto-selected optimal)")
     ap.add_argument("--auto-master", action="store_true", help="Auto-apply loudnorm -15 LUFS if out of range")
     args = ap.parse_args()
+    bef = args.profile=="heixiang-bef"
+    if args.fps is None:
+        args.fps = 24 if bef else 30
+    if bef and args.fps != 24:
+        ap.error("逻辑黑箱底片使用 24 fps")
+    if bef and args.render and Path(args.render).exists():
+        ap.error("禁止覆盖已有视频，请另存候选底片")
+    if (Path(args.proj)/"revision.json").exists() and args.render and (args.auto_master or not bef):
+        ap.error("局部修改保留原声，请使用 heixiang-bef，关闭 --auto-master")
 
     errs, warns = run_static_guard(args.proj, args.profile)
     for w in warns:
@@ -246,7 +259,8 @@ def main():
                 os.replace(tmp, args.render)
                 lufs2, tp2 = measure_loudness(args.render) or (0, 0)
                 print(f"[PASS] Auto-mastered: {lufs2:.2f} LUFS | TP {tp2:.2f} dBTP")
-        cover_png = os.path.join(os.path.dirname(os.path.abspath(args.render)), "cover.png")
+        cover_png = str(Path(args.render).with_suffix(".preview.png") if bef
+                        else Path(args.render).parent/"cover.png")
         subprocess.check_call([
             "ffmpeg", "-y", "-ss", "0.08", "-i", args.render, "-frames:v", "1", cover_png
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

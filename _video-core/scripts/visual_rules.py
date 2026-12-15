@@ -51,6 +51,25 @@ def inspect_act(src, name):
     return errors,warnings
 
 
+def layout_risks(project):
+    """Review cues, never an automatic aesthetic verdict. Include custom JS shot files."""
+    findings = {}
+    for path in sorted((Path(project)/"assets").glob("*.js")):
+        if not re.fullmatch(r"(?:act.*|.*part[-_]?\d+|scene-director.*)\.js",path.name,re.I):
+            continue
+        code = scrub(path.read_text(encoding="utf-8"))
+        count = lambda pattern: len(re.findall(pattern,code,re.I))
+        plates = count(r"\b(?:drawCgiPlate|drawPhoto|drawStill|drawPicture)\s*\(")
+        labels = count(r"\b(?:drawHeader|drawTitle|drawKPI|drawMetric|drawOdometer|fillText)\s*\(")
+        if (plates and labels) or plates >= 3:
+            findings["layout-"+path.name] = (
+                f"检测到 {plates} 处底图调用、{labels} 处标题或数据调用。逐段静音并遮字，"
+                "写清主体或关系如何变化。换图、灯光、换文案不能代替演示。")
+        if not path.name.startswith("act") and CARDS.search(code):
+            findings["cards-"+path.name] = "自定义分段包含卡片或大纲，核对连续画面的论证过程"
+    return findings
+
+
 def acts(project):
     return sorted((Path(project)/"assets").glob("act*.js"),
                   key=lambda f: re.sub(r"\d+",lambda m:m[0].zfill(8),f.name))
