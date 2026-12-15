@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 
 from bef_media import audit, inspect_video, render, verify, validate
@@ -108,6 +109,19 @@ def install(home, stills, motion):
     print("已安装", home)
 
 
+def show_constraints():
+    """从负面清单读取开工提示，不改已有工程或命令的标准输出。"""
+    path = ROOT / "_video-core/docs/VIDEO-REDLINES.md"
+    rules = path.read_text(encoding="utf-8")
+    _, heading, rest = rules.partition("## 制作前先排除\n")
+    block = rest.partition("\n## ")[0].strip()
+    if not heading or not block:
+        raise ValueError(f"未找到开工禁做项，请检查 {path}")
+    print("【制作前先排除】", block,
+          "先锁定保留项，再按时码修改。新片独立设计。完整清单见 " + str(path),
+          sep="\n", file=sys.stderr, flush=True)
+
+
 def init(project):
     project.mkdir(parents=True, exist_ok=True)
     for name, text in {
@@ -138,6 +152,8 @@ def main():
             task.add_argument("movie", type=Path)
             task.add_argument("--baseline", type=Path)
     args = cli.parse_args()
+    if args.cmd in {"init", "plan", "render"}:
+        show_constraints()
     home = library(args.home, args.cmd)
     if args.cmd in {"check", "list", "plan", "render"}:
         print("素材库", home)

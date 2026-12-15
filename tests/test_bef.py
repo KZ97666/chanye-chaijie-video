@@ -59,6 +59,27 @@ class TestBEF(unittest.TestCase):
             bef.install(self.p/"new",self.p/"missing",f)
         self.assertFalse((self.p/"new").exists())
 
+    def test_constraints_before_work(self):
+        import contextlib
+        import io
+        from unittest.mock import patch
+        for cmd in ("init", "plan", "render"):
+            messages = io.StringIO()
+            with self.subTest(cmd=cmd), contextlib.redirect_stderr(messages), \
+                    patch.object(sys, "argv", ["bef.py", cmd, str(self.p)]), \
+                    patch.object(bef, "library", side_effect=StopIteration):
+                with self.assertRaises(StopIteration):
+                    bef.main()
+                self.assertIn("禁止静图假运镜", messages.getvalue())
+                self.assertIn("同片修订", messages.getvalue())
+        bef.init(self.p)
+        brief = self.p / "分镜与来源.md"
+        text = brief.read_text()
+        self.assertLess(text.index("禁做项"), text.index("执行范围"))
+        brief.write_text("已认可的版式和时码")
+        bef.init(self.p)
+        self.assertEqual(brief.read_text(), "已认可的版式和时码")
+
     def test_no_overwrites(self):
         (self.p/"script.md").write_text("原稿")
         bef.init(self.p)
