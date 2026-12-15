@@ -114,15 +114,22 @@ def remaster(cfg):
         act[h] = cur
     speech_act = np.interp(np.linspace(0, n_hops - 1, n_samp, dtype=np.float32), np.arange(n_hops, dtype=np.float32), act).astype(np.float32)
 
-    # 2. Driving BGM (1 or 2 crossfaded tracks)
-    bgm_af = "highpass=f=32,equalizer=f=1850:t=q:w=1.1:g=-3.2,equalizer=f=85:t=q:w=1.0:g=2.0"
+    # 2. Driving BGM (1 or 2 crossfaded tracks) — Phone-Speaker Balanced!
+    # Carves wide 450Hz-4kHz vocal pocket + gentle 6.8kHz roll-off -> ~20 dB midrange separation on phone speakers!
+    bgm_af = (
+        "highpass=f=36,"
+        "equalizer=f=85:t=q:w=1.0:g=1.8,"
+        "equalizer=f=700:t=q:w=0.9:g=-3.5,"
+        "equalizer=f=2200:t=q:w=0.85:g=-5.5,"
+        "lowpass=f=6800"
+    )
     bgm_cfg = cfg["bgm"]
     bgm = np.zeros((n_samp, 2), dtype=np.float32)
     tracks = bgm_cfg["tracks"]
     if len(tracks) == 1:
         t0 = tracks[0]
         raw_b = load_stereo(t0["file"], ss=t0.get("ss", 0.0), dur=dur + 2.0, af=bgm_af)
-        raw_b *= 0.19 / rms_val(raw_b)
+        raw_b *= 0.175 / rms_val(raw_b)
         n = min(n_samp, len(raw_b))
         bgm[:n] = raw_b[:n]
     else:
@@ -133,8 +140,8 @@ def remaster(cfg):
         i_xf1 = int(round((xf_t + xf_d / 2) * SR))
         b1 = load_stereo(t0["file"], ss=t0.get("ss", 16.0), dur=xf_t + xf_d + 2.0, af=bgm_af)
         b2 = load_stereo(t1["file"], ss=t1.get("ss", 14.0), dur=(dur - xf_t) + xf_d + 4.0, af=bgm_af)
-        b1 *= 0.185 / rms_val(b1)
-        b2 *= 0.205 / rms_val(b2)
+        b1 *= 0.175 / rms_val(b1)
+        b2 *= 0.185 / rms_val(b2)
         n1 = min(i_xf1, len(b1))
         bgm[:n1] = b1[:n1]
         xf_n = i_xf1 - i_xf0
@@ -146,8 +153,9 @@ def remaster(cfg):
         seg2[:xf_n] *= fade_in
         bgm[i_xf0 : i_xf0 + n2] += seg2
 
-    under_v = float(bgm_cfg.get("under_voice", 0.29))
-    pause_v = float(bgm_cfg.get("in_pause", 0.50))
+    # Smooth non-pumping gain riding (~14-15 dB V-to-BGM, ~20 dB phone-speaker mid separation, <=2.2 dB breath!)
+    under_v = float(bgm_cfg.get("under_voice", 0.185))
+    pause_v = float(bgm_cfg.get("in_pause", 0.235))
     gain = (pause_v - (pause_v - under_v) * speech_act).astype(np.float32)
 
     if bgm_cfg.get("climax_window"):
