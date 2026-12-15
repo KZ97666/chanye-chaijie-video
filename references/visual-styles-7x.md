@@ -20,4 +20,4 @@
 
 ## 二、轮换规则与配音对接
 - **日更 3–4 条**：同一天严禁两条同风格，优先按题材从 `S2–S7` 精准匹配，必要时配 `S1` 压轴。
-- **接入流程**：照常走 `qc.py` 0 红质检 → `vo_doubao.py` 豆包 2.0 配音与字级时间戳（开头顺延 `0.60s` 给第 0 帧内置封面）→ 用 `sfx_styles.py` 生成对应风格拟音轨并混音至 `-15.2 LUFS`（反转前留 `0.22s` BGM 真空静音）→ 拷贝 `templates/styles/<style>.html` 绑定时间戳字幕与场景，经 `hyperframes render` 渲染并抽帧审片验收。
+- **接入流程**：照常走 `qc.py` 0 红质检 → `vo_doubao.py` 豆包大壹 3.0 配音与字级时间戳（开头顺延 `0.60s` 给第 0 帧内置封面）→ 用 `sfx_styles.py` 生成对应风格拟音轨并混音至 `-15.2 LUFS`（反转前留 `0.22s` BGM 真空静音）→ 拷贝 `templates/styles/<style>.html` 绑定时间戳字幕与场景，经 `hyperframes render` 渲染并抽帧审片验收。

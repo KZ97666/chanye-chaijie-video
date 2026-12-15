@@ -396,12 +396,12 @@ def main():
     args = ap.parse_args()
     if os.path.exists(os.path.join(args.proj,"revision.json")):
         ap.error("已锁局部范围，不得重新装配整个工程")
+    tl_path = os.path.join(args.proj,"assets/audio/timeline.json")
+    if os.path.exists(tl_path):
+        with open(tl_path,encoding="utf-8") as source:
+            if json.load(source).get("profile") != args.profile:
+                ap.error(f"时间轴不属于 {args.profile}，未写入任何工程文件")
     if args.profile == "heixiang-bef":
-        tl_path = os.path.join(args.proj,"assets/audio/timeline.json")
-        if os.path.exists(tl_path):
-            with open(tl_path,encoding="utf-8") as source:
-                if json.load(source).get("profile") != args.profile:
-                    ap.error("时间轴不属于 heixiang-bef，未写入任何工程文件")
         if not args.refresh_bef and (args.overwrite_acts or any(
                 os.path.exists(os.path.join(args.proj,x))
                 for x in ("index.html","assets/core.js","assets/engine.js","base.mp4","final.mp4","compositions/stage.html"))):
@@ -411,6 +411,8 @@ def main():
     is_3d = th.get("is3d", False)
     is_feimao = args.profile in ("feimao-3d", "feimao-3d-h3") or is_3d or th.get("cinema", False)
     bef = args.profile == "heixiang-bef"
+    if is_feimao and not args.profile.startswith("feimao-3d") and not bef:
+        ap.error("所选风格会写入半只肥猫署名，请切换至本账号引擎")
     if bef and (is_feimao or args.aspect not in (None, "4x3")):
         sys.exit("BEF 使用 4x3 深度片画布，请选 news-blackgold 等产业引擎")
     if bef:

@@ -1,14 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-qc.py · 口播稿定量质检 V5.3（爆款八条 · 跟拍爆款 · 不限时长 · 尽量还原原文 · 2026-12-13 用户定案）
-用法: python3 qc.py <稿子.md> [--tier short|long] [--brand heixiang|feimao] [--source 原作.txt]
-稿子格式: 【1 钩子】【2 第一站·XX】…【N 揭晓与收尾】（第 1 段=钩子，最后一段=揭晓与收尾，不限段数）
-手册: ~/.gemini/config/skills/_video-core/docs/SCRIPT-PLAYBOOK.md
-
-V5.2 相对 V5.0：
-- 取消 2–4 分钟时长硬限制，按原文体量自然展开（支持 ≥10 段，长稿数字上限按篇幅弹性放宽）。
-- 跟拍以「尽量还原原文」为主，--source 8 字片段重复度放宽至 ≤60%（≤40% 绿 / 40–60% 黄 / >60% 红）。
+qc.py · V6 文稿初筛。数字、问句和修辞统计供编辑参考，风险项独立判定。
+python3 qc.py script.md --tier long --brand feimao [--source source.txt]
 """
 import sys, re, os, statistics as st
 
@@ -200,6 +194,7 @@ RATE = 285  # 字/分钟
 def load(path):
     t = open(path, encoding="utf-8").read()
     t = re.sub(r"^---[\s\S]*?---\s*", "", t)
+    t = re.sub(r"(?m)^#{1,6}\s*(?=【\s*\d+)", "", t)
     parts = re.split(r"【\s*(\d+)\s*[^】]*】", t)
     segs = {}
     if len(parts) > 1:
@@ -315,12 +310,6 @@ def main(path, tier=None, brand="heixiang", source=None):
     body, segs = load(path)
     raw = open(path, encoding="utf-8").read()
     GOLD = "〔金句〕"
-    gold_lines = []
-    for ln in re.split(r"[\n]", raw):
-        if GOLD in ln:
-            for piece in re.split(r"(?<=[。！？])", ln):
-                if GOLD in piece:
-                    gold_lines.append(piece.replace(GOLD, "").strip())
     body = body.replace(GOLD, "")
     segs = {k: v.replace(GOLD, "") for k, v in segs.items()}
     labels = LABEL_RE.findall(raw)
@@ -333,7 +322,9 @@ def main(path, tier=None, brand="heixiang", source=None):
     cl = [L(x) for x in CLAUSE.split(body) if L(x) > 0]
     med = st.median(cl) if cl else 0
     c16 = sum(1 for x in cl if x <= 16) / len(cl) * 100 if cl else 0
-    mins = total / RATE
+    # 参考开工样本的段内字符速率，片头/间隔/片尾另计。逻辑黑箱参考大壹同语速的既有音轨。
+    rate = 289 if brand=="feimao" else (278 if tier=="long" else 281.5)
+    mins = len(re.sub(r"[^\w%]", "", body)) / rate
 
     tech_all, fin_all = classify_numbers(body)
     n_all = len(tech_all) + len(fin_all)
@@ -343,66 +334,25 @@ def main(path, tier=None, brand="heixiang", source=None):
         rows.append((name, ok, detail, target))
 
     add("字数 / 时长", "·", f"{total} 字 ≈ {int(mins)}分{int(mins % 1 * 60):02d}秒（{tier_cn}）",
-        "不限时长，按原文自然展开")
+        "仅正文，按实读校准")
 
-    # ---------- A. 结构：跟着走骨架 ----------
     keys = sorted(segs.keys(), key=int)
-    if not keys:
-        add("段落结构", "R", "未检测到【数字 名称】段标记", "【1 钩子】…【N 揭晓与收尾】")
-        s1, sN = body, ""
+    if not keys or not total:
+        add("段落结构", "R", "缺正文或段标记", "【1 开头】等编号段落")
+    elif len(keys)!=len(labels) or [k for k,_ in labels]!=keys or any(not L(s) for s in segs.values()):
+        add("段落结构", "R", "编号重复、倒序或空段", "核对配音顺序")
     else:
-        s1, sN = segs.get(keys[0], ""), segs.get(keys[-1], "")
-        n_mid = len(keys) - 2
-        need = 2 if tier == "short" else 3
-        add("段落结构", "G" if n_mid >= need else ("Y" if n_mid >= need - 1 else "R"),
-            f"{len(keys)} 段（中间站点 {max(n_mid,0)} 段）", f"站点 ≥{need} 段")
-        r1 = L(s1) / total if total else 0
-        add("钩子段占比", "G" if r1 <= 0.20 else ("Y" if r1 <= 0.26 else "R"), f"{r1*100:.0f}%", "≤20%")
-        rN = L(sN) / total if total else 0
-        add("收尾段占比", "G" if 0.05 <= rN <= 0.30 else "Y", f"{rN*100:.0f}%", "5–30%")
-
-    # ---------- B. 钩子 ----------
-    fs = first_sentence(s1)
-    has_you = "你" in fs
-    first3 = s1[:60]
-    q_early = ("？" in first3) or ("?" in first3) or bool(re.search(r"吗|呢|什么|哪|谁|怎么|为什么|多少", first3))
-    contrast = bool(re.search(r"反|却|竟|但|可|偏偏|不是|只有|居然", fs))
-    hits = [n for n, ok in (("有你", has_you), ("有问题", q_early), ("有反差", contrast)) if ok]
-    if has_you and q_early:
-        hk = "G"
-    elif hits:
-        hk = "Y"
-    else:
-        hk = "R"
-    add("钩子抓手", hk, f"首句：{fs[:20]}｜" + ("、".join(hits) or "无你/无问题/无反差"),
-        "首句有\"你\" + 前 60 字问出问题")
-    acr1 = sorted({a for a in ACRONYM_RE.findall(s1) if a not in COMMON_ACRONYMS and not a.islower()})
-    add("钩子段零缩写", "G" if not acr1 else "R", "无" if not acr1 else "命中：" + "、".join(acr1), "0 个")
-    flip = bool(re.search(r"你可能|可能会说|你以为|很多人以为|没错|对，|不是，|但这只是", s1))
-    add("常识答案 + 翻转", "G" if flip else "Y", "有" if flip else "缺\"你可能以为……没错，但……\"", "建议有")
-
-    # ---------- C. 推进与可听性 ----------
-    nq = body.count("？") + body.count("?")
-    need_q = max(2, round(total / 160)) if tier == "long" else 2
-    add("问题密度", "G" if nq >= need_q else ("Y" if nq >= need_q * 0.6 else "R"),
-        f"{nq} 个问号（约每 {total // max(nq,1)} 字一个）", f"≥{need_q} 个")
-    na = len(ANALOGY_RE.findall(body))
-    need_a = 1 if tier == "short" else 3
-    add("生活化比喻", "G" if na >= need_a else "Y", f"{na} 处", f"≥{need_a} 处")
-    add("一口气中位", "G" if med <= 12 else ("Y" if med <= 14 else "R"), f"{med:.1f} 字", "≤12")
-    add("≤16字占比", "G" if c16 >= 70 else ("Y" if c16 >= 62 else "R"), f"{c16:.1f}%", "≥70%")
-
-    # ---------- D. 数字（放宽，查翻译；超长稿按篇幅弹性放宽） ----------
-    cap_g, cap_r = (10, 14) if tier == "short" else (max(30, round(total / 35)), max(40, round(total / 25)))
-    add("全片数字总量", "G" if n_all <= cap_g else ("Y" if n_all <= cap_r else "R"),
-        f"{n_all} 个（工程 {len(tech_all)} / 财务 {len(fin_all)}）", f"≤{cap_g} 个")
-    nt = len(TRANSLATE_RE.findall(body))
-    need_t = max(1, n_all // 4)
-    add("数字翻译", "G" if nt >= need_t else "Y", f"{nt} 处倍数/对比/换算", f"≥{need_t} 处")
-
-    # ---------- E. 收尾 ----------
-    cb = bool(CALLBACK_RE.search(sN)) or ("所以" in sN)
-    add("结尾回答开头", "G" if cb else "Y", "有回扣" if cb else "缺\"所以回到开头……\"", "必须回扣")
+        s1, sN = segs[keys[0]], segs[keys[-1]]
+        add("首句", "·", first_sentence(s1)[:36], "尽早给出可观察的事实或矛盾")
+        add("首尾占比", "·", f"{L(s1)/total:.0%} / {L(sN)/total:.0%}", "复听首个证据和答案的位置")
+    lead = re.findall(r"怎么看|看什么|怎么盯|盯什么|盯住看|接着看三件事|第[一二三四五六七八九十几\d]+张图|今天.{0,5}带你|原作者|原教程|原文",body)
+    if lead:
+        add("导读或幕后话", "Y", "、".join(sorted(set(lead))), "直接陈述事实或依据")
+    add("可听性", "Y" if med>14 or c16<62 else "·", f"短句中位 {med:.1f} 字，≤16字占 {c16:.0f}%", "试读决定断句")
+    cap = 10 if tier=="short" else max(30,round(total/35))
+    add("数字负担", "Y" if n_all>cap else "·", f"工程 {len(tech_all)} / 财务 {len(fin_all)}", "保留关键单位与分母")
+    if HUMAN_RE.search(body):
+        add("第一人称", "·", "复查涉及亲历的句子", "无记录不虚构实测")
     bad_act = re.search(r"点赞|三连|评论区聊聊|评论区见|求关注|点个关注|记得关注|双击", body)
     add("求赞求关注", "G" if not bad_act else "R", "无" if not bad_act else f"命中：{bad_act.group(0)}", "0 处")
 
@@ -426,20 +376,6 @@ def main(path, tier=None, brand="heixiang", source=None):
     add("专业英文缩写", "G" if len(acros) <= cap_a else ("Y" if len(acros) <= cap_a + 2 else "R"),
         "无" if not acros else f"{len(acros)} 种（{'、'.join(acros[:8])}）", f"≤{cap_a} 种")
 
-    # ---------- G2. 爆款八条（V5.3） ----------
-    n_you = body.count("你")
-    need_you = 3 if tier == "short" else 8
-    add("观众视角\"你\"", "G" if n_you >= need_you else "Y", f"{n_you} 次", f"≥{need_you} 次")
-    human = HUMAN_RE.findall(body)
-    need_h = 1 if tier == "short" else 2
-    add("真人表达", "G" if len(human) >= need_h else "Y",
-        "无" if not human else f"{len(human)} 处（{'、'.join(sorted(set(human))[:4])}）", f"≥{need_h} 处")
-    if not gold_lines:
-        add("可复述金句", "Y", "未用〔金句〕标出", "标 1–2 句，≤25 字")
-    else:
-        too_long = [g for g in gold_lines if L(g) > 25]
-        add("可复述金句", "G" if not too_long and len(gold_lines) <= 3 else "Y",
-            f"{len(gold_lines)} 句" + (f"；超 25 字：{too_long[0][:16]}…" if too_long else ""), "1–2 句，≤25 字")
     hyp = len(HYPE_TONE_RE.findall(body))
     add("吓唬/夸大腔", "G" if hyp == 0 else ("Y" if hyp <= 2 else "R"),
         "无" if hyp == 0 else f"{hyp} 处（{'、'.join(sorted(set(HYPE_TONE_RE.findall(body)))[:5])}）", "0 处")
@@ -482,7 +418,7 @@ def main(path, tier=None, brand="heixiang", source=None):
 
     # ---------- 输出 ----------
     print("=" * 76)
-    print(f"QC REPORT · {os.path.basename(path)} · V5.3 爆款文案 · {tier_cn} · {brand_cn}")
+    print(f"QC REPORT · {os.path.basename(path)} · V6 文稿初筛 · {tier_cn} · {brand_cn}")
     print("=" * 76)
     ic = {"G": "绿", "Y": "黄", "R": "红", "·": "参考"}
     for n, s, d, t in rows:
@@ -490,22 +426,15 @@ def main(path, tier=None, brand="heixiang", source=None):
 
     if segs and total:
         print("-" * 76)
-        print("段落体检（每站四件套：数字 / 比喻 / 推进问题）")
+        print("段落分布（描述性统计，不要求问句与比喻）")
         lab = {k: v for k, v in labels}
         for k in keys:
             sk = segs[k]; n = L(sk)
             tk, fk = classify_numbers(sk)
             q = sk.count("？") + sk.count("?")
             an = len(ANALOGY_RE.findall(sk))
-            mid = k not in (keys[0], keys[-1])
-            miss = []
-            if mid:
-                if not (tk or fk): miss.append("缺数字")
-                if not an: miss.append("缺比喻")
-                if not q and not NEXT_Q_RE.search(sk): miss.append("缺推进问题")
-            flag = ("  ← " + "/".join(miss)) if miss else ""
             print(f"  段{k} {pad(lab.get(k, '').strip()[:10], 20)} {n:>4} 字  数字 {len(tk)+len(fk):>2}  "
-                  f"比喻 {an:>2}  问号 {q:>2}{flag}")
+                  f"比喻 {an:>2}  问号 {q:>2}")
 
     g = sum(1 for r in rows if r[1] == "G")
     y = sum(1 for r in rows if r[1] == "Y")
@@ -514,12 +443,10 @@ def main(path, tier=None, brand="heixiang", source=None):
     print(f"绿 {g} / 黄 {y} / 红 {r}")
     if r > 0:
         print("结论：不放行（有红项，必须修）")
-    elif y > 4:
-        print("结论：不放行（黄项过多，需返工）")
     elif y > 0:
         print("结论：条件放行（黄项需人工复核）")
     else:
-        print("结论：放行")
+        print("结论：文字初筛完成，仍需查证并试读")
     print("=" * 76)
     return r
 

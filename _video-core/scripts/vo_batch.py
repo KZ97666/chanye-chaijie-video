@@ -5,10 +5,8 @@ _video-core/scripts/vo_batch.py
 Universal batch Doubao Seed-TTS 3.0 / 2.0 synthesizer + long-script auto-chunker +
 global timeline.json + automatic semantic captions.js generator.
 
-Default profile (`feimao-3d`) uses Doubao Seed-TTS 3.0 (`doubao-seed-tts-3.0`)
-with 刘飞 3.0 (`multi_male_liufei2_v3_uranus_bigtts`), fallback H3 大壹 3.0
-(`multi_male_dayi_v3_uranus_bigtts`), while retaining Seed-TTS 2.0 support for
-legacy 2.0 voice profiles (`feimao-full`, `feimao-short`, `panghu`).
+半只肥猫使用刘飞 3.0。逻辑黑箱深度、旧版和快拆统一大壹 3.0。
+胖虎的花房保留独立的小何配置。
 
 Supports short (45-65s) AND long (3-10+ min) scripts without hitting TTS length
 limits or socket hangs.
@@ -26,33 +24,22 @@ import urllib.error
 import urllib.request
 import uuid
 
+HEIXIANG_PROFILES = frozenset(("heixiang-bef", "feimao-short", "feimao-full"))
+HEIXIANG_VOICE = dict(
+    api_version="v3", model="doubao-seed-tts-3.0",
+    speaker="multi_male_dayi_v3_uranus_bigtts",
+    rate=2, lufs=-15.0, gap=0.30, studio_eq=True,
+    bgm="01-tech-live.mp3", bgm_vol=0.14, cover_dur=0.60, tail_pad=0.50,
+    context="像和一位朋友当面核对一笔账，平静、自然、有轻重。数字连着单位读清，换分母前略停，结论收稳，不要播音腔或刻意压嗓。",
+)
+
 PROFILES = {
-    "feimao-full": {
-        "api_version": "v2",
-        "model": "seed-tts-2.0",
-        "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
-        "rate": 6,
-        "lufs": -15.0,
-        "gap": 0.30,
-        "cover_dur": 0.60,
-        "tail_pad": 0.50,
-        "bgm": "01-tech-live.mp3",
-        "bgm_vol": 0.14,
-        "context": "用自然从容的硬核科技产业解说语气，像给懂行的朋友拆解关键工序和物理卡点，重点技术词略作停顿，不要播音腔",
-    },
-    "feimao-short": {
-        "api_version": "v2",
-        "model": "seed-tts-2.0",
-        "speaker": "zh_male_yuanboxiaoshu_uranus_bigtts",
-        "rate": 9,
-        "lufs": -15.0,
-        "gap": 0.22,
-        "cover_dur": 0.55,
-        "tail_pad": 0.50,
-        "bgm": "01-tech-live.mp3",
-        "bgm_vol": 0.14,
-        "context": "用干脆紧凑的硬核科技快拆语气，像给懂行的朋友拆穿关键物理瓶颈，核心技术词与反差处重音利落，不要播音腔",
-    },
+    # Legacy names identify the layout, not the account.
+    "feimao-full": dict(HEIXIANG_VOICE),
+    "feimao-short": dict(HEIXIANG_VOICE, rate=5, gap=0.22, cover_dur=0.55,
+        context="像对朋友解释一个刚发现的反差，轻快自然。数字和单位连读，关键差额稍慢，句尾收住，不喊口号，不要播音腔。"),
+    # First 12 frames overlap the voice lead-in. Preserve the BEF timing.
+    "heixiang-bef": dict(HEIXIANG_VOICE, cover_dur=0.10, tail_pad=0.60, bgm=""),
     "panghu": {
         "api_version": "v2",
         "model": "seed-tts-2.0",
@@ -96,10 +83,6 @@ PROFILES = {
     },
 }
 
-# BEF uses the first half-second of existing footage for the cover.
-# cover_dur in the voice timeline is the audio lead-in only.
-PROFILES["heixiang-bef"] = dict(PROFILES["feimao-3d"], cover_dur=0.10, bgm_vol=0.14, bgm="")
-
 ACRONYM_RE = re.compile(r"(?<![A-Za-z])([A-Z]{2,5})(?![A-Za-z])")
 KEEP_WORDS = {"OK", "APP", "IT", "PC", "TV"}
 NUM_HL_RE = re.compile(
@@ -121,7 +104,8 @@ def load_api_key() -> str:
 
 
 def parse_script_sections(md_path: str):
-    raw = open(md_path, encoding="utf-8").read()
+    with open(md_path, encoding="utf-8") as f:
+        raw = f.read()
     fm = re.match(r"^---[\s\S]*?---\s*", raw)
     body = raw[fm.end():] if fm else raw
     sections = []
@@ -133,8 +117,19 @@ def parse_script_sections(md_path: str):
             if text:
                 sections.append({"label": cur_label or f"seg{len(sections)+1}", "text": text})
 
+    fence = None
     for line in body.splitlines():
+        marker = re.match(r"^ *(`{3,}|~{3,})", line)
+        if marker:
+            if fence is None:
+                fence = marker[1][0]
+            elif marker[1][0] == fence:
+                fence = None
+            continue
+        if fence:
+            continue
         s = line.strip().replace("〔金句〕", "")  # 文案手册的金句标记，配音时自动去掉
+        s = re.sub(r"^#{1,6}\s*(?=(?:\*\*)?【\s*\d+)", "", s)
         if not s or s.startswith(("#", ">", "<!--", "|", "```")):
             continue
         m = re.match(r"^(?:\*\*)?【([^】]+)】(?:\*\*)?(.*)$", s)
@@ -435,9 +430,11 @@ def probe_dur(path: str) -> float:
     return float(out)
 
 
-def synth_mock(text: str, out_mp3: str, rate: int):
+def synth_mock(text: str, out_mp3: str, rate: int, cpm=None):
     cps = 4.6 if rate >= 11 else (4.2 if rate >= 6 else 4.4)
-    dur = max(1.8, round(len(text) / cps, 2))
+    from director import clean
+    seconds = len(clean(text))*60/cpm if cpm else len(text)/cps
+    dur = max(1.8, round(seconds, 2))
     subprocess.check_call([
         "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo",
         "-t", str(dur), "-c:a", "libmp3lame", "-b:a", "128k", out_mp3
@@ -452,7 +449,7 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
     api_ver = cfg.get("api_version", "v3")
     model = cfg.get("model", "doubao-seed-tts-3.0" if api_ver == "v3" else "seed-tts-2.0")
     tts_text = apply_pronunciation_map(text) if api_ver == "v3" else protect_tts_text(text)
-    sig = hashlib.sha256(json.dumps([tts_text, api_ver, model, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], mock], ensure_ascii=False).encode()).hexdigest()[:16]
+    sig = hashlib.sha256(json.dumps([tts_text, api_ver, model, cfg["speaker"], cfg["rate"], cfg["lufs"], cfg.get("studio_eq", False), cfg["context"], ["mock-v2",cfg.get("sample_cpm")] if mock else False], ensure_ascii=False).encode()).hexdigest()[:16]
     hash_path = out_mp3 + ".hash"
     if not force and os.path.exists(out_mp3) and os.path.exists(out_json) and os.path.exists(hash_path):
         if open(hash_path).read().strip() == sig:
@@ -461,7 +458,7 @@ def synth_segment(text: str, out_mp3: str, out_json: str, cfg: dict, force: bool
             return data
 
     if mock:
-        dur, words = synth_mock(text, out_mp3, cfg["rate"])
+        dur, words = synth_mock(text, out_mp3, cfg["rate"], cfg.get("sample_cpm"))
     else:
         api_key = load_api_key()
         chunks = split_chunks(tts_text, 210)
@@ -658,13 +655,28 @@ def main():
     args = ap.parse_args()
     if os.path.isfile(os.path.join(args.out, "revision.json")):
         ap.error("局部画面修订已锁原声，不能在该工程重新配音或写模拟音轨")
-    if args.profile == "heixiang-bef":
-        if not args.mock and not args.allow_paid_tts:
-            ap.error("未启用付费语音。保留原声，离线试排用 --mock。")
-        if os.path.exists(os.path.join(args.out,"assets/audio/timeline.json")) and args.mock:
-            with open(os.path.join(args.out,"assets/audio/timeline.json"),encoding="utf-8") as fp:
-                if not json.load(fp).get("mock"):
-                    ap.error("正式音轨已存在，请在新的试排目录运行 --mock")
+    if args.profile in HEIXIANG_PROFILES:
+        for key in ("speaker", "model", "api_version"):
+            override = getattr(args, key)
+            if override is not None and override != HEIXIANG_VOICE[key]:
+                ap.error("逻辑黑箱固定使用豆包大壹 3.0，禁止旧模型或音色覆盖。")
+    if args.profile in HEIXIANG_PROFILES and not args.mock and not args.allow_paid_tts:
+        ap.error("未启用付费语音。保留原声，离线试排用 --mock。")
+    track = os.path.join(args.out, "assets/audio/timeline.json")
+    if os.path.isfile(track):
+        with open(track,encoding="utf-8") as fp:
+            old = json.load(fp)
+        if args.mock and not old.get("mock"):
+            ap.error("正式音轨已存在，请在新的试排目录运行 --mock")
+        if old.get("profile", args.profile) != args.profile:
+            ap.error("时间轴账号不匹配，请另开目录")
+        if args.profile in HEIXIANG_PROFILES and not old.get("mock") and any(
+                old.get(k) != HEIXIANG_VOICE[k] for k in ("speaker","model","api_version")):
+            ap.error("旧配音保留。请在独立副本生成大壹 3.0 旁白。")
+    elif args.mock or args.profile in HEIXIANG_PROFILES:
+        import glob
+        if glob.glob(os.path.join(args.out, "assets/audio/seg*.mp3")):
+            ap.error("已有分段音频，试排请另开目录")
 
     cfg = dict(PROFILES[args.profile])
     if args.speaker is not None:
@@ -678,6 +690,11 @@ def main():
     if args.cover_dur is not None:
         cfg["cover_dur"] = args.cover_dur
 
+    if args.mock and cfg == PROFILES[args.profile]:
+        from director import SAMPLE_CPM
+        cfg["sample_cpm"] = SAMPLE_CPM.get(args.profile)
+        if cfg["sample_cpm"]:
+            print(f"[试排估算] 单片参考 {cfg['sample_cpm']} 字符/分，正式分镜须以实际音轨重校。")
     audio_dir = os.path.join(args.out, "assets", "audio")
     os.makedirs(audio_dir, exist_ok=True)
     sections = parse_script_sections(args.script_md)
@@ -746,6 +763,9 @@ def main():
 
     print(f"DONE: {len(global_segs)} segs | {total_dur:.2f}s | {len(acts)} acts | {len(cap_lines)} caption lines")
     print(f"Timeline: {tl_path}")
+    from director import check_rows
+    for issue, start, end, text in check_rows(cap_lines):
+        print(f"[重听] {issue} {start:.2f}–{end:.2f}s {text}，按原声校时后复查")
     if args.audit_words and not args.mock:
         if args.audit_words.strip().lower() == "auto":
             audit_terms = list(pron_report["watch"].keys()) + [k.split("->", 1)[0] for k in pron_report["mapped"].keys()]

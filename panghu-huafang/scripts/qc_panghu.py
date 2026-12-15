@@ -11,7 +11,7 @@ qc_panghu.py · 胖虎的花房 专属合规 + 防串台 + 真人感质检脚本
 import sys, re, os, glob, time
 
 SIG = "这里是胖虎的花房，下期见。"
-CROSS_BLEED = ["半只肥猫", "不声不响的卡点", "排雷三问", "第二笔硬账"]
+CROSS_BLEED = ["半只肥猫", "逻辑黑箱", "罗辑黑箱", "不声不响的卡点", "排雷三问", "第二笔硬账"]
 BAN_AI = ["随着","值得注意的是","不难发现","众所周知","让我们拭目以待","综上","总而言之","赋能","抓手","闭环","底层逻辑","堪称"]
 BUY = ["买入","卖出","增持","减持","目标价","建议关注","值得配置","可以布局","抄底","上车"]
 SEC_HARD = ["股价","市值","市盈率","市净率","市销率","估值","目标市值","低估","高估","重新定价","价值重估","估值修复","上涨空间","拐点","爆发","超预期"]
@@ -39,13 +39,13 @@ def main(path, lib):
         else:
             print(f"[绿] {name}: 通过")
 
-    if SIG in txt:
+    if txt.rstrip().endswith(SIG):
         print("[绿] 胖虎的花房专属署名: 在位")
     else:
         reds.append(f"[红] 胖虎的花房专属署名缺失（需含：{SIG}）")
 
     # AI 标识声明（法规要求，缺失判红）
-    if fm and re.search(r"^\s*ai_declare\s*:\s*\S+", fm.group(1), re.M):
+    if fm and re.search(r"^[ \t]*ai_declare[ \t]*:[ \t]*[^\s#]+", fm.group(1), re.M):
         print("[绿] AI 生成合成内容声明（ai_declare）: 在位")
     else:
         reds.append("[红] 缺 AI 声明：script.md 顶部 frontmatter 需写 ai_declare（如：配音为AI合成；画面含AI生成插画），发布时后台同步勾选")

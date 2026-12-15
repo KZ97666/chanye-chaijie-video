@@ -145,16 +145,48 @@ def compute_sample_times(proj: str, max_frames: int = 10):
     return sorted(set(times))[:max_frames]
 
 
-def measure_loudness(mp4: str):
+def measure_loudness(mp4, target=-2.0):
+    import math
     p = subprocess.run([
-        "ffmpeg", "-i", mp4, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11:print_format=json",
+        "ffmpeg", "-nostdin", "-nostats", "-i", str(mp4), "-map", "0:a:0",
+        "-af", f"loudnorm=I=-15:TP={target}:LRA=11:print_format=json",
         "-f", "null", "-"
     ], capture_output=True, text=True)
-    m = re.search(r"\{[\s\S]*?\"input_i\"[\s\S]*?\}", p.stderr)
-    if not m:
-        return None
-    j = json.loads(m.group(0))
-    return float(j["input_i"]), float(j["input_tp"])
+    m = re.search(r'\{[^{}]*"input_i"[^{}]*\}', p.stderr)
+    if p.returncode or not m:
+        raise ValueError("没有可测的音轨")
+    j = json.loads(m.group())
+    fields = ["input_i","input_tp","input_lra","input_thresh","target_offset"]
+    if not all(math.isfinite(float(j[k])) for k in fields):
+        raise ValueError("静音或响度不可测，保留原文件")
+    return j
+
+
+def master(mp4, profile, auto):
+    import tempfile
+    limit = -1.5 if profile.startswith("feimao-3d") else -1.0
+    def acceptable(stats):
+        print(f"[实测] {stats['input_i']} LUFS | {stats['input_tp']} dBTP")
+        return -16.5 <= float(stats['input_i']) <= -14.5 and float(stats['input_tp']) <= limit
+    stats = measure_loudness(mp4)
+    if acceptable(stats):
+        return
+    if not auto:
+        print("[复核] 超出目标范围，原声未变")
+        return
+    # Only the newly rendered candidate is eligible. Never replace on failed recheck.
+    with tempfile.TemporaryDirectory(dir=Path(mp4).parent) as wd:
+        tmp = Path(wd)/"master.mp4"
+        effect = ("loudnorm=I=-15:TP=-2:LRA=11:linear=true:measured_I={input_i}:"
+                  "measured_TP={input_tp}:measured_LRA={input_lra}:measured_thresh={input_thresh}:"
+                  "offset={target_offset}").format(**stats)
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(mp4),"-map","0","-c","copy",
+                        "-af",effect,"-ar","48000","-c:a","aac","-b:a","192k",
+                        "-movflags","+faststart",str(tmp)],check=True)
+        if not acceptable(measure_loudness(tmp)):
+            raise ValueError("校准后响度或真峰值仍不合格，保留原渲染，须重混")
+        os.replace(tmp, mp4)
+        print("[完成] 母带复测符合本账号响度目标")
 
 
 def probe_video(mp4: str):
@@ -186,11 +218,25 @@ def main():
         args.fps = 24 if bef else 30
     if bef and args.fps != 24:
         ap.error("逻辑黑箱底片使用 24 fps")
-    if bef and args.render and Path(args.render).exists():
+    if args.render and Path(args.render).exists():
         ap.error("禁止覆盖已有视频，请另存候选底片")
     if (Path(args.proj)/"revision.json").exists() and args.render and (args.auto_master or not bef):
         ap.error("局部修改保留原声，请使用 heixiang-bef，关闭 --auto-master")
 
+    tl = Path(args.proj)/"assets/audio/timeline.json"
+    if tl.exists():
+        data = json.loads(tl.read_text(encoding="utf-8"))
+        if data.get("profile",args.profile) != args.profile:
+            ap.error("声音时间轴与质检账号不匹配")
+        if args.render and data.get("mock") and not bef:
+            ap.error("静音试排请用 --snapshot 或预览，不得作发行母带")
+    from director import captions, check_rows
+    subs = Path(args.proj)/"captions.srt"
+    if not bef or not subs.exists():
+        subs = Path(args.proj)/"assets/captions.js"
+    if subs.exists():
+        for reason,a,b,s in check_rows(captions(subs)):
+            print(f"[字幕复查] {a:.3f}–{b:.3f} {reason} {s}")
     errs, warns = run_static_guard(args.proj, args.profile)
     for w in warns:
         print(f"  [WARN] {w}")
@@ -245,24 +291,15 @@ def main():
         subprocess.check_call(render_cmd)
         w, h, fps_s, dur = probe_video(args.render)
         print(f"[INFO] Rendered: {args.render} | {w}x{h} @ {fps_s} | {dur:.2f}s")
-        loud = measure_loudness(args.render)
-        if loud:
-            lufs, tp = loud
-            print(f"[INFO] Loudness: {lufs:.2f} LUFS | TP {tp:.2f} dBTP")
-            if args.auto_master and not (-16.5 <= lufs <= -14.5 and tp <= -1.0):
-                tmp = args.render + ".master.mp4"
-                subprocess.check_call([
-                    "ffmpeg", "-y", "-i", args.render, "-c:v", "copy",
-                    "-af", "loudnorm=I=-15.0:TP=-1.5:LRA=11", "-ar", "48000",
-                    "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", tmp
-                ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                os.replace(tmp, args.render)
-                lufs2, tp2 = measure_loudness(args.render) or (0, 0)
-                print(f"[PASS] Auto-mastered: {lufs2:.2f} LUFS | TP {tp2:.2f} dBTP")
+        if not (bef and tl.exists() and data.get("mock")):
+            try:
+                master(args.render,args.profile,args.auto_master)
+            except ValueError as e:
+                sys.exit(str(e))
         cover_png = str(Path(args.render).with_suffix(".preview.png") if bef
                         else Path(args.render).parent/"cover.png")
         subprocess.check_call([
-            "ffmpeg", "-y", "-ss", "0.08", "-i", args.render, "-frames:v", "1", cover_png
+            "ffmpeg", "-y", "-ss", "0", "-i", args.render, "-frames:v", "1", cover_png
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(f"[PASS] Cover exported: {cover_png}")
         if args.profile == "heixiang-bef":

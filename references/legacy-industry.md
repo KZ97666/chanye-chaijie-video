@@ -10,7 +10,7 @@
 |---|---|---|
 | **支持时长** | **不限时长（按原文体量自然展开）** | 短片 4 幕，长片自动按 ~18–24s 切分多幕，避免大文件与长 TTS 超时 |
 | **默认画幅** | **`3:4`（`1080×1440`, 30fps）** | 同步支持 `9:16`（抖音避让右 148 / 底 440）与 `16:9`（横屏深度片） |
-| **配音与响度** | 豆包 2.0 渊博小叔 **`rate=6`（~235字/分）** · **`-15.0 LUFS`** | 凭证读 `~/.config/vo/doubao.env`，从容有深度；终片实测 `-14.5 ~ -16.5 LUFS`、TP `≤ -1.0 dBTP` |
+| **配音与响度** | 豆包大壹 3.0 **`rate=2`** · **`-15.0 LUFS`** | 凭证读 `~/.config/vo/doubao.env`，从容有深度；终片实测 `-14.5 ~ -16.5 LUFS`、TP `≤ -1.0 dBTP` |
 | **七大视觉引擎** | `news-blackgold` / `factory-3d` / `editorial-collage` / `physics-sandbox` / `exploded-hardware` / `geo-tactical-map` / `boardgame-diorama` | **选用引擎后查阅精简表**：`~/.gemini/config/skills/_video-core/docs/INDUSTRY-ENGINES-API.md`（禁止再重抄底层引擎源码） |
 | **品牌与合规** | 仅署 **`逻辑黑箱`**（已与独立 3D 账号「半只肥猫」彻底解绑） | 严禁出现 `半只肥猫 / 胖虎的花房 / 快拆 / 产业快拆 / 60S / 产业拆解` 等串台或废标签；第 0 帧内置封面（`0.00–0.60s`）必含主体公司名且落中间 `1080×1080` 安全区 |
 
@@ -40,10 +40,12 @@
    python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand heixiang --source <proj>/source.txt
    ```
 
+默认离线试排。仅在已获计费授权时把 --mock 换成 --allow-paid-tts。新配音固定为大壹 3.0，不得自动切回 2.0。
+
 ### 关 2 · 一键批量配音 + 长片自动分块 + 自动字幕（1 条命令）
 ```bash
 python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md \
-  --profile feimao-full --out <proj> --max-chars 14 --keywords "公司名,核心词1,核心词2"
+  --profile feimao-full --mock --out <proj> --max-chars 14 --keywords "公司名,核心词1,核心词2"
 ```
 - 自动完成：拆段 → 英文缩写防误读 → 长段超 210 字自动按句分块调用豆包（45s 超时 + 3 次重试 + 缓存复用）→ 拼合 `-15 LUFS` → 输出含全局时间戳与 `suggested_acts`（长片自动按 ~18–24s 切分多幕）的 `assets/audio/timeline.json` → 自动生成 `assets/captions.js`（**零手写字幕**）。
 

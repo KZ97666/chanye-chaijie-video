@@ -122,6 +122,9 @@ def captions(project, work, count):
         if not prev<=a<b<=count/24+.001:
             raise ValueError("字幕重叠、倒序或超长 "+lines[1])
         prev = b
+    from director import captions as read_subs, check_rows
+    for reason,a,b,s in check_rows(read_subs(target)):
+        print(f"[字幕复查] {a:.3f}–{b:.3f} {reason} {s}，按原声核对")
     print(len(blocks),"条字幕通过时码检查")
 
 
