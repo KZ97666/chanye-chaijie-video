@@ -1,0 +1,69 @@
+{
+  "route": "return",
+  "object": "",
+  "promise": "",
+  "answer": "",
+  "boundary": "",
+  "keywords": [],
+  "claims": {
+    "1": {
+      "source": "",
+      "scope": "",
+      "limit": "",
+      "status": ""
+    },
+    "2": {
+      "source": "",
+      "scope": "",
+      "limit": "",
+      "status": ""
+    },
+    "3": {
+      "source": "",
+      "scope": "",
+      "limit": "",
+      "status": ""
+    }
+  },
+  "beats": [
+    {
+      "title": "",
+      "anchor": "",
+      "expect": "",
+      "change": "",
+      "visual": "",
+      "delivery": "",
+      "note": "",
+      "claim": "1",
+      "scene": "custom",
+      "open": [
+        "main"
+      ]
+    },
+    {
+      "title": "",
+      "anchor": "",
+      "expect": "",
+      "change": "",
+      "visual": "",
+      "delivery": "",
+      "note": "",
+      "claim": "2",
+      "scene": "custom"
+    },
+    {
+      "title": "",
+      "anchor": "",
+      "expect": "",
+      "change": "",
+      "visual": "",
+      "delivery": "",
+      "note": "",
+      "claim": "3",
+      "scene": "custom",
+      "pay": {
+        "main": ""
+      }
+    }
+  ]
+}

@@ -8,6 +8,8 @@
 
 ## 逻辑黑箱 · B＋E＋F 人物 IP & 真 3D 硬件拆解
 
+新片先走[《海外 AI》编导与验收流程](references/heixiang/PIPELINE.md)。空目录初始化会生成编导单。用 `python3 scripts/bef.py story --help` 查看检查、静音试排与时码复核命令。[逐段复盘](references/heixiang/FOUR-FILMS.md) · [选题与分镜方法](references/heixiang/PLAYBOOK.md)
+
 [导演决策、冲突复盘与免费 Blender 试镜](references/heixiang/DIRECTING.md) · [真 3D 硬件拆解与实录拟音手册](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md) · [全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面尺寸工具](examples/heixiang/bef/cover.html)
 
 可复用真 3D 与电影声效脚本：`scripts/blender_studio_lib.py`（黑棚条形光 HDRI + 90° 正交 PBR + `EdgeSplit` 防鼓包 CNC 建模）、`scripts/fetch_cc0_foley.py`（Openverse CC0 实录物理拟音拉取与起音分析）、`scripts/remaster_cinema_audio.py`（双段强律动 BGM 动态闪避 + 精准踩点拟音 + `-c:v copy` 无损音轨替换）。

@@ -1,0 +1,151 @@
+{
+  "route": "return",
+  "object": "烤箱",
+  "promise": "设备订单能证明顾客需求吗",
+  "answer": "烤箱有订单，面包销量还不知道。",
+  "boundary": "假设案例，无真实企业数据",
+  "claims": {
+    "1": {
+      "source": "教学假设 · 剧本第1段",
+      "scope": "先确认发生了哪笔交易",
+      "limit": "假设案例，无真实企业数据",
+      "status": "example"
+    },
+    "2": {
+      "source": "教学假设 · 剧本第2段",
+      "scope": "设备厂也是投资人",
+      "limit": "假设案例，无真实企业数据",
+      "status": "example",
+      "relations": [
+        [
+          "设备厂",
+          "投资",
+          "面包店",
+          "capital"
+        ]
+      ]
+    },
+    "3": {
+      "source": "教学假设 · 剧本第3段",
+      "scope": "旧角色换身份",
+      "limit": "假设案例，无真实企业数据",
+      "status": "example",
+      "relations": [
+        [
+          "面包店",
+          "采购",
+          "设备厂",
+          "payment"
+        ]
+      ]
+    },
+    "4": {
+      "source": "教学假设 · 剧本第4段",
+      "scope": "还缺收银记录",
+      "limit": "假设案例，无真实企业数据",
+      "status": "example",
+      "relations": [
+        [
+          "顾客",
+          "购买面包",
+          "面包店",
+          "hypothesis"
+        ]
+      ]
+    },
+    "5": {
+      "source": "教学假设 · 剧本第5段",
+      "scope": "知道应补哪张凭证",
+      "limit": "假设案例，无真实企业数据",
+      "status": "example"
+    }
+  },
+  "beats": [
+    {
+      "title": "烤箱卖完了，面包呢？",
+      "anchor": "十台",
+      "expect": "有订单就有客流",
+      "change": "先确认发生了哪笔交易",
+      "visual": "订单沿齿边滑出",
+      "delivery": "第一句肯定，问完留空",
+      "note": "假设案例 · 设备采购单",
+      "claim": "1",
+      "scene": "ticket",
+      "hero": "10 台",
+      "detail": "商用烤箱",
+      "fx": "出票机咬纸",
+      "open": [
+        "main"
+      ]
+    },
+    {
+      "title": "谁出了开店的钱？",
+      "anchor": "投了",
+      "expect": "商店自己出钱",
+      "change": "设备厂也是投资人",
+      "visual": "设备厂签下出资协议，面包店接收开店款",
+      "delivery": "强调投",
+      "note": "假设案例 · 股权资金",
+      "claim": "2",
+      "scene": "flow",
+      "left": "设备厂",
+      "verb": "投资",
+      "right": "面包店",
+      "edge": "capital",
+      "fx": "按键回弹"
+    },
+    {
+      "title": "谁接了设备订单？",
+      "anchor": "订的货",
+      "expect": "新供应商",
+      "change": "旧角色换身份",
+      "visual": "双方位置保留，店主交回采购单，设备厂接单",
+      "delivery": "谁后停顿，落在还是",
+      "note": "假设案例 · 每店一台",
+      "claim": "3",
+      "scene": "flow",
+      "left": "面包店",
+      "verb": "采购",
+      "right": "设备厂",
+      "edge": "payment",
+      "fx": "纸笔签字"
+    },
+    {
+      "title": "顾客来过吗？",
+      "anchor": "顾客",
+      "expect": "分店开业等于有人买",
+      "change": "还缺收银记录",
+      "visual": "虚线止于柜台",
+      "delivery": "问完降低声量",
+      "note": "假设 · 尚缺收银记录",
+      "claim": "4",
+      "scene": "flow",
+      "left": "顾客",
+      "verb": "购买面包",
+      "right": "面包店",
+      "edge": "hypothesis"
+    },
+    {
+      "title": "同一家店，两种单据",
+      "anchor": "收银小票",
+      "expect": "想要一个销量数字",
+      "change": "知道应补哪张凭证",
+      "visual": "回到齿边单据，留空",
+      "delivery": "落在小票后停",
+      "note": "假设案例 · 销售端待核",
+      "claim": "5",
+      "scene": "ticket",
+      "hero": "？ 个",
+      "detail": "售出的面包",
+      "fx": "翻页",
+      "pay": {
+        "main": "烤箱有订单，面包销量还不知道。"
+      }
+    }
+  ],
+  "keywords": [
+    "面包店",
+    "设备厂",
+    "收银小票"
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "route": "layers",
+  "object": "消息",
+  "promise": "免费时谁出钱，先卡在哪里",
+  "answer": "用户没付费，平台先垫钱。",
+  "boundary": "虚构平台的简化容量模型，非线上测试",
+  "claims": {
+    "1": {
+      "source": "教学假设 · 剧本第1段",
+      "scope": "价格与成本拆开",
+      "limit": "虚构平台的简化容量模型，非线上测试",
+      "status": "example"
+    },
+    "2": {
+      "source": "教学假设 · 剧本第2段",
+      "scope": "补足付款一端",
+      "limit": "虚构平台的简化容量模型，非线上测试",
+      "status": "example",
+      "relations": [
+        [
+          "平台",
+          "付费",
+          "机房",
+          "payment"
+        ]
+      ]
+    },
+    "3": {
+      "source": "教学假设 · 剧本第3段",
+      "scope": "把费用和速度分开",
+      "limit": "虚构平台的简化容量模型，非线上测试",
+      "status": "example"
+    },
+    "4": {
+      "source": "教学假设 · 剧本第4段",
+      "scope": "比较到达量与处理上限",
+      "limit": "虚构平台的简化容量模型，非线上测试",
+      "status": "example"
+    },
+    "5": {
+      "source": "教学假设 · 剧本第5段",
+      "scope": "变化后限制仍存在",
+      "limit": "虚构平台的简化容量模型，非线上测试",
+      "status": "example"
+    },
+    "rent": {
+      "value": 8,
+      "unit": "元",
+      "basis": "同一时段 · 示例成本",
+      "scope": "同一时段 · 示例成本",
+      "limit": "示例，不能外推",
+      "source": "剧本第3段设定",
+      "status": "example"
+    },
+    "net": {
+      "value": 2,
+      "unit": "元",
+      "basis": "同一时段 · 示例成本",
+      "scope": "同一时段 · 示例成本",
+      "limit": "示例，不能外推",
+      "source": "剧本第3段设定",
+      "status": "example"
+    }
+  },
+  "beats": [
+    {
+      "title": "免费消息也要排队？",
+      "anchor": "零元",
+      "expect": "零价就没有成本",
+      "change": "价格与成本拆开",
+      "visual": "小票先露零元",
+      "delivery": "两问分开",
+      "note": "假设案例 · 用户账单",
+      "claim": "1",
+      "scene": "ticket",
+      "hero": "¥ 0",
+      "detail": "本次发送",
+      "fx": "按键回弹",
+      "open": [
+        "main",
+        "queue"
+      ]
+    },
+    {
+      "title": "平台付了机房费",
+      "anchor": "预算",
+      "expect": "服务商免费",
+      "change": "补足付款一端",
+      "visual": "用户账单仍是零元，平台账户扣款，机房端核销",
+      "delivery": "先重读预算，再说结论",
+      "note": "假设案例 · 平台自付",
+      "claim": "2",
+      "scene": "flow",
+      "left": "平台",
+      "verb": "付费",
+      "right": "机房",
+      "edge": "payment",
+      "fx": "键盘回车",
+      "pay": {
+        "main": "用户没付费，平台先垫钱。"
+      }
+    },
+    {
+      "title": "成本能解释排队吗？",
+      "anchor": "八元",
+      "expect": "贵的环节更慢",
+      "change": "把费用和速度分开",
+      "visual": "同一尺度水平条，数字直出",
+      "delivery": "八和二分开读",
+      "note": "假设案例 · 只比较费用",
+      "claim": "3",
+      "scene": "compare",
+      "basis": "同一时段 · 示例成本",
+      "unit": "元",
+      "values": [
+        [
+          "机器租金",
+          8,
+          "rent"
+        ],
+        [
+          "网络费",
+          2,
+          "net"
+        ]
+      ]
+    },
+    {
+      "title": "消息堵在了哪一层？",
+      "anchor": "网络每秒",
+      "expect": "机器贵所以要加机器",
+      "change": "比较到达量与处理上限",
+      "visual": "八条请求抵达，六条传出，另外两条留在队列中",
+      "delivery": "先说单位，再报数量",
+      "note": "假设案例 · 持续均匀到达",
+      "claim": "4",
+      "scene": "stack",
+      "hero": "网络",
+      "detail": "每秒只能送六条",
+      "fx": "网线卡扣",
+      "pay": {
+        "queue": "先排队的是网络"
+      }
+    },
+    {
+      "title": "加机器，队还在",
+      "anchor": "仍只",
+      "expect": "增加机器就会快",
+      "change": "变化后限制仍存在",
+      "visual": "增加一台机器，传输端仍只放行六条，队列继续增长",
+      "delivery": "加机器后略停",
+      "note": "假设案例 · 传输能力不变",
+      "claim": "5",
+      "scene": "stack",
+      "hero": "网络",
+      "detail": "传输上限没有变"
+    }
+  ],
+  "keywords": [
+    "网络费",
+    "机房费",
+    "每秒"
+  ]
+}

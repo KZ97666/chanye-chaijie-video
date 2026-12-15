@@ -6,7 +6,7 @@
 
 1. **禁止**用图片位移、缩放或装饰光效冒充主体动作，禁止 PPT 套版、跨片照搬模板、假口播。禁止为了消除重复而删掉事实所需的限定。
 2. **保护定稿**。同片修改先找用户认可的版本，锁定未要求改动的排版、构图、节奏、文案、音轨及封面。全片检查不等于全片重排。
-3. **限定执行范围**。先记录本次禁做项、保留项、允许改动的时码与理由，再执行制作要求。新片独立设计。逻辑黑箱以已定稿的《海外 AI》为审美参考，禁止复刻其版式和时间表。
+3. **限定执行范围**。先记录本次禁做项、保留项、允许改动的时码与理由，再执行制作要求。新片独立设计。默认执行[《海外 AI》编导与验收流程](PIPELINE.md)，禁止复刻其版式和时间表。
 4. **先小范围复核**。先检查最容易出问题的镜头及前后衔接，再批量制作。自查无需用户逐项确认。交付前比对保留项，完整看听并如实记录未验项。
 
 先按[导演决策和返工边界](DIRECTING.md)区分任务。等时局部改画面先在独立副本运行 `python3 scripts/bef.py lock "$p" "$approved" --allow 240:312 --why "第十秒起修正读数"`（示例帧段），改后运行 `python3 scripts/bef.py compare "$p" "$candidate"`。删词变时长另做剪口表。封面、原混音及未列出的版式保持原样。跳过通用旧流程。
@@ -58,22 +58,23 @@ python3 scripts/bef.py init "$p"
 
 ## 新做底片
 
-填写 `script.md` 和 `分镜与来源.md`。先在独立目录离线试排。已有合格底片时保留原版，跳过配音与装配。下方 style 仅供初始化，按此片的主体和论证重新设计动作。
+空目录初始化后，填写 `script.md`、`director.json` 和 `分镜与来源.md`。先在独立目录离线试排。已有合格底片时保留原版，跳过配音与装配。默认风格仅供初始化，按此片的主体和论证重新设计动作。
 
 ```bash
 core=_video-core/scripts
-python3 "$core/vo_batch.py" "$p/script.md" --profile heixiang-bef --out "$p" --mock
-python3 "$core/scaffold_video.py" --profile heixiang-bef --style news-blackgold --proj "$p" --company "本期主体"
+python3 scripts/bef.py story "$p" --check
+python3 scripts/bef.py story "$p" --mock
+python3 scripts/bef.py story "$p" --verify
 ```
 
-预演的静音轨禁止用于成片。正式制作应使用已批准的配音或原声。去掉 `--mock` 默认会被拦截。仅在用户明确授权费用后才可加 `--allow-paid-tts`。需要重新装配时，在未锁的新版副本按正式时间轴加 `--refresh-bef` 运行 scaffold_video.py。保留已有 act 文件，另查旧分幕是否过期。按内容完成 assets/act*.js，替换所有占位文字，标题与证据直接写成可核对的陈述。需要的音效和已授权配乐分别放 assets/audio/sfx.wav 与 bgm_ducked.mp3，重新装配。缺音乐时不自动下载。
+预演的静音轨禁止用于成片。正式制作应使用已批准的配音或原声。`story` 不调用付费服务。仅在用户明确授权费用后才可用 vo_batch.py 的 `--profile heixiang-bef --allow-paid-tts`。拿到正式时间轴后执行 `python3 scripts/bef.py story "$p"`。需要重新装配时，在未锁的新版副本用 `python3 "$core/scaffold_video.py" --profile heixiang-bef --style news-blackgold --proj "$p" --company "本期主体" --refresh-bef`。保留已有 act 文件，另查旧分幕是否过期。按内容完成 assets/act*.js，替换所有占位文字，标题与证据直接写成可核对的陈述。需要的音效和已授权配乐分别放 assets/audio/sfx.wav 与 bgm_ducked.mp3，重新装配。缺音乐时不自动下载。
 
 ```bash
 python3 "$core/verify_ship.py" "$p" --profile heixiang-bef --snapshot
 python3 "$core/verify_ship.py" "$p" --profile heixiang-bef --fps 24 --render "$p/base.mp4" --auto-master
 ```
 
-底片为 1920×1440、24 fps、AAC，画面中不要预烧字幕或加片头。底片检查导出的 base.preview.png 仅供审片。自备底片配同名工程目录下的 `captions.srt`。该文件优先于脚手架的 assets/captions.js，换音轨后同步清理旧字幕。带硬字幕的成片应回到分层工程改镜，避免重叠。
+底片为 1920×1440、24 fps、AAC，画面中不要预烧字幕或加片头。底片检查导出的 base.preview.png 仅供审片。自备底片配同名工程目录下的 `captions.srt`。字幕优先顺序为手工 captions.srt、编导版 director.srt、脚手架 assets/captions.js，换音轨后同步清理旧字幕。带硬字幕的成片应回到分层工程改镜，避免重叠。
 
 ## 合成和复核
 

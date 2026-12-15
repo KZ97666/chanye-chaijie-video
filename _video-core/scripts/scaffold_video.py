@@ -510,6 +510,8 @@ def main():
 
     # 4. Write starter act stubs
     act_scripts = []
+    if bef and os.path.isfile(os.path.join(proj, "assets", "direction.js")):
+        act_scripts.append('  <script src="assets/direction.js"></script>')
     if is_cinema and os.path.exists(os.path.join(proj, "assets", "studio-core.js")):
         act_scripts.append('  <script src="assets/studio-core.js"></script>')
     for idx, act in enumerate(acts, 1):

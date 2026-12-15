@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from hx_story import story, active
 from bef_revision import checked_plan, compare_cut, lock
 from bef_media import audit, inspect_video, render, verify, validate
 
@@ -125,6 +126,8 @@ def show_constraints():
 
 def init(project):
     project.mkdir(parents=True, exist_ok=True)
+    if not any(x.name != ".DS_Store" for x in project.iterdir()):
+        (project/"director.json").write_text((EXAMPLE/"director.template.json").read_text())
     for name, text in {
         "bef.json": '{"shots": []}\n',
         "script.md": "【1 开场】\n\n【2 机制】\n\n【3 回答】\n",
@@ -140,6 +143,12 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--home", type=Path, default=os.getenv("BEF_HOME") or None)
     sub = cli.add_subparsers(dest="cmd", required=True)
+    board = sub.add_parser("story", help="新片编导单、逐词分镜、拟音点和复查时码")
+    board.add_argument("project", type=Path)
+    mode = board.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="配音前仅检查台本、证据和问题回收")
+    mode.add_argument("--mock", action="store_true", help="新目录静音试排，自动编译并装配")
+    mode.add_argument("--verify", action="store_true", help="只读检查分镜是否仍匹配本版")
     edit = sub.add_parser("lock", help="等时局部改画面，锁定认可版和原声")
     edit.add_argument("project",type=Path)
     edit.add_argument("approved",type=Path)
@@ -162,8 +171,14 @@ def main():
             task.add_argument("--baseline", type=Path)
             task.add_argument("--project", type=Path, help="候选片另存时指定原工程和局部修改记录")
     args = cli.parse_args()
-    if args.cmd in {"init", "plan", "render", "lock"}:
+    if args.cmd in {"init", "plan", "render", "lock", "story"}:
         show_constraints()
+    if args.cmd == "story":
+        story(args.project, args.check, args.mock, args.verify)
+        print("编导结构检查通过。来源真伪、成片画面与声音须另行核实。")
+        return
+    if args.cmd in {"plan", "render"} and active(args.project):
+        story(args.project, verify=True)
     if args.cmd == "lock":
         return lock(args.project,args.approved,args.allow,args.why)
     if args.cmd == "compare":
@@ -190,6 +205,8 @@ def main():
             raise ValueError("工程目录不存在")
         if (args.movie.parent/"revision.json").exists() and project.resolve()!=args.movie.parent.resolve():
             raise ValueError("候选片目录已有修改锁，请在该目录验证")
+        if active(project):
+            story(project, verify=True)
         revision_of = None
         if (project/"revision.json").is_file():
             revision_of = compare_cut(project,args.movie)["approved"]
@@ -210,5 +227,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError, subprocess.CalledProcessError) as exc:
         raise SystemExit(f"BEF 未完成 · {exc}") from exc

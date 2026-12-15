@@ -94,6 +94,8 @@ def captions(project, work, count):
     target = work/"captions.srt"
     if (project/"captions.srt").is_file():
         shutil.copyfile(project/"captions.srt",target)
+    elif (project/"director.json").is_file() and (project/"director.srt").is_file():
+        shutil.copyfile(project/"director.srt",target)
     else:
         js = (project/"assets/captions.js").read_text(encoding="utf-8")
         rows = json.loads(js.split("=",1)[1].strip().rstrip(";"))

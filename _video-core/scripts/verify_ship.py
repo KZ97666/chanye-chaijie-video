@@ -123,7 +123,22 @@ def compute_sample_times(proj: str, max_frames: int = 10):
     tl_path = os.path.join(proj, "assets", "audio", "timeline.json")
     times = [0.20]
     if os.path.exists(tl_path):
-        tl = json.load(open(tl_path, encoding="utf-8"))
+        tl = json.loads(Path(tl_path).read_text(encoding="utf-8"))
+        p = Path(proj)
+        if (tl.get("profile") == "heixiang-bef" and (p/"director.json").is_file()
+                and (p/"review.json").is_file() and not (p/"revision.json").exists()):
+            review = json.loads((p/"review.json").read_text())
+            length = tl["total_duration"]
+            last = max(0, round(length - .05, 3))
+            points = [0, last] + [r["answers"]["main"] for r in review if "main" in r["answers"]]
+            cues = [r["cue"] for r in review]
+            if cues:
+                for t in (.5, length*.25, length*.50, length*.75, length*.90):
+                    points.append(min(cues, key=lambda x: abs(x-t)))
+            for kind in ("compare", "flow", "stack", "custom"):
+                points.extend([r["frames"][-1] for r in review if r.get("scene")==kind][:1])
+            points.extend(t for r in review for t in r.get("answers",{}).values())
+            return sorted(list(dict.fromkeys(t for t in points+cues if 0 <= t < length))[:max_frames])
         acts = tl.get("suggested_acts") or []
         if len(acts) <= max_frames - 1:
             for a in acts:
@@ -230,8 +245,13 @@ def main():
             ap.error("声音时间轴与质检账号不匹配")
         if args.render and data.get("mock") and not bef:
             ap.error("静音试排请用 --snapshot 或预览，不得作发行母带")
+    if bef and (Path(args.proj)/"director.json").exists() and not (Path(args.proj)/"revision.json").exists():
+        cli = Path(__file__).resolve().parents[2]/"scripts/bef.py"
+        subprocess.run([sys.executable, cli, "story", args.proj, "--verify"], check=True)
     from director import captions, check_rows
     subs = Path(args.proj)/"captions.srt"
+    if bef and not subs.exists() and (Path(args.proj)/"director.json").exists():
+        subs = Path(args.proj)/"director.srt"
     if not bef or not subs.exists():
         subs = Path(args.proj)/"assets/captions.js"
     if subs.exists():
