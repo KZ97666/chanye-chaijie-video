@@ -1,0 +1,343 @@
+<template>
+  <style>
+    @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }
+    @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }
+    #root { position: absolute; inset: 0; width: 1080px; height: 1440px; overflow: hidden; pointer-events: none; }
+    canvas#hud { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+  </style>
+  <div id="root" data-composition-id="hud" data-width="1080" data-height="1440">
+    <canvas id="hud" width="1080" height="1440" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {
+      const cv = document.getElementById("hud");
+      const g = cv.getContext("2d");
+      const K = window.KD, C = K.C;
+      const FONT = K.FONT, NUM = K.NUM_FONT;
+
+      function drawDisclaimer() {
+        g.save();
+        g.font = `400 28px ${FONT}`; g.fillStyle = "rgba(182, 192, 212, 0.64)";
+        g.textAlign = "left"; g.textBaseline = "middle";
+        g.shadowColor = "rgba(0,0,0,0.92)"; g.shadowBlur = 10;
+        g.fillText("本视频仅为知识科普，不构成任何投资建议", 52, 44);
+        g.restore();
+      }
+
+      function drawEditorialHeader(kicker, mainLeft, rightLabel, rightVal, accent) {
+        g.save();
+        const sc = g.createLinearGradient(0, 0, 0, 300);
+        sc.addColorStop(0, "rgba(0,0,0,0.86)");
+        sc.addColorStop(0.68, "rgba(0,0,0,0.52)");
+        sc.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = sc; g.fillRect(0, 0, 1080, 300);
+
+        g.textAlign = "left"; g.textBaseline = "middle";
+        g.shadowColor = "rgba(0,0,0,0.96)"; g.shadowBlur = 14;
+        g.font = `700 30px ${FONT}`; g.fillStyle = accent;
+        g.fillText(kicker, 80, 114);
+        g.shadowBlur = 0;
+        g.fillStyle = accent; g.globalAlpha = 0.52;
+        g.fillRect(80, 148, 920, 2);
+        g.globalAlpha = 1;
+        g.shadowColor = "rgba(0,0,0,0.96)"; g.shadowBlur = 16;
+        g.font = `800 40px ${FONT}`; g.fillStyle = C.white;
+        g.fillText(mainLeft, 80, 212);
+        if (rightVal) {
+          g.textAlign = "right";
+          if (rightLabel) {
+            g.font = `700 26px ${FONT}`; g.fillStyle = "rgba(182,196,218,0.82)";
+            g.fillText(rightLabel, 1000, 178);
+          }
+          g.shadowColor = accent; g.shadowBlur = 18;
+          const isNum = /^[\-\+0-9\.%–]+$/.test(rightVal);
+          g.font = `900 ${isNum ? 72 : 48}px ${isNum ? NUM : FONT}`; g.fillStyle = accent;
+          g.fillText(rightVal, 1000, 240);
+        }
+        g.restore();
+        drawDisclaimer();
+      }
+
+      function drawHeroQuote(kicker, line1, line2, foot, accent, alpha) {
+        if (alpha <= 0.01) return;
+        g.save();
+        g.globalAlpha = alpha;
+        g.fillStyle = "rgba(0, 0, 0, 0.88)";
+        g.fillRect(0, 0, 1080, 1440);
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = `700 32px ${FONT}`; g.fillStyle = "rgba(182,196,218,0.82)";
+        g.fillText(kicker, 540, 412);
+        g.fillStyle = accent; g.fillRect(460, 458, 160, 3);
+        g.shadowColor = accent; g.shadowBlur = 24;
+        g.font = `900 76px ${FONT}`; g.fillStyle = accent;
+        g.fillText(line1, 540, 552);
+        g.shadowBlur = 0;
+        if (line2) { g.font = `900 54px ${FONT}`; g.fillStyle = C.white; g.fillText(line2, 540, 662); }
+        if (foot)  { g.font = `600 30px ${FONT}`; g.fillStyle = "rgba(182,196,218,0.80)"; g.fillText(foot, 540, 766); }
+        drawDisclaimer();
+        g.restore();
+      }
+
+      function drawRoadmap(lt) {
+        const items = [
+          { n: "01", name: "K 线" }, { n: "02", name: "成交量" }, { n: "03", name: "均线 (MA)" },
+          { n: "04", name: "KDJ" },  { n: "05", name: "MACD" },   { n: "06", name: "BBI" }, { n: "07", name: "组合框架" },
+        ];
+        const fadeOut = 1 - K.easeOut(K.inv(lt, 7.6, 8.4));
+        if (fadeOut <= 0.01) return;
+        g.save();
+        g.globalAlpha = fadeOut;
+        g.fillStyle = "rgba(3, 5, 10, 0.96)";
+        g.fillRect(0, 0, 1080, 1440);
+        g.textAlign = "left"; g.textBaseline = "middle";
+        g.font = `900 54px ${FONT}`; g.fillStyle = C.white;
+        g.fillText("指标老掌柜 · 7 站底层体系", 84, 178);
+        g.fillStyle = C.purple; g.fillRect(84, 224, 912, 2);
+
+        items.forEach((it, idx) => {
+          const epNo = idx + 1;
+          const st = epNo < 4 ? "done" : (epNo === 4 ? "now" : (epNo === 5 ? "next" : "wait"));
+          const p = K.easeOut(K.inv(lt, idx * 0.14, idx * 0.14 + 0.55));
+          const y = 304 + idx * 108;
+          const isNow = st === "now";
+          g.save();
+          g.globalAlpha = p * fadeOut;
+          g.translate((1 - p) * 28, 0);
+          if (isNow) {
+            const hl = g.createLinearGradient(84, y, 996, y);
+            hl.addColorStop(0, "rgba(214, 91, 255, 0.24)"); hl.addColorStop(1, "rgba(214, 91, 255, 0)");
+            g.fillStyle = hl; g.fillRect(84, y - 42, 912, 84);
+            g.fillStyle = C.purple; g.fillRect(84, y - 42, 6, 84);
+          }
+          g.font = `900 36px ${NUM}`; g.fillStyle = isNow ? C.purpleHi : (st === "done" ? C.green : C.muted);
+          g.fillText(it.n, 118, y);
+          g.font = `${isNow ? 900 : 600} ${isNow ? 48 : 38}px ${FONT}`;
+          g.fillStyle = isNow ? C.white : (st === "done" ? "rgba(230,240,255,0.86)" : "rgba(140,154,180,0.58)");
+          g.fillText(it.name, 206, y);
+          g.textAlign = "right";
+          if (isNow) { g.font = `800 32px ${FONT}`; g.fillStyle = C.purpleHi; g.fillText("本期解锁 ●", 980, y); }
+          else if (st === "done") { g.font = `700 28px ${FONT}`; g.fillStyle = C.green; g.fillText("已完结 ✓", 980, y); }
+          else if (st === "next") { g.font = `700 28px ${FONT}`; g.fillStyle = C.gold;  g.fillText("下期预告 →", 980, y); }
+          g.restore();
+        });
+        drawDisclaimer();
+        g.restore();
+      }
+
+      /* v8 Verified 2x2 Four-Signal Cheat Sheet (Zero overlap on 20/80, restrained glass borders!) */
+      function drawFourGrid(t) {
+        const a = K.easeOut(K.inv(t, 186.70, 187.25));
+        g.save();
+        g.globalAlpha = a;
+        g.fillStyle = "rgba(4, 7, 14, 0.97)";
+        g.fillRect(0, 0, 1080, 1440);
+        K.drawPill(g, 540, 132, "10 秒记住 KDJ 四大经典信号", { fs: 34, border: C.gold, fg: C.gold, padX: 32, padY: 12 });
+
+        // Highlight active card in sync with spoken mnemonic (20金叉 -> 80死叉 -> all!)
+        const activeIdx = t < 191.15 ? 1 : (t < 192.80 ? 3 : -1);
+        const cards = [
+          { title: "① 超卖区（20 以下）", tag: "跌过头，紫 J 甚至破 0", col: C.green, mode: "oversold" },
+          { title: "② 低位金叉（20 附近）", tag: "白 K 上穿黄 D，先松口", col: C.gold, mode: "gold" },
+          { title: "③ 超买区（80 以上）", tag: "冲过头，三线顶进红区", col: C.red, mode: "overbought" },
+          { title: "④ 高位死叉（80 上方）", tag: "白 K 下钻黄 D，泄了气", col: C.purple, mode: "death" },
+        ];
+        cards.forEach((cd, idx) => {
+          const cx = 64 + (idx % 2) * 484, cy = 208 + Math.floor(idx / 2) * 448;
+          const cw = 468, ch = 420;
+          const isHot = (activeIdx === idx);
+          K.drawFrostedCard(g, cx, cy, cw, ch, {
+            r: 22, border: isHot ? cd.col : "rgba(155, 190, 245, 0.16)", lw: isHot ? 2.6 : 1.5,
+          });
+          g.save();
+          g.font = `800 32px ${FONT}`; g.fillStyle = cd.col; g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(cd.title, cx + cw / 2, cy + 48);
+          const mx = cx + 38, my = cy + 96, mw = cw - 112, mh = 212;
+          const isLow = (cd.mode === "oversold" || cd.mode === "gold");
+          const yRef = isLow ? my + mh * 0.56 : my + mh * 0.42;
+          g.strokeStyle = isLow ? "rgba(37,220,157,0.58)" : "rgba(242,59,99,0.58)";
+          g.lineWidth = 2.2; g.setLineDash([8, 6]);
+          g.beginPath(); g.moveTo(mx, yRef); g.lineTo(mx + mw, yRef); g.stroke(); g.setLineDash([]);
+          g.font = `800 24px ${NUM}`; g.fillStyle = isLow ? C.green : C.redHi; g.textAlign = "left";
+          g.fillText(isLow ? "20" : "80", mx + mw + 12, yRef);
+          g.restore();
+
+          if (cd.mode === "oversold") {
+            K.draw3DCurve(g, [[mx, my+38], [mx+mw*0.4, my+132], [mx+mw*0.72, my+164], [mx+mw, my+146]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+60], [mx+mw*0.4, my+152], [mx+mw*0.72, my+178], [mx+mw, my+158]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.draw3DCurve(g, [[mx, my+90], [mx+mw*0.4, my+182], [mx+mw*0.72, my+204], [mx+mw, my+168]], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+          } else if (cd.mode === "gold") {
+            K.draw3DCurve(g, [[mx, my+118], [mx+mw*0.45, my+158], [mx+mw*0.75, my+134], [mx+mw, my+80]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+142], [mx+mw*0.45, my+162], [mx+mw*0.75, my+98],  [mx+mw, my+38]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.drawCalloutCircle(g, mx + mw * 0.50, my + 150, 21, C.gold, t, 1);
+          } else if (cd.mode === "overbought") {
+            K.draw3DCurve(g, [[mx, my+170], [mx+mw*0.4, my+82], [mx+mw*0.72, my+48], [mx+mw, my+44]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+150], [mx+mw*0.4, my+62], [mx+mw*0.72, my+34], [mx+mw, my+32]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.draw3DCurve(g, [[mx, my+120], [mx+mw*0.4, my+32], [mx+mw*0.72, my+10], [mx+mw, my+16]], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+          } else {
+            K.draw3DCurve(g, [[mx, my+86], [mx+mw*0.45, my+48], [mx+mw*0.75, my+74],  [mx+mw, my+132]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+62], [mx+mw*0.45, my+44], [mx+mw*0.75, my+110], [mx+mw, my+172]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.drawCalloutCircle(g, mx + mw * 0.50, my + 54, 21, C.red, t, 1);
+          }
+          K.drawPill(g, cx + cw / 2, cy + ch - 46, cd.tag, {
+            fs: 25, border: "rgba(180,205,245,0.28)", fg: C.white, bg: "rgba(14,22,40,0.92)", padX: 18, padY: 8,
+          });
+        });
+        K.drawPill(g, 540, 1136, "口诀：20 以下看金叉 · 80 以上防死叉 · 50 中间少折腾", {
+          fs: 30, border: C.blue, fg: C.white, padX: 26, padY: 10,
+        });
+        drawDisclaimer();
+        g.restore();
+      }
+
+      /* v8 Verified Sideways vs Uptrend Dual-Scenario Card (3D Crystal Candles + 3D KDJ!) */
+      function drawDualCompare(t) {
+        const aIn = K.easeOut(K.inv(t, 223.15, 223.75));
+        const aOut = 1 - K.easeOut(K.inv(t, 248.65, 249.20));
+        const a = aIn * aOut;
+        if (a <= 0.01) return;
+        g.save();
+        g.globalAlpha = a;
+        g.fillStyle = "rgba(4, 7, 14, 0.93)";
+        g.fillRect(0, 0, 1080, 1440);
+        K.drawPill(g, 540, 132, "左右一对比就全懂：震荡超灵敏 vs 单边会钝化", {
+          fs: 32, border: C.red, fg: C.gold, padX: 28, padY: 12,
+        });
+
+        const leftHot = t >= 226.0 && t < 234.4;
+        const rightHot = t >= 234.4;
+        K.drawFrostedCard(g, 64,  212, 464, 834, { r: 22, border: leftHot ? C.green : "rgba(37,220,157,0.24)", lw: leftHot ? 2.6 : 1.6 });
+        K.drawFrostedCard(g, 552, 212, 464, 834, { r: 22, border: rightHot ? C.red : "rgba(242,59,99,0.28)", lw: rightHot ? 2.6 : 1.6 });
+
+        g.save();
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = `900 36px ${FONT}`;
+        g.fillStyle = C.green; g.fillText("剧本 A：横盘震荡", 296, 266);
+        g.fillStyle = C.redHi; g.fillText("剧本 B：单边大涨", 784, 266);
+        g.font = `600 24px ${FONT}`; g.fillStyle = "#9FB4D8";
+        g.fillText("价格在箱体里来回晃", 296, 308);
+        g.fillText("价格天天刷新 9 日新高", 784, 308);
+        g.restore();
+
+        const lx = 104, lw = 384;
+        const sideBars = [[448,412,true],[412,378,true],[378,422,false],[422,468,false],[468,424,true],[424,380,true],[380,426,false],[426,462,false]];
+        sideBars.forEach(([yo, yc, up], i) => K.draw3DCandle(g, lx + 26 + i * 48, yo, yc, Math.min(yo,yc)-10, Math.max(yo,yc)+10, 22, 6, up, {}));
+        K.drawKDJGrid(g, { x: lx, y: 562, w: lw - 42, h: 324 }, { minV: -5, maxV: 118, tickFs: 20, zoneTags: false });
+        K.draw3DCurve(g, [[lx,750],[lx+58,635],[lx+116,824],[lx+174,628],[lx+232,828],[lx+290,634],[lx+340,760]], C.gold, C.goldHi, C.goldDark, { lw: 7.0 });
+        K.draw3DCurve(g, [[lx,760],[lx+58,622],[lx+116,838],[lx+174,616],[lx+232,842],[lx+290,622],[lx+340,772]], C.white, "#FFF", C.whiteDark, { lw: 7.5 });
+        K.drawCalloutCircle(g, lx + 116, 836, 17, C.green, t, 1);
+        K.drawCalloutCircle(g, lx + 174, 620, 17, C.red, t, 1);
+
+        const rx = 592;
+        for (let i = 0; i < 8; i++) {
+          const yc = 478 - i * 17, yo = yc + 28;
+          K.draw3DCandle(g, rx + 26 + i * 48, yo, yc, yc - 10, yo + 8, 22, 6, true, { hot: i === 7 });
+        }
+        K.drawPill(g, rx + 266, 466, "48 → 65.3 元 (+36%)", { fs: 22, border: C.red, fg: C.redHi, padX: 12, padY: 6 });
+
+        const rGrid = K.drawKDJGrid(g, { x: rx, y: 562, w: lw - 42, h: 324 }, { minV: -5, maxV: 118, tickFs: 20, zoneTags: false });
+        K.draw3DCurve(g, [[rx,795],[rx+58,680],[rx+116,rGrid.yOf(89)],[rx+174,rGrid.yOf(95)],[rx+232,rGrid.yOf(97)],[rx+290,rGrid.yOf(97)],[rx+340,rGrid.yOf(98)]], C.gold, C.goldHi, C.goldDark, { lw: 7.0 });
+        K.draw3DCurve(g, [[rx,775],[rx+58,645],[rx+116,rGrid.yOf(96)],[rx+174,rGrid.yOf(98)],[rx+232,rGrid.yOf(98)],[rx+290,rGrid.yOf(98)],[rx+340,rGrid.yOf(98)]], C.white, "#FFF", C.whiteDark, { lw: 7.5 });
+        K.draw3DCurve(g, [[rx,742],[rx+58,rGrid.yOf(114)],[rx+116,rGrid.yOf(110)],[rx+174,rGrid.yOf(104)],[rx+232,rGrid.yOf(101)],[rx+290,rGrid.yOf(100)],[rx+340,rGrid.yOf(99)]], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+        K.drawPill(g, rx + 178, rGrid.yOf(50), "顶死 100 走平失灵！", { fs: 24, border: C.purple, fg: C.purpleHi, bg: "rgba(30,12,44,0.95)", padX: 14, padY: 7 });
+
+        K.drawPill(g, 296, 982, "20/80 精准抓转折 · 极灵敏 ✓", { fs: 25, border: C.green, fg: C.green, bg: "rgba(10,30,24,0.94)", padX: 16, padY: 8 });
+        K.drawPill(g, 784, 982, "高位钝化 · 单看极易看丢 ✗", { fs: 25, border: C.red,   fg: C.redHi, bg: "rgba(40,10,20,0.94)", padX: 16, padY: 8 });
+        K.drawPill(g, 540, 1126, "震荡行情看 KDJ · 单边大势别单看！", { fs: 31, border: C.gold, fg: C.gold, padX: 28, padY: 11 });
+        drawDisclaimer();
+        g.restore();
+      }
+
+      function render(t) {
+        g.clearRect(0, 0, 1080, 1440);
+        // Bottom cinema scrim so mobile subtitles ALWAYS read crisp
+        const botV = g.createLinearGradient(0, 1140, 0, 1440);
+        botV.addColorStop(0, "rgba(0,0,0,0)");
+        botV.addColorStop(0.45, "rgba(0,0,0,0.72)");
+        botV.addColorStop(1, "rgba(0,0,0,0.95)");
+        g.fillStyle = botV; g.fillRect(0, 1140, 1080, 300);
+        drawDisclaimer();
+        if (t < 0.60) return;
+
+        // ═══════════════ ACT 1 [0.56 -> 43.00s]: HOOK PARADOX ═══════════════
+        if (t < 12.60) {
+          K.drawPill(g, 540, 142, "真实实算模拟盘 · 上方 K 线 vs 下方 KDJ 副图", { fs: 31, border: C.blue, fg: C.white, padX: 26, padY: 10 });
+          K.drawLegendBar(g, 240, 1152, { fs: 28 });
+        } else if (t < 21.86) {
+          K.drawPill(g, 540, 142, "白 K 93.8 · 紫 J 飙破 114.7（超买警报拉满）", { fs: 31, border: C.purple, fg: C.purpleHi, bg: "rgba(30,10,44,0.94)", padX: 26, padY: 10 });
+          K.drawPill(g, 330, 390, "今日现价：48.0 元", { fs: 28, border: C.gold, fg: C.gold, padX: 20, padY: 8 });
+          K.drawLegendBar(g, 240, 1152, { fs: 28 });
+        } else if (t < 36.60) {
+          K.drawPill(g, 300, 340, "上方连涨 9 天：48.0 → 65.3 元 (+36%)", { fs: 28, border: C.red, fg: C.redHi, bg: "rgba(40,10,20,0.94)", padX: 22, padY: 9 });
+          K.drawPill(g, 540, 1138, "下方白 K / 黄 D 被 100 天花板压平纹丝不动", { fs: 30, border: C.gold, fg: C.gold, bg: "rgba(26,18,6,0.94)", padX: 24, padY: 9 });
+        } else if (t < 43.00) {
+          drawEditorialHeader("04 · KDJ 底层拆解", "4 分钟彻底看懂软件里的 KDJ 副图", "刻度区间", "0–100", C.purpleHi);
+
+        // ═══════════════ ACT 2 [43.00 -> 94.97s]: 10-FLOOR BUILDING RSV=90% ═══════════════
+        } else if (t < 63.70) {
+          drawEditorialHeader("承上启下 · 均线 vs KDJ", "均线算平均成本 · KDJ 量短线冷热", "核心周期", "9 天小楼", C.blue);
+        } else if (t < 89.20) {
+          drawEditorialHeader("10 层小楼算 RSV", "30 元地板 · 50 元楼顶 · 今日收盘 48 元", "RSV 高度", t >= 81.8 ? "90%" : "9 楼", C.blue);
+          if (t >= 68.5) K.drawPill(g, 285, 1118, "1 楼地板（9日最低）：30 元", { fs: 27, border: C.green, fg: C.greenHi, bg: "rgba(10,30,24,0.94)" });
+          if (t >= 71.2) K.drawPill(g, 285, 368,  "10 楼楼顶（9日最高）：50 元", { fs: 27, border: C.red, fg: C.redHi, bg: "rgba(40,10,20,0.94)" });
+          if (t >= 75.0) K.drawPill(g, 610, 444,  "今日站上 9 楼：48 元", { fs: 29, border: C.gold, fg: C.gold, glow: true });
+          if (t >= 81.8) K.drawPill(g, 792, 1118, "18 ÷ 20 = 90% → 推上 90", { fs: 27, border: C.blue, fg: C.blueHi, bg: "rgba(10,24,42,0.94)" });
+        } else if (t < 94.97) {
+          const a = K.easeOut(K.inv(t, 89.20, 89.70)) * (1 - K.easeOut(K.inv(t, 94.40, 94.95)));
+          drawHeroQuote("一句大白话记住 KDJ", "不管你赚没赚钱", "只量今天站在 9 天小楼的第几层", "RSV = (收盘 − 9日低) ÷ (9日高 − 9日低) × 100", C.blue, a);
+
+        // ═══════════════ ACT 3 [94.97 -> 148.35s]: ROADMAP + WHITE K / GOLD D / PURPLE J ═══════════════
+        } else if (t < 103.50) {
+          drawRoadmap(t - 94.97);
+        } else if (t < 111.50) {
+          K.drawPill(g, 540, 146, "软件里的 KDJ，为啥要画白、黄、紫三条线？", { fs: 32, border: C.purple, fg: C.white, padX: 28, padY: 11 });
+          K.drawLegendBar(g, 240, 1152, { fs: 28 });
+        } else if (t < 120.80) {
+          drawEditorialHeader("三线分工 ① · 白 K 线", "1/3 新 RSV + 2/3 旧 K 滚算", "定位", "白色快线", C.white);
+        } else if (t < 127.70) {
+          drawEditorialHeader("三线分工 ② · 黄 D 线", "把白 K 线再平滑一遍压阵脚", "定位", "黄色慢线", C.gold);
+        } else if (t < 141.50) {
+          K.drawPill(g, 540, 142, "三线分工 ③ · 紫 J 线 = 3K − 2D（急性子）", { fs: 31, border: C.purple, fg: C.purpleHi, bg: "rgba(30,10,44,0.94)", padX: 26, padY: 10 });
+          if (t >= 135.2) K.drawPill(g, 540, 1142, "唯一能捅破 100 或跌穿 0 轴变成负数的线！", { fs: 30, border: C.purple, fg: C.white, padX: 24, padY: 9 });
+        } else if (t < 148.35) {
+          K.drawPill(g, 540, 146, "白快 · 黄慢 · 紫急性子，短线力道一眼看清", { fs: 32, border: C.gold, fg: C.gold, padX: 28, padY: 10 });
+          K.drawLegendBar(g, 240, 1152, { fs: 28 });
+
+        // ═══════════════ ACT 4 [148.35 -> 196.12s]: 4 CLASSIC SIGNALS + 2x2 CHEAT SHEET ═══════════════
+        } else if (t < 165.80) {
+          drawEditorialHeader("经典信号 ① · 超卖区", "白 K 黄 D 跌进 20 绿线以下，紫 J 破 0", "实算紫 J", "-7.3", C.green);
+          if (t >= 159.5) K.drawPill(g, 335, 1138, "紫 J 跌穿 0 轴（−7.3）· 短线跌过头", { fs: 28, border: C.purple, fg: C.purpleHi, bg: "rgba(30,10,44,0.94)" });
+        } else if (t < 173.30) {
+          K.drawPill(g, 540, 142, "经典信号 ② · 低位金叉（20 绿线附近）", { fs: 33, border: C.gold, fg: C.gold, padX: 28, padY: 11 });
+          K.drawPill(g, 540, 1142, "白 K 线由下利落穿破黄 D 线 · 卖压先松口", { fs: 29, border: C.gold, fg: C.white, bg: "rgba(26,18,6,0.94)" });
+        } else if (t < 179.70) {
+          K.drawPill(g, 540, 142, "经典信号 ③ · 超买区（80 红线以上）", { fs: 33, border: C.red, fg: C.redHi, padX: 28, padY: 11 });
+          K.drawPill(g, 540, 1142, "三线齐冲 80 上方红区 · 短线冲太猛随时歇口气", { fs: 29, border: C.red, fg: C.white, bg: "rgba(40,10,20,0.94)" });
+        } else if (t < 186.70) {
+          drawEditorialHeader("经典信号 ④ · 高位死叉", "80 上方，白 K 线反手下钻黄 D 线底下", "短线信号", "冲劲泄气", C.red);
+        } else if (t < 196.12) {
+          drawFourGrid(t);
+
+        // ═══════════════ ACT 5 [196.12 -> 259.82s]: RECAP + COLD WATER + DUAL COMPARE + 05 MACD ═══════════════
+        } else if (t < 211.40) {
+          drawEditorialHeader("四站体系合体", "K 线比分 · 量能人气 · 均线成本", "本期 KDJ", "短线冷热", C.blue);
+        } else if (t < 215.60) {
+          const a = K.easeOut(K.inv(t, 211.40, 211.90)) * (1 - K.easeOut(K.inv(t, 215.05, 215.55)));
+          drawHeroQuote("老规矩 · 清醒冷水", "最大硬伤：高位钝化", "副图天生被死死封在 0–100 之间", "强趋势天天创新高，白 K 黄 D 顶死天花板直接失灵", C.red, a);
+        } else if (t < 223.15) {
+          K.drawPill(g, 540, 142, "开头飙破 100 还涨 36% 的真相：高位钝化", { fs: 32, border: C.red, fg: C.gold, padX: 26, padY: 10 });
+          K.drawPill(g, 540, 1142, "刻度封死 0–100 · 单边大涨顶死天花板", { fs: 30, border: C.purple, fg: C.purpleHi, bg: "rgba(30,10,44,0.94)" });
+        } else if (t < 249.20) {
+          drawDualCompare(t);
+        } else {
+          // Pure cinema 3D Metallic 05 · MACD Teaser (NO duplicate "指标老掌柜" colliding with ending subtitle!)
+          K.drawPill(g, 540, 148, "下期解锁 · 05 MACD（管大趋势 + 测上涨力道）", { fs: 31, border: C.gold, fg: C.gold, padX: 28, padY: 11 });
+        }
+      }
+
+      window.addEventListener("hf-seek", e => render(e.detail.time));
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["hud"] = gsap.timeline({ paused: true });
+    })();
+  </script>
+</template>

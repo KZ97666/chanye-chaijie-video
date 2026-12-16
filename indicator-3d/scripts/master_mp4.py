@@ -36,8 +36,9 @@ def main():
     print(f"Pass 1 measured: {ii} LUFS | TP {tp} dB")
 
     af = (
-        f"loudnorm=I=-15.5:TP=-1.5:LRA=11:linear=true:"
-        f"measured_I={ii}:measured_TP={tp}:measured_LRA={lra}:measured_thresh={th}:offset={off}"
+        f"loudnorm=I=-15.5:TP=-2.0:LRA=11:linear=true:"
+        f"measured_I={ii}:measured_TP={tp}:measured_LRA={lra}:measured_thresh={th}:offset={off},"
+        f"alimiter=limit=-1.8dB:attack=5:release=50:level=disabled"
     )
     subprocess.check_call([
         "ffmpeg", "-y", "-hide_banner", "-i", args.src,

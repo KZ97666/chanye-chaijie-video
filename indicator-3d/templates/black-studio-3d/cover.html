@@ -1,0 +1,116 @@
+<template>
+  <style>
+    @font-face { font-family: "CoverCJK"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }
+    @font-face { font-family: "CoverCJK"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }
+    #root { position: absolute; inset: 0; width: 1080px; height: 1440px; overflow: hidden; font-family: "CoverCJK", sans-serif; }
+    #wrap { position: absolute; inset: 0; width: 1080px; height: 1440px; background: #000; }
+    img#bg { position: absolute; inset: 0; width: 1080px; height: 1440px; object-fit: cover; display: block; }
+    canvas#cov { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+  </style>
+  <div id="root" data-composition-id="cover" data-width="1080" data-height="1440">
+    <div id="wrap">
+      <img id="bg" src="assets/pilot_v9_cover_raw.png" alt="KDJ 3D Cover" />
+      <canvas id="cov" width="1080" height="1440" data-layout-allow-overflow></canvas>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const wrap = document.getElementById("wrap");
+      const cv = document.getElementById("cov");
+      const g = cv.getContext("2d");
+      const FONT = '"CoverCJK", "PingFang SC", sans-serif';
+
+      function rrect(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2);
+        g.beginPath();
+        g.moveTo(x + r, y);
+        g.arcTo(x + w, y, x + w, y + h, r);
+        g.arcTo(x + w, y + h, x, y + h, r);
+        g.arcTo(x, y + h, x, y, r);
+        g.arcTo(x, y, x + w, y, r);
+        g.closePath();
+      }
+
+      function drawPill(cx, cy, text, border, fg, bg, fs) {
+        g.save();
+        g.font = `900 ${fs}px ${FONT}`;
+        const tw = g.measureText(text).width;
+        const pw = tw + 48, ph = fs + 22;
+        rrect(cx - pw / 2, cy - ph / 2, pw, ph, ph / 2);
+        g.shadowColor = "rgba(0,0,0,0.85)"; g.shadowBlur = 18; g.shadowOffsetY = 6;
+        g.fillStyle = bg; g.fill();
+        g.shadowBlur = 0; g.shadowOffsetY = 0;
+        g.strokeStyle = border; g.lineWidth = 2.4; g.stroke();
+        g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText(text, cx, cy + 1);
+        g.restore();
+      }
+
+      function drawStaticCover() {
+        g.clearRect(0, 0, 1080, 1440);
+        const topV = g.createLinearGradient(0, 0, 0, 560);
+        topV.addColorStop(0, "rgba(0,0,0,0.82)");
+        topV.addColorStop(0.75, "rgba(0,0,0,0.35)");
+        topV.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = topV; g.fillRect(0, 0, 1080, 560);
+
+        g.save();
+        g.font = `400 28px ${FONT}`; g.fillStyle = "rgba(182, 192, 212, 0.62)";
+        g.textAlign = "left"; g.textBaseline = "middle";
+        g.fillText("本视频仅为知识科普，不构成任何投资建议", 52, 44);
+
+        rrect(84, 152, 206, 58, 14);
+        g.fillStyle = "#D65BFF"; g.fill();
+        g.font = `900 34px ${FONT}`; g.fillStyle = "#06080E";
+        g.textAlign = "center"; g.fillText("04 · KDJ", 187, 182);
+
+        g.textAlign = "left";
+        g.font = `700 34px ${FONT}`; g.fillStyle = "rgba(225, 232, 246, 0.88)";
+        g.fillText("指标老掌柜", 312, 182);
+
+        g.font = `900 94px ${FONT}`; g.fillStyle = "#F6F8FF";
+        g.fillText("KDJ 飙破 100", 84, 294);
+        g.shadowColor = "rgba(245, 194, 73, 0.38)"; g.shadowBlur = 28;
+        g.font = `900 106px ${FONT}`; g.fillStyle = "#F5C249";
+        g.fillText("凭啥还涨 36%？", 84, 412);
+        g.shadowBlur = 0;
+        g.font = `800 66px ${FONT}`; g.fillStyle = "#DCE8FF";
+        g.fillText("4 分钟看懂 KDJ 真相", 84, 514);
+        g.restore();
+
+        drawPill(286, 650, "连涨 9 天  +36%", "#F23B63", "#FF92AC", "rgba(32, 8, 16, 0.92)", 36);
+        drawPill(592, 1138, "J 飙破 114.7 · 顶死 100", "#F5C249", "#F5C249", "rgba(22, 16, 6, 0.92)", 34);
+
+        g.save();
+        g.textBaseline = "middle";
+        const yLeg = 1326;
+        [
+          { x: 185, col: "#F2F6FF", txt: "K 线 · 白" },
+          { x: 435, col: "#F5C249", txt: "D 线 · 黄" },
+          { x: 685, col: "#D65BFF", txt: "J 线 · 紫" },
+        ].forEach(it => {
+          g.fillStyle = it.col;
+          rrect(it.x, yLeg - 5, 32, 10, 5); g.fill();
+          g.font = `800 30px ${FONT}`; g.fillStyle = it.col; g.textAlign = "left";
+          g.fillText(it.txt, it.x + 44, yLeg);
+        });
+        g.restore();
+      }
+
+      drawStaticCover();
+      function render(t) {
+        if (t <= 0.56) wrap.style.opacity = "1";
+        else if (t >= 0.84) wrap.style.opacity = "0";
+        else {
+          const u = (t - 0.56) / 0.28;
+          const ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          wrap.style.opacity = (1 - ease).toFixed(4);
+        }
+      }
+      window.addEventListener("hf-seek", e => render(e.detail.time));
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["cover"] = gsap.timeline({ paused: true });
+    })();
+  </script>
+</template>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>KDJ EP04 v8 — 98分精修版（极简爆款封面 + 3D立体拉齐 + 10层小楼人话机关）</title>
+  <script src="assets/vendor/gsap.min.js"></script>
+  <script src="assets/ind_data.js"></script>
+  <script src="assets/kdj_engine.js"></script>
+  <style>
+    @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }
+    @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 1080px; height: 1440px; overflow: hidden; background: #050912; font-family: "CJKDisplay", sans-serif; }
+    #root { position: relative; width: 1080px; height: 1440px; overflow: hidden; }
+    canvas#c { position: absolute; inset: 0; width: 1080px; height: 1440px; display: block; }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="pilot_v8" data-width="1080" data-height="1440" data-duration="5" data-fps="24">
+    <canvas id="c" width="1080" height="1440" data-layout-allow-overflow></canvas>
+  </div>
+  <script>
+    (function () {
+      const cv = document.getElementById("c");
+      const g = cv.getContext("2d");
+      const K = window.KD, C = K.C;
+      const data = window.__IND_DATA;
+      const bars = data.bars;
+
+      function drawSubDockSample(text) {
+        g.save();
+        g.font = `900 54px ${K.FONT}`;
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = C.white;
+        g.fillText(text, 540, 1312);
+        g.restore();
+      }
+
+      /* ─── FRAME 0: v8 COVER (Ruthless Minimalism! 8 Bold 3D Red Candles + Bold 3D KDJ Curves + ONLY 2 Big Badges!) ─── */
+      function drawFrame0Cover() {
+        K.drawBackdrop(g, 0, { noDock: true, spotY: 430 });
+
+        // Top badge row (指标老掌柜)
+        g.save();
+        K.rrect(g, 84, 152, 206, 58, 14);
+        g.fillStyle = C.purple; g.fill();
+        g.font = `900 34px ${K.FONT}`; g.fillStyle = "#060912";
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("04 · KDJ", 187, 182);
+
+        g.textAlign = "left";
+        g.font = `700 34px ${K.FONT}`; g.fillStyle = "#9BB2DA";
+        g.fillText("指标老掌柜", 312, 182);
+
+        // Bold 3-line EP01-grade cover title!
+        g.font = `900 94px ${K.FONT}`; g.fillStyle = C.white;
+        g.fillText("KDJ 飙破 100", 84, 294);
+        g.shadowColor = "rgba(245, 194, 73, 0.36)"; g.shadowBlur = 28;
+        g.font = `900 106px ${K.FONT}`; g.fillStyle = C.gold;
+        g.fillText("凭啥还涨 36%？", 84, 412);
+        g.shadowBlur = 0;
+        g.font = `800 66px ${K.FONT}`; g.fillStyle = "#DCE8FF";
+        g.fillText("4 分钟看懂 KDJ 真相", 84, 514);
+        g.restore();
+
+        // Clean Dark Glass Stage (restrained hairline border, zero busy clutter!)
+        K.drawFrostedCard(g, 64, 584, 952, 720, { r: 28, border: "rgba(155, 190, 245, 0.22)" });
+
+        // Select ONLY 8 chunky milestone bars (Days 16,18,20,21,23,25,28,30) so EVERY 3D candle is HUGE & UNMISTAKABLE!
+        const coverDays = [16, 18, 20, 21, 23, 25, 28, 30];
+        const sub = coverDays.map(d => bars.find(b => b.day === d));
+        const chartX = 108, chartW = 770;
+        const xOf = (i) => chartX + 46 + (i / (sub.length - 1)) * (chartW - 92);
+
+        // --- TOP HALF: 8 CHUNKY 3D CRYSTAL RED CANDLES MARCHING STEEPLY UP! ---
+        const topY = 636, topH = 220;
+        const minP = 40.0, maxP = 67.5;
+        const yP = (p) => topY + (1 - (p - minP) / (maxP - minP)) * topH;
+
+        // Subtle golden pegging highlight zone behind Days 21..30 (idx 3..7)
+        const x21 = xOf(3), x30 = xOf(7);
+        g.save();
+        g.fillStyle = "rgba(245, 194, 73, 0.065)";
+        g.fillRect(x21 - 24, 616, (x30 - x21) + 54, 650);
+        g.strokeStyle = "rgba(245, 194, 73, 0.42)"; g.lineWidth = 2; g.setLineDash([8, 6]);
+        g.beginPath(); g.moveTo(x21 - 24, 626); g.lineTo(x21 - 24, 1262); g.stroke();
+        g.setLineDash([]);
+        g.restore();
+
+        sub.forEach((b, i) => {
+          const cx = xOf(i);
+          const yc = yP(b.c);
+          // Tall bold 3D crystal red body (44px wide, 12px 3D depth!) — unmistakable even in 2-inch thumbnail!
+          const bodyH = 44 + i * 3;
+          const yC2 = yc;
+          const yO2 = Math.min(topY + topH, yc + bodyH);
+          const isPeg = i >= 3;
+          K.draw3DCandle(g, cx, yO2, yC2, yC2 - 14, yO2 + 12, 46, 13, true, {
+            hot: i === 7,
+            alpha: isPeg ? 1.0 : 0.46,
+          });
+        });
+
+        // Clean thin glass divider with crisp micro-legend
+        g.save();
+        g.strokeStyle = "rgba(155, 190, 245, 0.18)"; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(96, 898); g.lineTo(984, 898); g.stroke();
+        K.drawLegendBar(g, 112, 926, { fs: 24 });
+        g.restore();
+
+        // --- BOTTOM HALF: HUGE BOLD 3D SCULPTED KDJ CURVES (White K / Gold D pinned flat at 100, Purple J rocketing ABOVE 100!) ---
+        const kdjBox = { x: chartX, y: 954, w: chartW, h: 304 };
+        const grid = K.drawKDJGrid(g, kdjBox, { minV: -4, maxV: 130, tickFs: 26, zoneTags: false, skip50: true });
+
+        // Smooth full sub-curve across Days 14..30 for silky KDJ motion aligned with x21..x30!
+        const dense = bars.slice(13, 30); // 17 days
+        const xDense = (i) => chartX + 46 + (i / (dense.length - 1)) * (chartW - 92);
+        const ptsD = dense.map((b, i) => [xDense(i), grid.yOf(b.d)]);
+        const ptsK = dense.map((b, i) => [xDense(i), grid.yOf(b.k)]);
+        const ptsJ = dense.map((b, i) => [xDense(i), grid.yOf(b.j)]);
+
+        K.draw3DCurve(g, ptsD, C.gold,   C.goldHi,   C.goldDark,   { lw: 10.5, glow: 6 });
+        K.draw3DCurve(g, ptsK, C.white,  "#FFFFFF",  C.whiteDark,  { lw: 11.5, glow: 8 });
+        K.draw3DCurve(g, ptsJ, C.purple, C.purpleHi, C.purpleDark, { lw: 10.5, glow: 10 });
+
+        // ONLY 2 HUGE, IMPOSSIBLE-TO-MISS HERO BADGES (0.3-second mobile thumbnail punch!)
+        // Badge 1 (Top): +36% surge right next to the climbing red candles!
+        K.drawPill(g, 286, 672, "连涨 9 天  +36%", {
+          fs: 38, border: C.red, fg: C.redHi, bg: "rgba(42, 10, 22, 0.96)", glow: true, padX: 26, padY: 12,
+        });
+        // Badge 2 (Bottom): J > 114.7 & Pegged at 100 right inside the KDJ chamber!
+        const xJPeak = xDense(4), yJPeak = grid.yOf(125.1);
+        K.drawCalloutCircle(g, xJPeak, yJPeak, 22, C.purple, 0, 1);
+        K.drawPill(g, 608, grid.yOf(48), "J 飙破 114.7 · 顶死 100", {
+          fs: 36, border: C.gold, fg: C.gold, bg: "rgba(28, 20, 8, 0.96)", glow: true, padX: 26, padY: 12,
+        });
+      }
+
+      /* ─── FRAME 1: ACT 2 RSV = 90% ("10-Floor Building" Metaphor + True 3D Crystal KDJ Column!) ─── */
+      function drawFrame1RSV() {
+        K.drawBackdrop(g, 1.2);
+        K.drawObsidianFloor(g, 1020);
+        K.drawPill(g, 540, 132, "一句人话懂 RSV：今天站在 9 天小楼的第几楼？", {
+          fs: 32, border: C.blue, fg: C.white, padX: 28, padY: 12,
+        });
+
+        const bars9 = data.rsv_demo.bars;
+        const x0 = 136, x1 = 768;
+        const yHigh = 326, yLow = 896; // 570px = 10 floors (57px/floor)
+        const yOf = (p) => yLow - ((p - 30.0) / 20.0) * (yLow - yHigh);
+        const y48 = yOf(48.0); // Floor 9!
+
+        // Subtle 10-floor architectural elevation lines inside the 9-day box!
+        g.save();
+        for (let fl = 0; fl <= 10; fl++) {
+          const yf = yLow - (fl / 10) * (yLow - yHigh);
+          g.strokeStyle = (fl === 0 || fl === 10 || fl === 9) ? "rgba(255,255,255,0)" : "rgba(130, 170, 235, 0.085)";
+          g.lineWidth = 1;
+          g.beginPath(); g.moveTo(x0, yf); g.lineTo(x1, yf); g.stroke();
+          if (fl === 0 || fl === 5 || fl === 9 || fl === 10) {
+            g.font = `700 22px ${K.FONT}`; g.textAlign = "right"; g.textBaseline = "middle";
+            g.fillStyle = fl === 10 ? C.redHi : (fl === 9 ? C.gold : (fl === 0 ? C.green : C.muted));
+            const lbl = fl === 10 ? "10楼" : (fl === 0 ? "地板" : `${fl}楼`);
+            g.fillText(lbl, x0 - 16, yf);
+          }
+        }
+
+        // Subtle cyan floor-to-9th-floor glass fill
+        const fillG = g.createLinearGradient(0, y48, 0, yLow);
+        fillG.addColorStop(0, "rgba(79, 194, 255, 0.16)");
+        fillG.addColorStop(1, "rgba(37, 220, 157, 0.04)");
+        g.fillStyle = fillG;
+        g.fillRect(x0, y48, x1 - x0, yLow - y48);
+
+        // 10F Roof (50元) & 1F Floor (30元) 3D solid metallic slabs!
+        g.fillStyle = "rgba(242, 59, 99, 0.85)"; g.fillRect(x0, yHigh - 3, x1 - x0 + 18, 6);
+        g.fillStyle = "rgba(37, 220, 157, 0.85)"; g.fillRect(x0, yLow - 3,  x1 - x0 + 18, 6);
+        g.restore();
+
+        // 9 Crisp 3D Crystal Candles inside the 10-floor building (Day 9 stands right at 9th floor = 48元!)
+        bars9.forEach((b, i) => {
+          const cx = x0 + 44 + i * 71;
+          const isLast = (i === bars9.length - 1);
+          K.draw3DCandle(g, cx, yOf(b.o), yOf(b.c), yOf(b.h), yOf(b.l), isLast ? 42 : 33, 10, b.c >= b.o, {
+            hot: isLast, yFloor: 1020, alpha: isLast ? 1 : 0.72,
+          });
+        });
+
+        // Clean direct badges: Floor 30 / Roof 50 / Standing on 9th Floor 48!
+        K.drawPill(g, 285, yHigh - 48, "楼顶（9日最高）：50 元", { fs: 27, border: C.red, fg: C.redHi, bg: "rgba(42,10,22,0.95)" });
+        K.drawPill(g, 285, yLow + 50,  "地板（9日最低）：30 元", { fs: 27, border: C.green, fg: C.greenHi, bg: "rgba(10,32,24,0.95)" });
+        K.drawPill(g, 560, y48 - 54,   "今日站在 9 楼：48 元", { fs: 29, border: C.gold, fg: C.gold, glow: true });
+
+        // Horizontal 3D projection bar linking Day 9 (9th floor) -> Right 3D Crystal KDJ Column!
+        const rx = 864;
+        g.save();
+        g.fillStyle = C.blue; g.shadowColor = C.blue; g.shadowBlur = 10;
+        g.fillRect(x0 + 44 + 8 * 71 + 26, y48 - 2.5, (rx - 26) - (x0 + 44 + 8 * 71 + 26), 5);
+        g.restore();
+
+        // Right: TRUE 3D EXTRUDED CRYSTAL GLASS KDJ COLUMN (matching 3D candles!)
+        K.drawFrostedCard(g, rx - 30, yHigh - 18, 174, yLow - yHigh + 36, { r: 22, border: "rgba(155, 190, 245, 0.22)" });
+        // 3D Extruded Cyan Crystal Prism rising from 0 -> 90%!
+        K.draw3DCrystalPrism(g, rx - 8, y48, 44, yLow - y48, 13, {});
+
+        // Right-side KDJ scale ticks (100/80/50/20/0)
+        g.save();
+        g.font = `800 26px ${K.NUM_FONT}`; g.textAlign = "left"; g.textBaseline = "middle";
+        [[100, C.red], [80, C.redHi], [50, C.muted], [20, C.green], [0, C.muted]].forEach(([v, col]) => {
+          const yv = yLow - (v / 100) * (yLow - yHigh);
+          g.fillStyle = col; g.fillText(String(v), rx + 62, yv);
+        });
+        g.restore();
+
+        K.drawPill(g, rx + 48, yHigh - 58, "RSV = 90%", { fs: 30, border: C.blue, fg: C.blueHi, glow: true, padX: 20, padY: 9 });
+
+        // Unforgettable 1-line mental math summary
+        K.drawPill(g, 540, 1112, "30 到 50 共 20 元 · 站上 9 楼 → 18 ÷ 20 = 90%", {
+          fs: 31, border: C.gold, fg: C.gold, bg: "rgba(28, 20, 8, 0.95)", padX: 28, padY: 12,
+        });
+        drawSubDockSample("就像 10 层小楼，今天站到了 9 楼");
+      }
+
+      /* ─── FRAME 2: ACT 4 LOW-ZONE GOLDEN CROSS (Sculpted 3D Metallic Tubes + Floor Reflection!) ─── */
+      function drawFrame2GoldenCross() {
+        K.drawBackdrop(g, 2.2);
+        K.drawObsidianFloor(g, 1020);
+        K.drawPill(g, 540, 132, "经典剧本 ② · 低位金叉（20 绿线下方）", {
+          fs: 33, border: C.gold, fg: C.gold, padX: 30, padY: 12,
+        });
+        K.drawLegendBar(g, 256, 210, { fs: 28 });
+
+        const sub = bars.slice(3, 18); // Days 4..18
+        const box = { x: 76, y: 274, w: 874, h: 682 };
+        const grid = K.drawKDJGrid(g, box, { minV: -15, maxV: 128, tickFs: 28 });
+        const xOf = (i) => box.x + 28 + (i / (sub.length - 1)) * (box.w - 56);
+
+        const ptsD = sub.map((b, i) => [xOf(i), grid.yOf(b.d)]);
+        const ptsK = sub.map((b, i) => [xOf(i), grid.yOf(b.k)]);
+        const ptsJ = sub.map((b, i) => [xOf(i), grid.yOf(b.j)]);
+
+        // True sculpted 3D cylindrical tubes with real cast shadow & floor reflection!
+        K.draw3DCurve(g, ptsD, C.gold,   C.goldHi,   C.goldDark,   { lw: 10.5, glow: 5, yFloor: 1020 });
+        K.draw3DCurve(g, ptsK, C.white,  "#FFFFFF",  C.whiteDark,  { lw: 11.0, glow: 6, yFloor: 1020 });
+        K.draw3DCurve(g, ptsJ, C.purple, C.purpleHi, C.purpleDark, { lw: 10.0, glow: 8, yFloor: 1020 });
+
+        // Point 1: Day 7 Purple J dips BELOW 0 (-7.3)!
+        const x7 = xOf(3), y7 = grid.yOf(-7.3);
+        K.drawCalloutCircle(g, x7, y7, 23, C.purple, 0.5, 1);
+        K.drawPill(g, x7 + 20, y7 + 78, "紫 J 跌穿 0 轴（−7.3）", {
+          fs: 28, border: C.purple, fg: C.purpleHi, bg: "rgba(30,12,44,0.95)", padX: 20, padY: 9,
+        });
+
+        // Point 2: Day 12.6 Golden Cross (White K crosses UP over Gold D!)
+        const xGC = (xOf(8) + xOf(9)) * 0.5, yGC = grid.yOf(8.8);
+        K.drawCalloutCircle(g, xGC, yGC, 32, C.gold, 1.0, 1);
+        K.drawPill(g, xGC + 205, yGC + 94, "低位金叉：白 K 上穿黄 D", {
+          fs: 30, border: C.gold, fg: C.gold, bg: "rgba(28,20,8,0.95)", glow: true, padX: 22, padY: 10,
+        });
+        g.save();
+        g.strokeStyle = C.gold; g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(xGC + 24, yGC + 24); g.lineTo(xGC + 78, yGC + 66); g.stroke();
+        g.restore();
+
+        drawSubDockSample("在 20 附近，白 K 线由下穿破黄 D 线");
+      }
+
+      /* ─── FRAME 3: ACT 4 FOUR SIGNALS 2x2 CHEAT SHEET (Restrained Glass Cards + Zero Overlap on 20/80!) ─── */
+      function drawFrame3FourGrid() {
+        K.drawBackdrop(g, 3.2);
+        K.drawPill(g, 540, 132, "10 秒记住 KDJ 四大经典信号", {
+          fs: 34, border: C.gold, fg: C.gold, padX: 32, padY: 12,
+        });
+
+        const cards = [
+          { title: "① 超卖区（20 以下）", tag: "跌过头，紫 J 甚至破 0", col: C.green, mode: "oversold" },
+          { title: "② 低位金叉（20 附近）", tag: "白 K 上穿黄 D，先松口", col: C.gold, mode: "gold" },
+          { title: "③ 超买区（80 以上）", tag: "冲过头，三线顶进红区", col: C.red, mode: "overbought" },
+          { title: "④ 高位死叉（80 上方）", tag: "白 K 下钻黄 D，泄了气", col: C.purple, mode: "death" },
+        ];
+
+        cards.forEach((cd, idx) => {
+          const colIdx = idx % 2, rowIdx = Math.floor(idx / 2);
+          const cx = 64 + colIdx * 484, cy = 208 + rowIdx * 448;
+          const cw = 468, ch = 420;
+          // Restrained Apple dark glass card (subtle warm gold highlight on active card ②, zero neon!)
+          K.drawFrostedCard(g, cx, cy, cw, ch, {
+            r: 22,
+            border: idx === 1 ? "rgba(245, 194, 73, 0.72)" : "rgba(155, 190, 245, 0.16)",
+            lw: idx === 1 ? 2.4 : 1.5,
+          });
+
+          g.save();
+          g.font = `800 32px ${K.FONT}`; g.fillStyle = cd.col;
+          g.textAlign = "center"; g.textBaseline = "middle";
+          g.fillText(cd.title, cx + cw / 2, cy + 48);
+
+          // Leave 52px clean gutter on right for 20 / 80 numeral so NO curve EVER touches the digit!
+          const mx = cx + 38, my = cy + 96, mw = cw - 112, mh = 212;
+          const isLow = (cd.mode === "oversold" || cd.mode === "gold");
+          const yRef = isLow ? my + mh * 0.56 : my + mh * 0.42;
+
+          g.strokeStyle = isLow ? "rgba(37,220,157,0.58)" : "rgba(242,59,99,0.58)";
+          g.lineWidth = 2.2; g.setLineDash([8, 6]);
+          g.beginPath(); g.moveTo(mx, yRef); g.lineTo(mx + mw, yRef); g.stroke();
+          g.setLineDash([]);
+
+          // 20 / 80 digit cleanly outside right end of dashed rail — 100% ZERO COLLISION!
+          g.font = `800 24px ${K.NUM_FONT}`; g.fillStyle = isLow ? C.green : C.redHi;
+          g.textAlign = "left"; g.textBaseline = "middle";
+          g.fillText(isLow ? "20" : "80", mx + mw + 12, yRef);
+          g.restore();
+
+          if (cd.mode === "oversold") {
+            K.draw3DCurve(g, [[mx, my+38], [mx+mw*0.4, my+132], [mx+mw*0.72, my+164], [mx+mw, my+146]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+60], [mx+mw*0.4, my+152], [mx+mw*0.72, my+178], [mx+mw, my+158]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.draw3DCurve(g, [[mx, my+90], [mx+mw*0.4, my+182], [mx+mw*0.72, my+204], [mx+mw, my+168]], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+          } else if (cd.mode === "gold") {
+            K.draw3DCurve(g, [[mx, my+118], [mx+mw*0.45, my+158], [mx+mw*0.75, my+134], [mx+mw, my+80]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+142], [mx+mw*0.45, my+162], [mx+mw*0.75, my+98],  [mx+mw, my+38]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.drawCalloutCircle(g, mx + mw * 0.50, my + 150, 21, C.gold, 0, 1);
+          } else if (cd.mode === "overbought") {
+            K.draw3DCurve(g, [[mx, my+170], [mx+mw*0.4, my+82], [mx+mw*0.72, my+48], [mx+mw, my+44]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+150], [mx+mw*0.4, my+62], [mx+mw*0.72, my+34], [mx+mw, my+32]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.draw3DCurve(g, [[mx, my+120], [mx+mw*0.4, my+32], [mx+mw*0.72, my+10], [mx+mw, my+16]], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+          } else {
+            K.draw3DCurve(g, [[mx, my+86], [mx+mw*0.45, my+48], [mx+mw*0.75, my+74],  [mx+mw, my+132]], C.gold, C.goldHi, C.goldDark, { lw: 7.5 });
+            K.draw3DCurve(g, [[mx, my+62], [mx+mw*0.45, my+44], [mx+mw*0.75, my+110], [mx+mw, my+172]], C.white, "#FFF", C.whiteDark, { lw: 8.0 });
+            K.drawCalloutCircle(g, mx + mw * 0.50, my + 54, 21, C.red, 0, 1);
+          }
+
+          K.drawPill(g, cx + cw / 2, cy + ch - 46, cd.tag, {
+            fs: 25, border: "rgba(180,205,245,0.28)", fg: C.white, bg: "rgba(14,22,40,0.92)", padX: 18, padY: 8,
+          });
+        });
+
+        K.drawPill(g, 540, 1136, "口诀：20 以下看金叉 · 80 以上防死叉 · 50 中间少折腾", {
+          fs: 30, border: C.blue, fg: C.white, padX: 26, padY: 10,
+        });
+        drawSubDockSample("20 以下看金叉，80 以上防死叉");
+      }
+
+      /* ─── FRAME 4: ACT 5 SIDEWAYS vs UPTREND (Real 3D Candles on Top + Real 3D KDJ Below, Restrained Glass!) ─── */
+      function drawFrame4Compare() {
+        K.drawBackdrop(g, 4.2);
+        K.drawPill(g, 540, 132, "泼盆冷水：KDJ 震荡极灵敏，单边大涨会钝化！", {
+          fs: 33, border: C.red, fg: C.gold, padX: 28, padY: 12,
+        });
+
+        // Restrained dark glass cards (subtle top accent bar instead of gaudy full neon outline!)
+        K.drawFrostedCard(g, 64,  212, 464, 834, { r: 22, border: "rgba(37, 220, 157, 0.28)", lw: 1.8 });
+        K.drawFrostedCard(g, 552, 212, 464, 834, { r: 22, border: "rgba(242, 59, 99, 0.34)", lw: 1.8 });
+
+        g.save();
+        g.textAlign = "center"; g.textBaseline = "middle";
+        g.font = `900 36px ${K.FONT}`;
+        g.fillStyle = C.green; g.fillText("剧本 A：横盘震荡", 296, 266);
+        g.fillStyle = C.redHi; g.fillText("剧本 B：单边大涨", 784, 266);
+        g.font = `600 24px ${K.FONT}`; g.fillStyle = "#9FB4D8";
+        g.fillText("价格在箱体里来回晃", 296, 308);
+        g.fillText("价格天天刷新 9 日新高", 784, 308);
+        g.restore();
+
+        // --- LEFT UPPER: 8 Real 3D Sideways Oscillating Candles (Red up / Green down wave!) ---
+        const lx = 104, lw = 384;
+        const sideBars = [
+          [448, 412, true],  [412, 378, true],  [378, 422, false], [422, 468, false],
+          [468, 424, true],  [424, 380, true],  [380, 426, false], [426, 462, false],
+        ];
+        sideBars.forEach(([yo, yc, up], i) => {
+          const cx = lx + 26 + i * 48;
+          K.draw3DCandle(g, cx, yo, yc, Math.min(yo, yc) - 10, Math.max(yo, yc) + 10, 22, 6, up, {});
+        });
+
+        // --- LEFT LOWER: Real 3D KDJ Curves Oscillating Cleanly 20 <-> 80 ---
+        K.drawKDJGrid(g, { x: lx, y: 562, w: lw - 42, h: 324 }, { minV: -5, maxV: 118, tickFs: 20, zoneTags: false });
+        K.draw3DCurve(g, [
+          [lx, 750], [lx+58, 635], [lx+116, 824], [lx+174, 628], [lx+232, 828], [lx+290, 634], [lx+340, 760],
+        ], C.gold, C.goldHi, C.goldDark, { lw: 7.0 });
+        K.draw3DCurve(g, [
+          [lx, 760], [lx+58, 622], [lx+116, 838], [lx+174, 616], [lx+232, 842], [lx+290, 622], [lx+340, 772],
+        ], C.white, "#FFF", C.whiteDark, { lw: 7.5 });
+        K.drawCalloutCircle(g, lx + 116, 836, 17, C.green, 0, 1);
+        K.drawCalloutCircle(g, lx + 174, 620, 17, C.red,   0, 1);
+
+        // --- RIGHT UPPER: 8 Real 3D Red Breakout Candles Climbing Nonstop 48 -> 65.3 (+36%)! ---
+        const rx = 592;
+        for (let i = 0; i < 8; i++) {
+          const cx = rx + 26 + i * 48;
+          const yc = 478 - i * 17;
+          const yo = yc + 28;
+          K.draw3DCandle(g, cx, yo, yc, yc - 10, yo + 8, 22, 6, true, { hot: i === 7 });
+        }
+        K.drawPill(g, rx + 266, 466, "48 → 65.3 元 (+36%)", { fs: 22, border: C.red, fg: C.redHi, padX: 12, padY: 6 });
+
+        // --- RIGHT LOWER: Real 3D KDJ Smashed Flat at 100 Ceiling! ---
+        const rGrid = K.drawKDJGrid(g, { x: rx, y: 562, w: lw - 42, h: 324 }, { minV: -5, maxV: 118, tickFs: 20, zoneTags: false });
+        K.draw3DCurve(g, [
+          [rx, 795], [rx+58, 680], [rx+116, rGrid.yOf(89)], [rx+174, rGrid.yOf(95)], [rx+232, rGrid.yOf(97)], [rx+290, rGrid.yOf(97)], [rx+340, rGrid.yOf(98)],
+        ], C.gold, C.goldHi, C.goldDark, { lw: 7.0 });
+        K.draw3DCurve(g, [
+          [rx, 775], [rx+58, 645], [rx+116, rGrid.yOf(96)], [rx+174, rGrid.yOf(98)], [rx+232, rGrid.yOf(98)], [rx+290, rGrid.yOf(98)], [rx+340, rGrid.yOf(98)],
+        ], C.white, "#FFF", C.whiteDark, { lw: 7.5 });
+        K.draw3DCurve(g, [
+          [rx, 742], [rx+58, rGrid.yOf(114)], [rx+116, rGrid.yOf(110)], [rx+174, rGrid.yOf(104)], [rx+232, rGrid.yOf(101)], [rx+290, rGrid.yOf(100)], [rx+340, rGrid.yOf(99)],
+        ], C.purple, C.purpleHi, C.purpleDark, { lw: 7.5 });
+        K.drawPill(g, rx + 178, rGrid.yOf(50), "顶死 100 走平失灵！", { fs: 24, border: C.purple, fg: C.purpleHi, bg: "rgba(30,12,44,0.95)", padX: 14, padY: 7 });
+
+        K.drawPill(g, 296, 982, "20/80 精准抓转折 · 极灵敏 ✓", { fs: 25, border: C.green, fg: C.green, bg: "rgba(10,30,24,0.94)", padX: 16, padY: 8 });
+        K.drawPill(g, 784, 982, "高位钝化 · 单看极易看丢 ✗", { fs: 25, border: C.red,   fg: C.redHi, bg: "rgba(40,10,20,0.94)", padX: 16, padY: 8 });
+
+        K.drawPill(g, 540, 1126, "震荡行情看 KDJ · 单边大势别单看！", {
+          fs: 31, border: C.gold, fg: C.gold, padX: 28, padY: 11,
+        });
+        drawSubDockSample("震荡横盘极灵敏，单边大势容易钝化");
+      }
+
+      function render(t) {
+        const idx = Math.min(4, Math.max(0, Math.floor(t)));
+        if (idx === 0) drawFrame0Cover();
+        else if (idx === 1) drawFrame1RSV();
+        else if (idx === 2) drawFrame2GoldenCross();
+        else if (idx === 3) drawFrame3FourGrid();
+        else drawFrame4Compare();
+      }
+
+      window.addEventListener("hf-seek", e => render(e.detail.time));
+      render(0);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["pilot_v8"] = gsap.timeline({ paused: true });
+    })();
+  </script>
+</body>
+</html>
