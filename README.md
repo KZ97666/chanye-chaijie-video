@@ -1,52 +1,54 @@
-# 产业拆解视频 · 工业级多风格短视频生产管线
+# 四账号短视频工业生产总控仓（`chanye-chaijie-video`）
 
-先读[禁做项与定稿保护规则](_video-core/docs/VIDEO-REDLINES.md)，按[制作单](examples/heixiang/bef/brief.md)先写禁做项，再锁定保留项，最后列出允许改动的范围。新片独立设计，同片按时码修订。
-
-## 三账号制作入口
-
-先读[制片流程](_video-core/docs/DIRECTOR.md)和[新版口播手册](_video-core/docs/SCRIPT-PLAYBOOK.md)。[半只肥猫](feimao-3d/SKILL.md)负责技术取舍，[逻辑黑箱](references/heixiang/BEF.md)负责机制和口径，[胖虎的花房](panghu-huafang/SKILL.md)负责生活选择。明确要求[快拆](short-viral/SKILL.md)才用独立短版。自带预设按账号隔离。旧工程使用原始配置。可在仓库根目录运行 `python3 _video-core/scripts/director.py --help`。安装版音乐、片尾音频位于本机共享目录，克隆版需另备有授权素材。
-
-## 逻辑黑箱 · B＋E＋F 人物 IP & 真 3D 硬件拆解
-
-新片先走[《海外 AI》编导与验收流程](references/heixiang/PIPELINE.md)。空目录初始化会生成编导单。用 `python3 scripts/bef.py story --help` 查看检查、静音试排与时码复核命令。[逐段复盘](references/heixiang/FOUR-FILMS.md) · [选题与分镜方法](references/heixiang/PLAYBOOK.md)
-
-[导演决策、冲突复盘与免费 Blender 试镜](references/heixiang/DIRECTING.md) · [真 3D 硬件拆解与实录拟音手册](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md) · [全流程与调用命令](references/heixiang/BEF.md) · [出镜表示例](examples/heixiang/bef/ai.json) · [素材目录](examples/heixiang/bef/catalog.json) · [封面尺寸工具](examples/heixiang/bef/cover.html)
-
-可复用真 3D 与电影声效脚本：`scripts/blender_studio_lib.py`（黑棚条形光 HDRI + 90° 正交 PBR + `EdgeSplit` 防鼓包 CNC 建模）、`scripts/fetch_cc0_foley.py`（Openverse CC0 实录物理拟音拉取与起音分析）、`scripts/remaster_cinema_audio.py`（双段强律动 BGM 动态闪避 + 精准踩点拟音 + `-c:v copy` 无损音轨替换）。
-
-同片等时局部改画面先用 `bef.py lock` 指定认可版与允许帧区间，剪后用 `compare`。检查全片不扩大修改范围。新片先试一镜，默认关闭付费配音。下文通用账号的画幅、音色和风格预设不适用于逻辑黑箱。
-
-逻辑黑箱新配音统一用大壹 3.0。深度片使用 `heixiang-bef`。写实封面、场景人物和手办互动随内容安排。支持 4∶3、24 fps、大壹 3.0 配音和首帧半秒封面。克隆后可直接读取[随仓人物与动效素材](assets/heixiang/bef/README.md)，含静态形象、4 条净画面、74 个面部关键帧和带底图的封面工作台。
-
-```bash
-python3 scripts/bef.py list
-python3 scripts/bef.py check
-python3 scripts/bef.py init "$HOME/Movies/逻辑黑箱/项目/本期"
-```
+> **单一真相源**：四账号隔离生产管线、共享 `_video-core` 引擎与质检守门、防漂移一键同步与自动化测试。
+> - **守下限（禁做与执行审核层）**：[_video-core/docs/VIDEO-REDLINES.md](_video-core/docs/VIDEO-REDLINES.md) · [references/00-global-negative-list.md](references/00-global-negative-list.md)
+> - **拉上限（传播力 × 深度 × 惊喜感）**：[_video-core/docs/CREATIVE-EXCELLENCE.md](_video-core/docs/CREATIVE-EXCELLENCE.md) · [_video-core/docs/DIRECTOR.md](_video-core/docs/DIRECTOR.md) · [_video-core/docs/SCRIPT-PLAYBOOK.md](_video-core/docs/SCRIPT-PLAYBOOK.md)
 
 ---
 
-## 一、共享工业级流水线底座（`_video-core/` · 2026-12-08 升级）
+## 一、四账号 × 六条在役管线总控表（严禁跨号混署、混音色）
 
-将底层视觉引擎、配音分块、字幕生成、脚手架装配、音效混音与响度母带全部脚本化，**单文件硬限 ≤220 行、支持 45 秒短片与 3–4 分钟长片（自动划 8–12 幕）永不卡死断流**：
-
-- **4 个自动化流水线脚本（[`_video-core/scripts/`](./_video-core/scripts/)）**：
-  - `vo_batch.py`：按账号调用豆包语音合成（逻辑黑箱大壹 3.0、半只肥猫刘飞 3.0、胖虎小何 2.0）（长段 >210 字自动按句分块合成、45s 超时 + 3 次重试 + Hash 缓存复用），自动输出含全局时间戳与智能分幕建议的 `timeline.json` 以及自动语义断句的 `assets/captions.js`。
-  - `scaffold_video.py`：一键拷贝静态 `core.js`、`engine.js`、`gsap.min.js`、BGM，生成极薄 23 行 `stage.html`、41 行二分查找字幕层 `captions.html`、第 0 帧内置公司名封面 `cover.html`、`index.html` 与全部 `assets/act01.js..actNN.js` 桩文件（通吃 `3:4` / `9:16` / `16:9`）。
-  - `mix_sfx.py`：内置 24 种电影级 + 趣味/RPG 拟音，一次合成整轨 `sfx.wav`，并支持自动循环/裁剪 BGM 且在核心反转前精准切出 `0.25s` 真空静音。
-  - `verify_ship.py`：一键守门（拦截 >260 行大文件 / `Math.random` / 废标签 / 胖虎串台词）+ `hyperframes check` + `--snapshot` 自动抽帧拼图 + `--render --auto-master` 渲染 30fps MP4、自动压 `-15 LUFS` 母带并导出第 0 帧 `cover.png`。
-- **15 套静态预置 Canvas 2D 引擎 + 通用多幕运行时（[`_video-core/engines/`](./_video-core/engines/)）**：
-  - **7 套产业视频引擎（[`INDUSTRY-ENGINES-API.md`](./_video-core/docs/INDUSTRY-ENGINES-API.md)）**：`news-blackgold`（黑金新闻）/ `factory-3d`（浅色 3D 微缩工厂）/ `editorial-collage`（Vox 纪实桌面拼贴）/ `physics-sandbox`（物理机关弹珠沙盒）/ `exploded-hardware`（Apple 级 3D 硬件爆炸解剖）/ `geo-tactical-map`（电影级 3D 地图与航线推演）/ `boardgame-diorama`（微缩桌游黏土棋盘）。
-  - **8 套胖虎全代码引擎（[`PANGHU-ENGINES-API.md`](./_video-core/docs/PANGHU-ENGINES-API.md)）**：`comic-history` / `rubber-hose` / `pixel-rpg` / `isometric-picture-book` / `ipad-sketch` / `stick-explainer` / `marker-paper` / `sketchnote`。
+| 账号 | 管线名（预设 ID） | 画幅 / 帧率 | 封面 / 片尾 | 锁定音色（豆包） | 视觉与编导核心 | 手册入口 |
+|---|---|---|---|---|---|---|
+| **半只肥猫** | **黑棚科技大片** (`feimao-3d`) | `16:9` (`1920×1080`) · `30 fps` | 第 0 帧内置 16:9（居中 3:4 安全区）· **锁定 4s 硅晶圆片尾** | **刘飞 3.0** 原速 (`rate=0`) | `black-studio-cinema.js` v9.0 + `cinema-webgl.js` + Blender 4.5 真 3D | [feimao-3d/SKILL.md](feimao-3d/SKILL.md) |
+| **半只肥猫** | **商业正片** (`feimao-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s` · 不强挂 4s 片尾） | **刘飞 3.0** 原速 (`rate=0`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + Blender 4.5 真 3D | [feimao-3d/references/BEF.md](feimao-3d/references/BEF.md) |
+| **逻辑黑箱** | **深度正片** (`heixiang-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s`） | **大壹 3.0** (`rate=2`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + Blender 4.5 真 3D | [references/heixiang/BEF.md](references/heixiang/BEF.md) |
+| **逻辑黑箱** | **产业快拆** (`feimao-short`) | `3:4` (`1080×1440`) · `30 fps` | `0.55s` 内置公司名封面 · 尾帧 `0.5s` 干脆结束 | **大壹 3.0** (`rate=5`) | 7 大预置视觉引擎（S1–S7 日更防撞风） | [short-viral/SKILL.md](short-viral/SKILL.md) |
+| **胖虎的花房** | **趣味手绘财经** (`panghu`) | `9:16` / `16:9` · `30 fps` | `0.60s` 内置封面 · 干脆收口 | **小何 2.0** (`rate=3`) | 8 套手绘引擎 + Q 版涂鸦日更路线 | [panghu-huafang/SKILL.md](panghu-huafang/SKILL.md) |
+| **指标老掌柜** | **3D 指标科普 2.0** (`indicator-3d`) | `3:4` (`1080×1440`) · `24 fps` | 极简 2 行 3D 封面 | **大壹 3.0** 三情绪 | 黑棚真 3D 电影版 / 水晶图解版 + 无框小白细引线 HUD | [indicator-3d/SKILL.md](indicator-3d/SKILL.md) |
 
 ---
 
-## 二、验收
+## 二、极简五步执行流（所有新片通用）
 
-使用上方对应账号的入口。自动初筛不能取代人工看听。运行 `python3 -m unittest discover -s tests` 验证制片工具。
+1. **定界与蓝图**：先 3 行锁定边界（禁做 / 保留 / 唯一范围），再填完 [CREATIVE-EXCELLENCE.md](_video-core/docs/CREATIVE-EXCELLENCE.md) 的「惊喜与深度 6 格蓝图」。
+2. **台本与语音先行**：写 `script.md` → 跑 `qc.py` + `director.py` → 跑 `vo_batch.py`（默认 `--mock` 离线试排，授权后加 `--allow-paid-tts`）→ 实听专名读音切片，锁定词级时间轴。
+3. **样镜先行（Pilot Shot Gate）**：先做出全片最难/最惊艳的 1–2 个「哇塞镜」并看原尺寸 PNG，通过「零工程感 / 构图重心 / 镜头调度 / 惊喜感」四关后再铺全片分幕（单文件 `≤220 行`）。
+4. **合成与机器守门**：
+   - `heixiang-bef` / `feimao-bef`（逻辑黑箱深度片 / 半只肥猫商业正片）：`python3 scripts/bef.py init "$p" [--profile feimao-bef]` → `story --check / --mock / --verify` → `plan` → `render` → `verify`（同片修订先 `bef.py lock` 再 `compare`）。
+   - `feimao-3d` / `feimao-short` / `panghu`：`scaffold_video.py` → `mix_sfx.py` → `verify_ship.py --snapshot --keyframes` → `--render --auto-master`。
+   - 真 3D 与电影拟音：`scripts/blender_studio_lib.py` + `scripts/fetch_cc0_foley.py` + `scripts/remaster_cinema_audio.py`（手册见 [BLENDER-3D-AND-AUDIO-PLAYBOOK.md](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)）。
+5. **号主发布一票否决终审（Owner Ship Gate）**：自动质检全绿只算工程下限；对照原尺寸帧与完整成片，站在号主视角裁决 `SHIP / REWORK / HOLD`，自己不敢点发布绝不硬交。
 
-## 三、本地凭证配置（不入库）
+---
+
+## 三、核心目录与防漂移同步
+
+- **`_video-core/`**：共享自动化底座（`vo_batch.py` / `scaffold_video.py` / `mix_sfx.py` / `verify_ship.py` / `visual_check.py` / `director.py`）、19 个在役引擎（7 套产业 + 8 套胖虎 + `black-studio-cinema` / `cinema-webgl` / `cinema-v8` / `core`）与规范手册。
+- **`scripts/`**：BEF 编导/锁定/合成工具（`bef.py` / `hx_story.py` / `bef_media.py` / `bef_revision.py`）、Blender 真 3D 与电影声效库、以及**一键防漂移同步工具 `sync_workspace.py`**。
+- **防漂移一键体检与同步（消除仓库与本机 `~/.gemini/config/skills/` 漂移）**：
+  ```bash
+  python3 scripts/sync_workspace.py --check   # 检查仓库与本机 skills/rules 是否一致
+  python3 scripts/sync_workspace.py --to-skills  # 仓库 → 本机 skills/rules 单向同步（保留本地私有目录与路径差异）
+  python3 -m unittest discover -s tests       # 跑全套离线单元测试
+  ```
+
+---
+
+## 四、本地凭证配置（严禁入库）
+
 将豆包语音大模型 API Key 写入 `~/.config/vo/doubao.env`（`chmod 600`）：
 ```bash
 DOUBAO_API_KEY=你的API_Key
 ```
+个人肖像私有库保留在本机 `~/.gemini/private-ip/`，严禁提交到任何 Git 仓库。

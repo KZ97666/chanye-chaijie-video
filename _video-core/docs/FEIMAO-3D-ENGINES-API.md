@@ -1,7 +1,7 @@
 # 半只肥猫 · 16:9 黑棚电影动效引擎 API 速查表（`window.STUDIO` v9.0 + `window.CINEMA_FX`）
 
 > **v9.0 唯一默认主力架构**：`black-studio-cinema.js`（`window.STUDIO` v9.0）+ `cinema-webgl.js`（`window.CINEMA_FX`），由 `scaffold_video.py --profile feimao-3d --style black-studio-cinema` 自动拷贝并接入锁定 4 秒硅晶圆金属片尾。
-> **红线提醒**：旧版 `core3d.js` / `hardware-3d-pro.js` 等低面数代码手搓 Three.js 积木引擎**严禁**与黑棚写实摄影混剪（已由 `verify_ship.py` `[ANTI_LOWPOLY]` 自动拦截）；详细负面 PPT 模板黑名单见 `_video-core/docs/ANTI-PPT-AND-QUALITY-SPEC.md`。
+> **红线提醒**：旧版低面数代码 Three.js 积木引擎（`core3d.js` / `hardware-3d-pro.js` / `factory-3d-pro.js` / `micro-physics-3d.js` / `cinema-v7.js`）及备选大壹音色 `feimao-3d-h3` 已彻底清除防误触，`verify_ship.py` `[ANTI_LOWPOLY]` 仍保留底线拦截；详细负面 PPT 模板黑名单见 `_video-core/docs/ANTI-PPT-AND-QUALITY-SPEC.md`。
 
 ---
 

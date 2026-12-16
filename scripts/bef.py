@@ -10,7 +10,7 @@ import subprocess
 import sys
 import tempfile
 
-from hx_story import story, active
+from hx_story import story, active, resolve_profile, BEF_PROFILES
 from bef_revision import checked_plan, compare_cut, lock
 from bef_media import audit, inspect_video, render, verify, validate
 
@@ -124,10 +124,15 @@ def show_constraints():
           sep="\n", file=sys.stderr, flush=True)
 
 
-def init(project):
+def init(project, profile=None):
     project.mkdir(parents=True, exist_ok=True)
     if not any(x.name != ".DS_Store" for x in project.iterdir()):
-        (project/"director.json").write_text((EXAMPLE/"director.template.json").read_text())
+        raw = (EXAMPLE/"director.template.json").read_text(encoding="utf-8")
+        if profile == "feimao-bef":
+            tpl = json.loads(raw)
+            ordered = {"profile": "feimao-bef", **tpl}
+            raw = json.dumps(ordered, ensure_ascii=False, indent=2) + "\n"
+        (project/"director.json").write_text(raw, encoding="utf-8")
     for name, text in {
         "bef.json": '{"shots": []}\n',
         "script.md": "【1 开场】\n\n【2 机制】\n\n【3 回答】\n",
@@ -145,6 +150,7 @@ def main():
     sub = cli.add_subparsers(dest="cmd", required=True)
     board = sub.add_parser("story", help="新片编导单、逐词分镜、拟音点和复查时码")
     board.add_argument("project", type=Path)
+    board.add_argument("--profile", choices=list(BEF_PROFILES), default=None, help="BEF 账号预设（默认自动识别或 heixiang-bef）")
     mode = board.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="配音前仅检查台本、证据和问题回收")
     mode.add_argument("--mock", action="store_true", help="新目录静音试排，自动编译并装配")
@@ -164,6 +170,8 @@ def main():
         task = sub.add_parser(cmd)
         if cmd in {"init","plan","render"}:
             task.add_argument("project", type=Path)
+        if cmd in {"init", "render", "verify"}:
+            task.add_argument("--profile", choices=list(BEF_PROFILES), default=None, help="BEF 账号预设（默认逻辑黑箱 heixiang-bef，半只肥猫商业正片用 feimao-bef）")
         if cmd == "render":
             task.add_argument("--preview", action="store_true", help="允许静音预演和分幕占位")
         if cmd == "verify":
@@ -174,11 +182,11 @@ def main():
     if args.cmd in {"init", "plan", "render", "lock", "story"}:
         show_constraints()
     if args.cmd == "story":
-        story(args.project, args.check, args.mock, args.verify)
+        story(args.project, args.check, args.mock, args.verify, profile=args.profile)
         print("编导结构检查通过。来源真伪、成片画面与声音须另行核实。")
         return
     if args.cmd in {"plan", "render"} and active(args.project):
-        story(args.project, verify=True)
+        story(args.project, verify=True, profile=getattr(args, "profile", None))
     if args.cmd == "lock":
         return lock(args.project,args.approved,args.allow,args.why)
     if args.cmd == "compare":
@@ -193,7 +201,7 @@ def main():
             print(key, x["mode"], x["label"], x.get("usage", ""), x.get("frames", ""),
                   "✓" if (home / x["file"]).is_file() else "未安装")
     elif args.cmd == "init":
-        init(args.project)
+        init(args.project, profile=args.profile)
     elif args.cmd == "install":
         if home.is_relative_to(ROOT):
             raise ValueError("请将私人素材安装在仓库之外")
@@ -205,12 +213,13 @@ def main():
             raise ValueError("工程目录不存在")
         if (args.movie.parent/"revision.json").exists() and project.resolve()!=args.movie.parent.resolve():
             raise ValueError("候选片目录已有修改锁，请在该目录验证")
+        active_profile = resolve_profile(project, args.profile)
         if active(project):
-            story(project, verify=True)
+            story(project, verify=True, profile=active_profile)
         revision_of = None
         if (project/"revision.json").is_file():
             revision_of = compare_cut(project,args.movie)["approved"]
-        audit(args.movie, project, "heixiang-bef",revision_of=revision_of)
+        audit(args.movie, project, active_profile, revision_of=revision_of)
     else:
         items = check(home)
         if args.cmd == "check":
@@ -221,7 +230,8 @@ def main():
         validate(items, shots, count)
         print(f"{count} 帧 · {len(shots)} 个出镜区间")
         if args.cmd == "render":
-            render(p, items, shots, home / "动效素材包/字体/heavy.otf", args.preview)
+            active_profile = resolve_profile(p, args.profile)
+            render(p, items, shots, home / "动效素材包/字体/heavy.otf", args.preview, profile=active_profile)
 
 
 if __name__ == "__main__":

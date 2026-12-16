@@ -32,6 +32,14 @@ HEIXIANG_VOICE = dict(
     bgm="01-tech-live.mp3", bgm_vol=0.14, cover_dur=0.60, tail_pad=0.50,
     context="像和一位朋友当面核对一笔账，平静、自然、有轻重。数字连着单位读清，换分母前略停，结论收稳，不要播音腔或刻意压嗓。",
 )
+FEIMAO_BEF_PROFILES = frozenset(("feimao-bef",))
+FEIMAO_BEF_VOICE = dict(
+    api_version="v3", model="doubao-seed-tts-3.0",
+    speaker="multi_male_liufei2_v3_uranus_bigtts",
+    rate=0, lufs=-15.0, gap=0.30, studio_eq=True,
+    bgm="", bgm_vol=0.14, cover_dur=0.10, tail_pad=0.60,
+    context="就像你坐在麦克风前跟懂行的朋友录一期科技播客，语速松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊明白一件硬核的事，绝对不要念稿子、不要播音腔",
+)
 
 PROFILES = {
     # Legacy names identify the layout, not the account.
@@ -40,6 +48,7 @@ PROFILES = {
         context="像对朋友解释一个刚发现的反差，轻快自然。数字和单位连读，关键差额稍慢，句尾收住，不喊口号，不要播音腔。"),
     # First 12 frames overlap the voice lead-in. Preserve the BEF timing.
     "heixiang-bef": dict(HEIXIANG_VOICE, cover_dur=0.10, tail_pad=0.60, bgm=""),
+    "feimao-bef": dict(FEIMAO_BEF_VOICE),
     "panghu": {
         "api_version": "v2",
         "model": "seed-tts-2.0",
@@ -66,20 +75,6 @@ PROFILES = {
         "bgm_vol": 0.30,
         "studio_eq": True,
         "context": "就像你坐在麦克风前跟懂行的朋友录一期科技播客，语速松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊明白一件硬核的事，绝对不要念稿子、不要播音腔",
-    },
-    "feimao-3d-h3": {
-        "api_version": "v3",
-        "model": "doubao-seed-tts-3.0",
-        "speaker": "multi_male_dayi_v3_uranus_bigtts",
-        "rate": 0,
-        "lufs": -15.0,
-        "gap": 0.30,
-        "cover_dur": 0.60,
-        "tail_pad": 0.60,
-        "bgm": "04-ambiment.mp3",
-        "bgm_vol": 0.30,
-        "studio_eq": True,
-        "context": "就像你坐在麦克风前跟懂行的朋友录一期深度科技播客，沉稳松弛自然，带一点真实的换气、连读和轻重变化，完全像随口聊透一件硬核的事，绝对不要念稿子、不要播音腔",
     },
 }
 
@@ -660,7 +655,12 @@ def main():
             override = getattr(args, key)
             if override is not None and override != HEIXIANG_VOICE[key]:
                 ap.error("逻辑黑箱固定使用豆包大壹 3.0，禁止旧模型或音色覆盖。")
-    if args.profile in HEIXIANG_PROFILES and not args.mock and not args.allow_paid_tts:
+    if args.profile in FEIMAO_BEF_PROFILES:
+        for key in ("speaker", "model", "api_version"):
+            override = getattr(args, key)
+            if override is not None and override != FEIMAO_BEF_VOICE[key]:
+                ap.error("半只肥猫商业正片（feimao-bef）固定使用豆包刘飞 3.0，禁止旧模型或音色覆盖。")
+    if args.profile in (HEIXIANG_PROFILES | FEIMAO_BEF_PROFILES) and not args.mock and not args.allow_paid_tts:
         ap.error("未启用付费语音。保留原声，离线试排用 --mock。")
     track = os.path.join(args.out, "assets/audio/timeline.json")
     if os.path.isfile(track):
@@ -673,7 +673,10 @@ def main():
         if args.profile in HEIXIANG_PROFILES and not old.get("mock") and any(
                 old.get(k) != HEIXIANG_VOICE[k] for k in ("speaker","model","api_version")):
             ap.error("旧配音保留。请在独立副本生成大壹 3.0 旁白。")
-    elif args.mock or args.profile in HEIXIANG_PROFILES:
+        if args.profile in FEIMAO_BEF_PROFILES and not old.get("mock") and any(
+                old.get(k) != FEIMAO_BEF_VOICE[k] for k in ("speaker","model","api_version")):
+            ap.error("旧配音保留。请在独立副本生成刘飞 3.0 旁白。")
+    elif args.mock or args.profile in (HEIXIANG_PROFILES | FEIMAO_BEF_PROFILES):
         import glob
         if glob.glob(os.path.join(args.out, "assets/audio/seg*.mp3")):
             ap.error("已有分段音频，试排请另开目录")

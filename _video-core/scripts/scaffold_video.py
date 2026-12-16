@@ -43,11 +43,8 @@ STYLE_THEMES = {
     "stick-explainer":        {"bg": "#F3F0EA", "accent": "#EB4A2A", "danger": "#24242C", "ink": "#24242C", "cap_bg": "rgba(36,36,44,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FF8A65", "bgm": "03-inspired.mp3", "serif": True},
     "marker-paper":           {"bg": "#FAF9F5", "accent": "#D62828", "danger": "#1D4ED8", "ink": "#1C1C1C", "cap_bg": "rgba(28,28,28,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
-    # 3D & Black-Studio Pro engines (半只肥猫 · 16:9 Cinema)
+    # Black-Studio Pro engine (半只肥猫 · 16:9 Cinema)
     "black-studio-cinema":    {"bg": "#000000", "accent": "#F5B94C", "danger": "#FB7185", "ink": "#F8FAFC", "cap_bg": "rgba(0,0,0,0.86)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": False, "cinema": True},
-    "hardware-3d-pro":        {"bg": "#070B12", "accent": "#38BDF8", "danger": "#F43F5E", "ink": "#F8FAFC", "cap_bg": "rgba(7,11,18,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
-    "factory-3d-pro":         {"bg": "#EFF3F8", "accent": "#F26419", "danger": "#DC2626", "ink": "#161A22", "cap_bg": "rgba(22,26,34,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#F26419", "bgm": "06-perspectives.mp3", "serif": False, "is3d": True, "light": True},
-    "micro-physics-3d":       {"bg": "#060A11", "accent": "#38BDF8", "danger": "#F59E0B", "ink": "#F8FAFC", "cap_bg": "rgba(6,10,17,0.88)", "cap_fg": "#F8FAFC", "cap_hl": "#FBBF24", "bgm": "04-ambiment.mp3", "serif": False, "is3d": True},
 }
 
 
@@ -255,8 +252,9 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
 
 def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str, series_tag: str = "", series_color: str = ""):
     is_panghu = profile == "panghu"
-    is_3d = profile in ("feimao-3d", "feimao-3d-h3") or th.get("is3d", False) or th.get("cinema", False)
-    brand_top = "胖虎的花房" if is_panghu else ("半只肥猫" if is_3d else "逻辑黑箱")
+    is_3d = profile == "feimao-3d" or th.get("is3d", False) or th.get("cinema", False)
+    is_feimao_brand = is_3d or profile == "feimao-bef"
+    brand_top = "胖虎的花房" if is_panghu else ("半只肥猫" if is_feimao_brand else "逻辑黑箱")
     brand_bot = "趣味商业拆解" if is_panghu else ("硬核拆机" if is_3d else "深度产业拆解")
     if is_3d:
         scol = series_color or th.get("accent", "#F5B94C")
@@ -381,7 +379,7 @@ def write_act_stub(path: str, act: dict, idx: int, total_acts: int):
 def main():
     ap = argparse.ArgumentParser(description="Scaffold modular HyperFrames video project")
     ap.add_argument("--proj", required=True)
-    ap.add_argument("--profile", choices=["heixiang-bef", "feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu"], required=True)
+    ap.add_argument("--profile", choices=["heixiang-bef", "feimao-bef", "feimao-full", "feimao-short", "feimao-3d", "panghu"], required=True)
     ap.add_argument("--style", choices=list(STYLE_THEMES.keys()), required=True)
     ap.add_argument("--aspect", choices=["4x3", "3x4", "9x16", "16x9"], default=None)
     ap.add_argument("--company", default="主体公司名")
@@ -401,7 +399,7 @@ def main():
         with open(tl_path,encoding="utf-8") as source:
             if json.load(source).get("profile") != args.profile:
                 ap.error(f"时间轴不属于 {args.profile}，未写入任何工程文件")
-    if args.profile == "heixiang-bef":
+    if args.profile in ("heixiang-bef", "feimao-bef"):
         if not args.refresh_bef and (args.overwrite_acts or any(
                 os.path.exists(os.path.join(args.proj,x))
                 for x in ("index.html","assets/core.js","assets/engine.js","base.mp4","final.mp4","compositions/stage.html"))):
@@ -409,8 +407,8 @@ def main():
 
     th = STYLE_THEMES[args.style]
     is_3d = th.get("is3d", False)
-    is_feimao = args.profile in ("feimao-3d", "feimao-3d-h3") or is_3d or th.get("cinema", False)
-    bef = args.profile == "heixiang-bef"
+    is_feimao = args.profile == "feimao-3d" or is_3d or th.get("cinema", False)
+    bef = args.profile in ("heixiang-bef", "feimao-bef")
     if is_feimao and not args.profile.startswith("feimao-3d") and not bef:
         ap.error("所选风格会写入半只肥猫署名，请切换至本账号引擎")
     if bef and (is_feimao or args.aspect not in (None, "4x3")):
@@ -478,8 +476,8 @@ def main():
     tl_path = os.path.join(proj, "assets", "audio", "timeline.json")
     if os.path.exists(tl_path):
         tl = json.load(open(tl_path, encoding="utf-8"))
-        if bef and tl.get("profile") != "heixiang-bef":
-            sys.exit("新建 BEF 底片请用 heixiang-bef 时间轴。已有成片可直接用 bef.py 合成")
+        if bef and tl.get("profile") != args.profile:
+            sys.exit(f"新建 BEF 底片请用 {args.profile} 时间轴。已有成片可直接用 bef.py 合成")
         total_dur = tl["total_duration"]
         cover_dur = tl["cover_dur"]
         segs = tl["segments"]
@@ -561,8 +559,8 @@ def main():
     meta_js = json.dumps({
         "profile": args.profile, "style": args.style, "aspect": aspect,
         "company": args.company, "coverDur": cover_dur, "totalDur": total_dur,
-        "brandTop": "胖虎的花房" if args.profile == "panghu" else ("半只肥猫" if is_feimao else "逻辑黑箱"),
-        "brandBottom": "" if (args.profile == "panghu" or is_feimao) else "逻辑黑箱",
+        "brandTop": "胖虎的花房" if args.profile == "panghu" else ("半只肥猫" if (is_feimao or args.profile == "feimao-bef") else "逻辑黑箱"),
+        "brandBottom": "" if (args.profile == "panghu" or is_feimao or args.profile == "feimao-bef") else "逻辑黑箱",
     }, ensure_ascii=False)
 
     # In BEF the final composite adds captions and the half-second cover.

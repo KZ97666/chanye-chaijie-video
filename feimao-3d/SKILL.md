@@ -1,13 +1,13 @@
 ---
 name: 半只肥猫3D视频
-description: 半只肥猫3D视频、半只肥猫视频、16:9 黑棚科技与 AI 硬件拆解。用实物机理、可复算代价和反例讲清技术取舍。保留刘飞原速与硅晶圆片尾。
+description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑棚科技与 AI 硬件拆解、4:3 商业正片（feimao-bef）。用实物机理、可复算代价和反例讲清技术取舍。保留刘飞原速与硅晶圆片尾（商业正片走 4:3 首帧 12 帧封面）。
 ---
 
 # 半只肥猫 · 16:9 黑棚写实电影动效流水线（v9.0 · 昇腾 EP1/EP2 定稿标杆版）
 
 ## 开工与交片
 
-开工先读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)。新片按[三账号制片流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)执行。保留定稿和锁定音轨。禁止图片位移冒充视频、PPT、跨片套版和假口播。旧项目局部修订只处理获准区间。原片只读，脚手架和离线试排另开目录。下方语音命令试排时加 --mock 并指定新目录，未经授权不调用收费服务。
+开工先读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)与[传播力×深度×惊喜感手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)。新片按[三账号制片流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)执行。保留定稿和锁定音轨。禁止图片位移冒充视频、PPT、跨片套版和假口播。旧项目局部修订只处理获准区间。原片只读，脚手架和离线试排另开目录。下方语音命令试排时加 --mock 并指定新目录，未经授权不调用收费服务。
 
 首稿、配音后和交付前分别用 director.py 读台本、时间轴及候选片。发现闪字或异常字时须回听并按原声校准。工具不能验真或替代通看通听。交付记录含来源、平台未验项、合作披露及发布后单变量复盘计划。
 
@@ -84,3 +84,28 @@ description: 半只肥猫3D视频、半只肥猫视频、16:9 黑棚科技与 AI
    - 本地固定目录：`/Users/leo/.gemini/private-ip/feimao-host/`（索引见 `manifest.json`，含 7 个纯黑 `#000000` 影棚统一穿搭/暖金轮廓光标准情绪位 `base/host_*.jpg`，并预留 `live_clips/*.mp4` 未来实拍微动作平滑升级槽位）；
    - **绝对隐私隔离**：个人肖像库**绝不放进 `_video-core/`，绝不提交或推送至任何远端 Git 仓库**（仅在本机渲染工程中按需拷贝至当集临时 `assets/img/`）。
 2. 人物只在提出质疑、亲手操作、给出判断时出现。实拍或有一致动作的授权素材优先，无任务即退场。不得用滑动人像、循环口型替代真实演出。数据密集处让画面给证据。出镜次数和占比不作验收项。保留锁定的四秒片尾。
+
+---
+
+## 四、商业正片（`feimao-bef` · 4:3 B＋E＋F 深度管线）
+
+除上方默认 16:9 黑棚 v9.0 流水线外，半只肥猫同时拥有独立命名的 **「商业正片」** 管线（预设 `feimao-bef`，克隆自逻辑黑箱 `heixiang-bef`），适用于商业机制追踪、多方关系与口径拆解类深度片：
+
+| 项 | 「商业正片」（`feimao-bef`）锁定值 | 说明 |
+|---|---|---|
+| **管线名与预设** | **商业正片**（`--profile feimao-bef`） | 对话触发词：`商业正片` / `半只肥猫商业正片` |
+| **画幅与帧率** | **`4:3`（`1920×1440`）· `24 fps`** | 与 `heixiang-bef` 完全一致 |
+| **封面与首尾** | **首帧 12 帧内置封面（`0.5s`）** | `cover_dur=0.10s`、`tail_pad=0.60s`，不强挂 4 秒片尾 |
+| **配音与响度** | **豆包 3.0 · 刘飞 3.0（`--profile feimao-bef` · `rate=0`）· `-15.0 LUFS`** | 固定半只肥猫刘飞 3.0 原速，禁止回退 2.0 或大壹 3.0；默认离线试排，付费合成需明确授权 `--allow-paid-tts` |
+| **编导与画面** | **禁套固定视觉模板 · `return` / `layers` 2 种叙事框架 + B＋E＋F 人物 + Blender 4.5 真 3D 拆解** | 完整手册见 [references/BEF.md](references/BEF.md) 与 [references/PIPELINE.md](references/PIPELINE.md) |
+| **品牌防串台** | 仅署 **`半只肥猫`** | 严禁出现 `逻辑黑箱`、`罗辑黑箱`、`胖虎的花房` |
+
+快速开工命令（在 `/Users/leo/Movies/逻辑黑箱/制作工具` 目录运行）：
+
+```bash
+p="$HOME/Movies/半只肥猫/项目/本期"
+python3 scripts/bef.py init "$p" --profile feimao-bef
+python3 scripts/bef.py story "$p" --check
+python3 scripts/bef.py story "$p" --mock
+python3 scripts/bef.py story "$p" --verify
+```

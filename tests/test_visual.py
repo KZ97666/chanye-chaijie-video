@@ -36,7 +36,7 @@ class TestVisual(unittest.TestCase):
                /* drawVideo() */ label('drawVideo()')}})
                V.registerAct({draw(ctx,t){drawVideo()}})"""
         self.act.write_text(bad)
-        for profile in ["heixiang-bef","feimao-full","feimao-3d","feimao-3d-h3","feimao-short","panghu"]:
+        for profile in ["heixiang-bef","feimao-full","feimao-3d","feimao-bef","feimao-short","panghu"]:
             self.assertIn("NO_STATIC_PAN_PPT",str(run_static_guard(self.p,profile)[0]))
         for code in ("ctx.drawImage(photo,0,0)", "ctx.scale(1+t,1); drawPhoto(im)",
                      "zoompan(t)", "drawPhoto(pic, 10*t, y)", "V.drawCenteredCard(ctx)", "drawKpiCard(x)", "// 待填充本幕核心视觉"):

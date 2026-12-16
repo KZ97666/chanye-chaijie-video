@@ -8,9 +8,9 @@ import re
 import subprocess
 import sys
 
-BRANDS = {'feimao-3d':'半只肥猫','feimao-3d-h3':'半只肥猫','heixiang-bef':'逻辑黑箱',
+BRANDS = {'feimao-3d':'半只肥猫','feimao-bef':'半只肥猫','heixiang-bef':'逻辑黑箱',
           'feimao-short':'逻辑黑箱','panghu':'胖虎的花房','feimao-full':'逻辑黑箱'}
-SAMPLE_CPM={'heixiang-bef':278.0,'feimao-full':278.0,'feimao-short':281.5,'feimao-3d':288.9,'panghu':321.0}
+SAMPLE_CPM={'heixiang-bef':278.0,'feimao-bef':288.9,'feimao-full':278.0,'feimao-short':281.5,'feimao-3d':288.9,'panghu':321.0}
 GUIDE = r'怎么看|看什么|怎么盯|盯什么|盯住看|接着看三件事|第[一二三四五六七八九十几\d]+张图|今天.{0,5}带你|今天只看|今天咱们|原作者|原教程|原文'
 NUMBER = r'\d+(?:\.\d+)?%?|[一二三四五六七八九十百千万两零点]+[亿万千百块元成倍个台颗柜]|百分之[一二三四五六七八九十百零点]+'
 FLAGS = [('删导读或幕后说明', GUIDE), ('亲历须有本人的记录', r'我(?:自己|亲自)?(?:实测|测了|试了|查了|采访|花了|去了|翻了)'),
@@ -81,10 +81,13 @@ def report(p,profile=None,movie=None,cap=None):
     if data.get('profile',profile)!=profile: notes.append('指定账号与声音时间轴不匹配')
     result={'账号':BRANDS[profile],'预设':profile,'提醒':notes}
     if data:
-        from vo_batch import HEIXIANG_PROFILES, HEIXIANG_VOICE
+        from vo_batch import HEIXIANG_PROFILES, HEIXIANG_VOICE, FEIMAO_BEF_PROFILES, FEIMAO_BEF_VOICE
         if profile in HEIXIANG_PROFILES and any(data.get(k)!=HEIXIANG_VOICE[k]
                 for k in ('speaker','model','api_version')):
             notes.append('此时间轴非当前大壹 3.0 配置或记录不完整。旧片保留原声，新配音另开目录。')
+        if profile in FEIMAO_BEF_PROFILES and any(data.get(k)!=FEIMAO_BEF_VOICE[k]
+                for k in ('speaker','model','api_version')):
+            notes.append('此时间轴非当前刘飞 3.0 配置或记录不完整。旧片保留原声，新配音另开目录。')
     script=p/'script.md'
     if not script.exists() and not segs and not movie: raise ValueError('缺台本、时间轴及视频')
     if script.exists():
@@ -108,7 +111,7 @@ def report(p,profile=None,movie=None,cap=None):
             duration=sum(s['end']-s['start'] for s in segs)
             if duration>0: result['段内每分钟字符']=round(sum(len(clean(s['text'])) for s in segs)*60/duration,1)
     if cap is None:
-        candidates=['captions.srt','assets/captions.js'] if profile=='heixiang-bef' else ['assets/captions.js','captions.srt']
+        candidates=['captions.srt','assets/captions.js'] if profile in ('heixiang-bef','feimao-bef') else ['assets/captions.js','captions.srt']
         cap=next((p/f for f in candidates if (p/f).is_file()),None)
     if cap:
         rows=captions(cap)

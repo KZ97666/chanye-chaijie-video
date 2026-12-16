@@ -60,7 +60,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             errors.extend(issues)
             warnings.extend(cautions)
         if is_black_studio and base.startswith("act") and base.endswith(".js"):
-            if profile == "heixiang-bef" and LOW_POLY_3D_RE.search(txt):
+            if profile in ("heixiang-bef", "feimao-bef") and LOW_POLY_3D_RE.search(txt):
                 warnings.append(f"[MODEL_REVIEW] {base}: 核对部件层次、材质、接触和运动，几何体名称不能判断质感")
             elif LOW_POLY_3D_RE.search(txt):
                 errors.append(f"[ANTI_LOWPOLY] {base}: forbidden low-poly Three.js geometry inside black-studio photoreal cinema project")
@@ -77,7 +77,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             for w in PANGHU_CROSS_BLEED:
                 if w in txt:
                     errors.append(f"[CROSS_BLEED] {base}: forbidden A-account term '{w}'")
-        elif profile in ("feimao-3d", "feimao-3d-h3"):
+        elif profile in ("feimao-3d", "feimao-bef"):
             for w in FEIMAO_3D_CROSS_BLEED + FEIMAO_BAD_LABELS:
                 if w in txt:
                     errors.append(f"[CROSS_BLEED] {base}: forbidden non-Feimao3D term '{w}'")
@@ -85,9 +85,9 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             for w in FEIMAO_BAD_LABELS + LUOJI_CROSS_BLEED:
                 if w in txt:
                     errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
-    if profile in ("feimao-3d", "feimao-3d-h3") and is_black_studio and not has_locked_outro_ref:
+    if profile == "feimao-3d" and is_black_studio and not has_locked_outro_ref:
         warnings.append("[OUTRO_WARN] black-studio-cinema project missing locked 4s Feimao silicon-wafer outro (renderLockedOutro / emblem_b_wafer_master.jpg)")
-    if profile == "heixiang-bef":
+    if profile in ("heixiang-bef", "feimao-bef"):
         warnings.extend(f"[{k}] {v}" for k,v in layout_risks(proj).items())
     if repeated(shape(proj)):
         warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
@@ -125,7 +125,7 @@ def compute_sample_times(proj: str, max_frames: int = 10):
     if os.path.exists(tl_path):
         tl = json.loads(Path(tl_path).read_text(encoding="utf-8"))
         p = Path(proj)
-        if (tl.get("profile") == "heixiang-bef" and (p/"director.json").is_file()
+        if (tl.get("profile") in ("heixiang-bef", "feimao-bef") and (p/"director.json").is_file()
                 and (p/"review.json").is_file() and not (p/"revision.json").exists()):
             review = json.loads((p/"review.json").read_text())
             length = tl["total_duration"]
@@ -231,7 +231,7 @@ def print_owner_audit_gate(stage: str):
 def main():
     ap = argparse.ArgumentParser(description="Verify, snapshot, render, and audit video project")
     ap.add_argument("proj", help="Project directory")
-    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-3d-h3", "panghu", "heixiang-bef"], default="feimao-short")
+    ap.add_argument("--profile", choices=["feimao-full", "feimao-short", "feimao-3d", "feimao-bef", "panghu", "heixiang-bef"], default="feimao-short")
     ap.add_argument("--snapshot", action="store_true", help="Generate multi-frame contact-sheet.jpg (+ elements.json)")
     ap.add_argument("--keyframes", action="store_true", help="Generate canvas/WebGL ghost onion-skin motion sheet")
     ap.add_argument("--kf-range", default="", help="Optional 'start,end' seconds for --keyframes (default: auto mid-act window)")
@@ -240,15 +240,15 @@ def main():
     ap.add_argument("--workers", type=int, default=0, help="HyperFrames render workers (0 = auto-selected optimal)")
     ap.add_argument("--auto-master", action="store_true", help="Auto-apply loudnorm -15 LUFS if out of range")
     args = ap.parse_args()
-    bef = args.profile=="heixiang-bef"
+    bef = args.profile in ("heixiang-bef", "feimao-bef")
     if args.fps is None:
         args.fps = 24 if bef else 30
     if bef and args.fps != 24:
-        ap.error("逻辑黑箱底片使用 24 fps")
+        ap.error("BEF 底片使用 24 fps")
     if args.render and Path(args.render).exists():
         ap.error("禁止覆盖已有视频，请另存候选底片")
     if (Path(args.proj)/"revision.json").exists() and args.render and (args.auto_master or not bef):
-        ap.error("局部修改保留原声，请使用 heixiang-bef，关闭 --auto-master")
+        ap.error("局部修改保留原声，请使用 BEF 预设，关闭 --auto-master")
 
     tl = Path(args.proj)/"assets/audio/timeline.json"
     if tl.exists():
@@ -334,7 +334,7 @@ def main():
             "ffmpeg", "-y", "-ss", "0", "-i", args.render, "-frames:v", "1", cover_png
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         print(f"[PASS] Cover exported: {cover_png}")
-        if args.profile == "heixiang-bef":
+        if bef:
             print("[底片] 仅供合成。正式出片由 bef.py render 检查合成后的画面。")
         else:
             try:

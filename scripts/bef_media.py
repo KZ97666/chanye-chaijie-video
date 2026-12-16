@@ -130,7 +130,7 @@ def captions(project, work, count):
     print(len(blocks),"条字幕通过时码检查")
 
 
-def render(p, items, shots, font, preview):
+def render(p, items, shots, font, preview, profile="heixiang-bef"):
     name = "preview" if preview else "final"
     dest = p/(name+".mp4")
     if not preview and any((p/name).exists() for name in ("final.srt", "final.qc.json")):
@@ -189,7 +189,7 @@ def render(p, items, shots, font, preview):
                 if (p/"revision.json").exists():
                     from bef_revision import compare_cut
                     report["revision"] = compare_cut(p,wd/"cut.mp4")
-                report["visual"] = audit(wd/"cut.mp4", p, "heixiang-bef", record=True,
+                report["visual"] = audit(wd/"cut.mp4", p, profile, record=True,
                                          revision_of=report.get("revision",{}).get("approved"))
             except (OSError, ValueError):
                 review = p/".bef"/(digest(wd/"cut.mp4")+".mp4")

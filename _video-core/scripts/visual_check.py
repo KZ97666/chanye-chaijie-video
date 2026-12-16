@@ -12,7 +12,7 @@ from visual_rules import layout_risks, acts, compare, inspect_act, repeated, sha
 
 HERE = Path(__file__).resolve().parent
 HISTORY = Path(os.environ.get("VIDEO_QC_HOME") or Path.home()/".local/share/video-quality/history")
-ALIASES = {"feimao-full":"heixiang", "heixiang-bef":"heixiang", "feimao-3d-h3":"feimao-3d"}
+ALIASES = {"feimao-full":"heixiang", "heixiang-bef":"heixiang", "feimao-bef":"feimao-3d"}
 
 
 def digest(path):
@@ -85,7 +85,7 @@ def audit(movie,project,profile,*,record=False,against=None,revision_of=None):
         pending["low-texture"] = "低纹理过多，请直接查看主体变化"
     if repeated(current["acts"]):
         pending["same-act"] = "连续三幕只替换字面内容，复核版式与动作"
-    if profile == "heixiang-bef":
+    if profile in ("heixiang-bef", "feimao-bef"):
         pending.update(layout_risks(project))
     blocked = []
     for path in acts(project):

@@ -14,8 +14,27 @@ from hx_captions import captions, srt
 
 GUIDE = re.compile("怎么看|看什么|怎么盯|盯什么|盯住看|接着看三件事|第[一二三四五六七八九十几0-9]+张图|原作者|原教程|原文")
 TYPES = {"payment", "capital", "service", "dependency", "hypothesis"}
+BEF_PROFILES = ("heixiang-bef", "feimao-bef")
+VOICE_LABELS = {"heixiang-bef": "大壹 3.0 深度版", "feimao-bef": "刘飞 3.0 原速"}
 CORE = Path(__file__).resolve().parents[1] / "_video-core/scripts"
 CLEAN = re.compile(r"[^a-z0-9\u3400-\u9fff]")
+
+
+def resolve_profile(proj, explicit=None):
+    if explicit:
+        require(explicit in BEF_PROFILES, f"不支持的 BEF 预设 {explicit}")
+        return explicit
+    tl_path = proj / "assets/audio/timeline.json"
+    if tl_path.is_file():
+        p = json.loads(tl_path.read_text(encoding="utf8")).get("profile")
+        if p in BEF_PROFILES:
+            return p
+    dj_path = proj / "director.json"
+    if dj_path.is_file():
+        p = json.loads(dj_path.read_text(encoding="utf8")).get("profile")
+        if p in BEF_PROFILES:
+            return p
+    return "heixiang-bef"
 
 
 def require(test, msg):
@@ -170,9 +189,16 @@ def compile_plan(plan, sections, timeline):
     return shots, events, review
 
 
-def build(proj, check_only=False, verify=False):
+def build(proj, check_only=False, verify=False, profile=None):
     require(not (proj/"revision.json").exists(), "已锁的局部修改不可重装分镜")
     plan = json.loads((proj / "director.json").read_text(encoding="utf8"))
+    plan_profile = plan.get("profile")
+    if plan_profile is not None:
+        require(plan_profile in BEF_PROFILES, f"不支持的 BEF 预设 {plan_profile}")
+    if profile is not None:
+        require(profile in BEF_PROFILES, f"不支持的 BEF 预设 {profile}")
+        if plan_profile is not None:
+            require(profile == plan_profile, f"director.json 预设为 {plan_profile}，与指定的 {profile} 冲突")
     sections = parse_script_sections(str(proj / "script.md"))
     validate(plan, sections)
     for beat in plan["beats"]:
@@ -184,9 +210,12 @@ def build(proj, check_only=False, verify=False):
         return
     assets = proj / "assets"
     tl = json.loads((assets / "audio/timeline.json").read_text())
-    cfg = PROFILES["heixiang-bef"]
-    require(tl.get("profile") == "heixiang-bef", "仅适用于逻辑黑箱深度片")
-    require(all(tl.get(k) == cfg[k] for k in ("speaker","rate","model","api_version")), "新片请用大壹 3.0 深度版配置")
+    active_profile = profile or plan_profile or tl.get("profile") or "heixiang-bef"
+    require(active_profile in BEF_PROFILES, "仅适用于 BEF 深度片预设")
+    cfg = PROFILES[active_profile]
+    require(tl.get("profile") == active_profile, f"时间轴不属于 {active_profile}")
+    require(all(tl.get(k) == cfg[k] for k in ("speaker","rate","model","api_version")),
+            f"新片请用{VOICE_LABELS[active_profile]}配置")
     shots, events, review = compile_plan(plan, sections, tl)
     data = {"shots": shots, "duration": tl["total_duration"], "mock": tl.get("mock", False)}
     enc = lambda v: json.dumps(v, ensure_ascii=False, allow_nan=False)
@@ -254,10 +283,11 @@ def build(proj, check_only=False, verify=False):
             path.write_text(body, encoding="utf8")
 
 
-def story(project, check=False, mock=False, verify=False):
+def story(project, check=False, mock=False, verify=False, profile=None):
     p = project.resolve()
+    active_profile = resolve_profile(p, profile)
     if check or mock:
-        build(p, check_only=True)
+        build(p, check_only=True, profile=profile)
     if check:
         return
     if mock:
@@ -265,13 +295,13 @@ def story(project, check=False, mock=False, verify=False):
                 ("assets", "index.html", "base.mp4", "final.mp4", "captions.srt", "director.srt",
                  "review.json", "director-notes.md")), "试排只在新目录运行，保留现有工程")
         subprocess.run([sys.executable, CORE/"vo_batch.py", p/"script.md", "--out", p,
-                        "--profile", "heixiang-bef", "--mock"], check=True)
-    build(p, verify=verify)
+                        "--profile", active_profile, "--mock"], check=True)
+    build(p, verify=verify, profile=active_profile)
     if mock:
         name = json.loads((p/"director.json").read_text())["object"]
-        subprocess.run([sys.executable, CORE/"scaffold_video.py", "--profile", "heixiang-bef",
+        subprocess.run([sys.executable, CORE/"scaffold_video.py", "--profile", active_profile,
                         "--proj", p, "--style", "news-blackgold", "--company", name], check=True)
-        build(p, verify=True)
+        build(p, verify=True, profile=active_profile)
         print("已生成静音试排和分镜数据。分幕仍是占位，逐镜完成主体动作后再审。")
 
 
