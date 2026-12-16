@@ -72,7 +72,7 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu --snapshot --keyframes
    ```
    用 `read_file` 审看 `<proj>/snapshots/contact-sheet.jpg` 与 `keyframes-ghost.png` 并核查 `assets/captions.js`（终渲染自动启用 M4 最优 `--workers 3`，也可先开 `hyperframes preview <proj>` 拖时间轴复核）。
-2. **强制红队自检（遵循全局规则 `video-adversarial-qc.md`，未过严禁交付）**：扮演「最严厉的反对者」，逐项审视①画面是否生动有趣有传播力、拒绝单调静态卡片；②画面/文字/字幕/内容是否零错误、零劈字、零串台；③偏素乏味即刻自行升级并复验；④确认达到合格好视频标准后再渲染交付。
+2. **强制执行审核层 · 负面清单与号主发片一票否决（遵循 `00-global-negative-list.md` 与 `video-adversarial-qc.md`，未过严禁交付）**：自动质检全绿与混音达标只算工程下限；把账号当成你自己的，对照原尺寸抽帧与成片审视：① 第一眼是否像真正有趣的成片而不是工程拼版/PPT 翻页、构图重心与镜头调度是否立得住；② 负面清单与画面/文字/字幕/内容是否零错误、零劈字、零串台；③ 站在号主角度问自己「会不会点发布？」——不会就判 `REWORK` 自行重调复审，或如实报 `HOLD`，绝不硬交。
 3. 渲染 30fps MP4 + 自动响度母带 + 导出第 0 帧 `cover.png`（**一次只渲一条**）：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile panghu \

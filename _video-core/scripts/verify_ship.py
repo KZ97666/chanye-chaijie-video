@@ -216,6 +216,18 @@ def probe_video(mp4: str):
     return st["width"], st["height"], st["r_frame_rate"], dur
 
 
+def print_owner_audit_gate(stage: str):
+    print("\n" + "=" * 72)
+    print(f"[AUDIT GATE · 执行审核层未放行 | 当前仅完成: {stage}]")
+    print("  自动质检全过 / BGM 压低 / 响度达标 ≠ 达到公开发布水准！")
+    print("  请把账号当成你自己的，拿负面清单对照原尺寸帧与完整成片逐项一票否决：")
+    print("  1) 第一眼观感：是否仍有『PPT 套黑底』工程感？")
+    print("  2) 构图重心：主角是否一眼抓住、无漂浮/偏小/死黑失衡？")
+    print("  3) 镜头调度：是否有景别推进与视线承接，而非一幕一页翻幻灯片？")
+    print("  4) 号主裁决：站在自己角度会点发布吗？不会 → 判 REWORK 或 HOLD，严禁硬交。")
+    print("=" * 72)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Verify, snapshot, render, and audit video project")
     ap.add_argument("proj", help="Project directory")
@@ -329,6 +341,9 @@ def main():
                 audit(args.render, args.proj, args.profile, record=True)
             except (ValueError, OSError) as exc:
                 sys.exit(str(exc))
+        print_owner_audit_gate("成片渲染与机器质检")
+    elif args.snapshot or args.keyframes:
+        print_owner_audit_gate("样镜抽帧与源码/Lint 初筛")
 
 
 if __name__ == "__main__":

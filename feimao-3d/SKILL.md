@@ -66,7 +66,7 @@ description: 半只肥猫3D视频、半只肥猫视频、16:9 黑棚科技与 AI
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-3d --snapshot --keyframes
    ```
    （封面多版对比可用 `hf_toolkit.py compare`，终渲染前可开 `hyperframes preview <proj>` 拖时间轴验高潮卡点。）
-2. 抽取 **24–36 帧**覆盖封面、每一幕高密数据/机理帧、切点边界（核查 **0 黑屏帧**）与锁定 4 秒片尾，先看 `contact-sheet*.jpg` 与 `keyframes-ghost.png`，**再至少 `read_file` 直看 4 张原尺寸 PNG 单帧**（严查亮底压字、警戒线碰撞、滚轮串位、PPT 边框残影与跨集撞版）；发现问题必须先修到位并复验。
+2. 抽取 **24–36 帧**覆盖封面、每一幕高密数据/机理帧、切点边界（核查 **0 黑屏帧**）与锁定 4 秒片尾，先看 `contact-sheet*.jpg` 与 `keyframes-ghost.png`，**再至少 `read_file` 直看 4 张原尺寸 PNG 单帧**（严查亮底压字、警戒线碰撞、滚轮串位、PPT 边框残影与跨集撞版）。**同时执行「负面清单执行审核 + 号主发片一票否决审」**：自动质检全过与 BGM 压低只算工程下限，必须把账号当成自己的，从观众第一眼观感核查是否仍有**「PPT 套黑底」工程感**、**构图重心失衡**或**镜头调度呆板像翻页**；自己不敢点发布则一律判 `REWORK`（重调复审）或 `HOLD`（如实报阻塞与升级建议），绝不带着工程感交片。
 3. 顺序渲染 30fps MP4（一次只渲一条；M4 16GB 实测 `--workers 2` 较单核提速 **3.68×** 且零 OOM）：
    ```bash
    hyperframes render <proj> -o <proj>/output-raw-16x9.mp4 --fps 30 --workers 2
