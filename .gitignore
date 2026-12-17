@@ -38,6 +38,10 @@ BEF人物库/
 visual-qc.json
 visual-review.json
 
-# Local approved-cut paths and temporary Blender renders
+# Local approved-cut paths and temporary Blender/QC renders
 revision.json
 *.blend1
+*.blend2
+qc_full/
+audio_audit/
+private-ip/

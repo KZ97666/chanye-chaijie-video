@@ -107,6 +107,12 @@ class TestFeimaoBEF(unittest.TestCase):
             self.assertEqual(rep["账号"], "半只肥猫")
             self.assertEqual(rep["预设"], "feimao-bef")
 
+    def test_repo_has_no_resurrected_dead_assets(self):
+        sys.path.insert(0, str(ROOT / "scripts"))
+        import sync_workspace as sw
+        repo_dead = [p for p in sw.DEAD_PATHS if p.is_relative_to(ROOT) and p.exists()]
+        self.assertEqual(repo_dead, [])
+
 
 if __name__ == "__main__":
     unittest.main()

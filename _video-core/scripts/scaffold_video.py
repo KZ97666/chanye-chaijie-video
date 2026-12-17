@@ -16,7 +16,6 @@ import shutil
 import sys
 
 CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PANGHU_LEMO = os.path.expanduser("~/.gemini/config/skills/胖虎的花房视频/references/lemo-styles")
 
 ASPECTS = {
     "4x3":  (1920, 1440, 100, 100, 100, 1318, 64),

@@ -18,13 +18,22 @@ CONFIG = Path.home() / ".gemini/config"
 SKILLS = CONFIG / "skills"
 RULES = CONFIG / "rules"
 
-DEAD_ENGINES = {
-    "core3d.js",
-    "cinema-v7.js",
-    "hardware-3d-pro.js",
-    "factory-3d-pro.js",
-    "micro-physics-3d.js",
-}
+DEAD_PATHS = [
+    ROOT / "_video-core/engines/core3d.js",
+    ROOT / "_video-core/engines/cinema-v7.js",
+    ROOT / "_video-core/engines/hardware-3d-pro.js",
+    ROOT / "_video-core/engines/factory-3d-pro.js",
+    ROOT / "_video-core/engines/micro-physics-3d.js",
+    SKILLS / "_video-core/engines/core3d.js",
+    SKILLS / "_video-core/engines/cinema-v7.js",
+    SKILLS / "_video-core/engines/hardware-3d-pro.js",
+    SKILLS / "_video-core/engines/factory-3d-pro.js",
+    SKILLS / "_video-core/engines/micro-physics-3d.js",
+    ROOT / "panghu-huafang/references/lemo-styles",
+    SKILLS / "胖虎的花房视频/references/lemo-styles",
+    ROOT / "indicator-3d/resources/indicator_3d_engine.js",
+    SKILLS / "指标/resources/indicator_3d_engine.js",
+]
 IGNORE_NAMES = {".DS_Store", "__pycache__"}
 IGNORE_SUFFIXES = {".pyc", ".pyo", ".env"}
 
@@ -33,6 +42,8 @@ DIR_PAIRS = [
     (ROOT / "_video-core/engines", SKILLS / "_video-core/engines"),
     (ROOT / "_video-core/docs", SKILLS / "_video-core/docs"),
     (ROOT / "feimao-3d/references", SKILLS / "半只肥猫3D视频/references"),
+    (ROOT / "panghu-huafang/references", SKILLS / "胖虎的花房视频/references"),
+    (ROOT / "panghu-huafang/scripts", SKILLS / "胖虎的花房视频/scripts"),
     (ROOT / "indicator-3d/references", SKILLS / "指标/references"),
     (ROOT / "indicator-3d/scripts", SKILLS / "指标/scripts"),
     (ROOT / "indicator-3d/templates", SKILLS / "指标/templates"),
@@ -89,11 +100,9 @@ def check_drift():
             missing.append((src, dst))
         elif sha256(src) != sha256(dst):
             drifted.append((src, dst))
-    for base in (ROOT / "_video-core/engines", SKILLS / "_video-core/engines"):
-        for name in sorted(DEAD_ENGINES):
-            p = base / name
-            if p.exists():
-                dead_found.append(p)
+    for p in DEAD_PATHS:
+        if p.exists():
+            dead_found.append(p)
     return drifted, missing, dead_found
 
 
