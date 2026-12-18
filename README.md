@@ -15,7 +15,9 @@
 | **逻辑黑箱** | **深度正片** (`heixiang-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s`） | **大壹 3.0** (`rate=2`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + Blender 4.5 真 3D | [references/heixiang/BEF.md](references/heixiang/BEF.md) |
 | **逻辑黑箱** | **产业快拆** (`feimao-short`) | `3:4` (`1080×1440`) · `30 fps` | `0.55s` 内置公司名封面 · 尾帧 `0.5s` 干脆结束 | **大壹 3.0** (`rate=5`) | 7 大预置视觉引擎（S1–S7 日更防撞风） | [short-viral/SKILL.md](short-viral/SKILL.md) |
 | **胖虎的花房** | **趣味手绘财经** (`panghu`) | `9:16` / `16:9` · `30 fps` | `0.60s` 内置封面 · 干脆收口 | **小何 2.0** (`rate=3`) | 8 套手绘引擎 + Q 版涂鸦日更路线 | [panghu-huafang/SKILL.md](panghu-huafang/SKILL.md) |
-| **指标老掌柜** | **3D 指标科普 2.0** (`indicator-3d`) | `3:4` (`1080×1440`) · `24 fps` | 极简 2 行 3D 封面 | **大壹 3.0** 三情绪 | 黑棚真 3D 电影版 / 水晶图解版 + 无框小白细引线 HUD | [indicator-3d/SKILL.md](indicator-3d/SKILL.md) |
+| **指标老掌柜** | **3D 指标科普** (`indicator-3d`) | 黑棚新片 9:16 · 24 fps，旧工程按原规格 | 黑棚 3:4 主页封面，片头 12 帧 | **大壹 3.0** 三情绪 | 黑棚真 3D 电影版 / 水晶图解版 + 无框小白细引线 HUD | [indicator-3d/SKILL.md](indicator-3d/SKILL.md) |
+
+[指标老掌柜 · 黑棚竖屏全流程](indicator-3d/templates/black-studio-3d/vertical/README.md) · [《K 线》定稿与复盘](indicator-3d/templates/black-studio-3d/vertical/EP01.md)
 
 ---
 

@@ -1,0 +1,51 @@
+{
+  "status": "待审",
+  "reviewer": "",
+  "mp4": "",
+  "checks": {
+    "参考来源与原创边界": {
+      "ok": false,
+      "evidence": ""
+    },
+    "模拟数值及适用条件": {
+      "ok": false,
+      "evidence": ""
+    },
+    "前三秒和结论兑现": {
+      "ok": false,
+      "evidence": ""
+    },
+    "逐句口播与数字发音": {
+      "ok": false,
+      "evidence": ""
+    },
+    "主页缩略图与片头": {
+      "ok": false,
+      "evidence": ""
+    },
+    "真实三维动作与数值落点": {
+      "ok": false,
+      "evidence": ""
+    },
+    "所有标题标注状态及字幕同步": {
+      "ok": false,
+      "evidence": ""
+    },
+    "手机外放耳机及单声道": {
+      "ok": false,
+      "evidence": ""
+    },
+    "转场反例尾音及下一集承接": {
+      "ok": false,
+      "evidence": ""
+    },
+    "素材许可与发布口径": {
+      "ok": false,
+      "evidence": ""
+    },
+    "锁定区域与本次修改范围": {
+      "ok": false,
+      "evidence": ""
+    }
+  }
+}

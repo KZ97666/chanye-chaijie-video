@@ -1,0 +1,44 @@
+{
+  "metal_latch": {
+    "creator": "kyles",
+    "title": "switch big breaker metal click on, off.flac",
+    "license": "cc0",
+    "onset_s": 0.198,
+    "peak_s": 1.626
+  },
+  "blade_slide": {
+    "creator": "lolamadeus",
+    "title": "Metal Till Cash Drawer Slide In And Out.wav",
+    "license": "cc0",
+    "onset_s": 0.429,
+    "peak_s": 4.659
+  },
+  "gear_ratchet": {
+    "creator": "jhka",
+    "title": "Revolver Chamber Spin (Ratchet Sound)",
+    "license": "cc0",
+    "onset_s": 0.031,
+    "peak_s": 0.437
+  },
+  "heavy_slam": {
+    "creator": "jemaillard",
+    "title": "Door Metal Slam 01",
+    "license": "cc0",
+    "onset_s": 0.023,
+    "peak_s": 0.113
+  },
+  "deep_boom": {
+    "creator": "AudioPapkin",
+    "title": "Riser Hit sfx 044.wav",
+    "license": "cc0",
+    "onset_s": 0.317,
+    "peak_s": 0.674
+  },
+  "whoosh_air": {
+    "creator": "snowflakes",
+    "title": "whip03.wav",
+    "license": "cc0",
+    "onset_s": 0.043,
+    "peak_s": 0.084
+  }
+}
