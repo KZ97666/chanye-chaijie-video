@@ -38,6 +38,8 @@ IGNORE_NAMES = {".DS_Store", "__pycache__"}
 IGNORE_SUFFIXES = {".pyc", ".pyo", ".env"}
 
 DIR_PAIRS = [
+    (ROOT / "_video-core/templates", SKILLS / "_video-core/templates"),
+    (ROOT / "_video-core/benchmarks/feimao", SKILLS / "_video-core/benchmarks/feimao"),
     (ROOT / "_video-core/scripts", SKILLS / "_video-core/scripts"),
     (ROOT / "_video-core/engines", SKILLS / "_video-core/engines"),
     (ROOT / "_video-core/docs", SKILLS / "_video-core/docs"),

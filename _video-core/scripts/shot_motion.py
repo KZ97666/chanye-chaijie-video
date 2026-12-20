@@ -73,18 +73,38 @@ def layout(frame):
     return grid.ravel()
 
 
-def scan(path):
+def weak_structure(a,b):
+    # Compensate for global exposure. Ask how much of the hardware changes
+    # position, ignoring most digits, logos and subtitle animation.
+    x,y=[f[int(.20*f.shape[0]):int(.96*f.shape[0])] for f in (a,b)]
+    def edges(img):
+        lo,hi=np.percentile(img,[2,98])
+        scaled=cv.convertScaleAbs(np.maximum(img.astype(float)-lo,0),alpha=220/max(24,hi-lo))
+        return cv.Canny(cv.GaussianBlur(scaled,(3,3),0),45,100)
+    e1,e2=edges(x),edges(y)
+    if cv.countNonZero(e1)+cv.countNonZero(e2)<60:
+        return True
+    kernel=np.ones((3,3),np.uint8)
+    moved=sum(cv.countNonZero(cv.bitwise_and(a,cv.bitwise_not(cv.dilate(b,kernel))))
+              for a,b in ((e1,e2),(e2,e1)))
+    return moved < max(45,.045*(cv.countNonZero(e1)+cv.countNonZero(e2)))
+
+
+def scan(path, strict=False):
     prev = None
     grids, states, flags = [], [], []
     for n,frame in enumerate(samples(path)):
         grids.append(layout(frame))
         if prev is not None:
-            states.append(classify(prev,frame))
+            state=classify(prev,frame)
+            if strict and state not in ("camera","still") and weak_structure(prev,frame):
+                state="light"
+            states.append(state)
         prev = frame
     if not grids:
         raise ValueError("视频中没有可分析的帧")
     # Permit one transient outlier inside a suspicious run (e.g. a small label).
-    stable = [v in ("camera","still") for v in states]
+    stable = [v in (("camera","still","light") if strict else ("camera","still")) for v in states]
     for i in range(2,len(states)-2):
         if all(stable[i-2:i]+stable[i+1:i+3]) and states[i]=="unknown":
             stable[i] = True
@@ -92,10 +112,11 @@ def scan(path):
     for end,value in enumerate(stable+[False]):
         if value:
             continue
-        if end-begin>=HZ*3:
+        if end-begin>=HZ*(2 if strict else 3):
             camera = states[begin:end].count("camera")
             flags.append(dict(start=begin/HZ,end=end/HZ,
-                              reason="整幅平移或缩放" if camera>=3 else "主体近乎静止"))
+                              reason="整幅平移或缩放" if camera>=3 else
+                              ("轮廓几乎未变，查明暗、扫光和局部标字" if "light" in states[begin:end] else "主体近乎静止")))
         begin = end+1
     # Store only a coarse signature, never images or speech.
     signature = []
@@ -107,4 +128,4 @@ def scan(path):
 
 
 if __name__ == "__main__":
-    print(json.dumps(scan(sys.argv[1]),ensure_ascii=False))
+    print(json.dumps(scan(sys.argv[1],"--feimao" in sys.argv[2:]),ensure_ascii=False))

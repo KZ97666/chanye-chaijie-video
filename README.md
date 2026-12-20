@@ -1,5 +1,7 @@
 # 四账号短视频工业生产总控仓（`chanye-chaijie-video`）
 
+**半只肥猫硬件片**　先读[六期标杆与逐镜验收](_video-core/docs/FEIMAO-SIX.md)，再进[分镜及样片检查](_video-core/scripts/feimao_review.py)。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。
+
 > **单一真相源**：四账号隔离生产管线、共享 `_video-core` 引擎与质检守门、防漂移一键同步与自动化测试。
 > - **守下限（禁做与执行审核层）**：[_video-core/docs/VIDEO-REDLINES.md](_video-core/docs/VIDEO-REDLINES.md) · [references/00-global-negative-list.md](references/00-global-negative-list.md)
 > - **拉上限（传播力 × 深度 × 惊喜感）**：[_video-core/docs/CREATIVE-EXCELLENCE.md](_video-core/docs/CREATIVE-EXCELLENCE.md) · [_video-core/docs/DIRECTOR.md](_video-core/docs/DIRECTOR.md) · [_video-core/docs/SCRIPT-PLAYBOOK.md](_video-core/docs/SCRIPT-PLAYBOOK.md)

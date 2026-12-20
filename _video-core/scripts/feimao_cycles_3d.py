@@ -8,23 +8,24 @@ Hard-locked anti-plastic architecture (distilled from Haiguang DCU4 EP2 V2):
   3. ZERO NEON STRIPS: Glowing edge-strip shaders (teal_fine / cobalt_fine / emerald_fine / gold_fine)
      are physically removed. Only `micro_led_dot` exists for <=10mm pinpoint status LEDs.
   4. ORTHO TEXTURE / CAD REQUIREMENT: init_cycles_hardware_scene() enforces at least one real
-     90-degree orthographic PBR texture in `tex_dir` (generated via free built-in `image-generator`)
+     90-degree orthographic PBR texture in `tex_dir`
      unless `allow_external_cad=True` (when importing real .glb/.obj/.blend industrial CAD models).
   5. PURE #000000 BLACK STUDIO: Reflection-only darkroom Strip-HDRI + obsidian slate floor with tight
      radial fade to #000000 (ZERO gray floor washout / ZERO horizon line).
   6. HARD GATE-A LOCK: `render_with_gate()` defaults to `preview` (2-3 stills + automatic side-by-side
-     comparison against the golden benchmark). `--mode video` refuses to run unless `--approved` or
-     `<proj>/gateA.approved` exists AND scene passes the anti-plastic geometry/emission audit.
+     comparison against the golden benchmark). `--mode video` refuses to run unless a version-bound review in
+     `<proj>/gateA.approved` is valid AND scene passes the anti-plastic geometry/emission audit.
 """
 import math
 import os
 import subprocess
+import shutil
 import sys
 
 import bpy
 
-BENCHMARK_DIR = "/Users/leo/.gemini/config/skills/_video-core/benchmarks/feimao"
-GUARD_SCRIPT = "/Users/leo/.gemini/config/skills/_video-core/scripts/blender_3d_guard.py"
+BENCHMARK_DIR = os.path.join(os.path.dirname(__file__), "../benchmarks/feimao")
+GUARD_SCRIPT = os.path.join(os.path.dirname(__file__), "blender_3d_guard.py")
 
 
 def _mix_rgba_in(node, which):
@@ -71,18 +72,17 @@ def enable_cycles_metal(scene, samples=24, adaptive_threshold=0.035):
             d.use = is_gpu
             if is_gpu:
                 found_gpu = True
-        scene.cycles.device = "GPU" if found_gpu else "CPU"
-    except Exception:
-        scene.cycles.device = "CPU"
+        if not found_gpu:
+            raise RuntimeError("No METAL device")
+        scene.cycles.device = "GPU"
+    except Exception as exc:
+        raise RuntimeError("Metal 不可用，停止硬件镜头渲染") from exc
 
     scene.cycles.samples = samples
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = adaptive_threshold
     scene.cycles.use_denoising = True
-    try:
-        scene.cycles.denoiser = "OPENIMAGEDENOISE"
-    except Exception:
-        pass
+    scene.cycles.denoiser = "OPENIMAGEDENOISE"
     scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 4
@@ -485,7 +485,7 @@ def init_cycles_hardware_scene(
     if require_tex and not allow_external_cad and len(tex_files) == 0:
         raise RuntimeError(
             f"[3D_BLOCKED] Zero 90-deg orthographic PBR textures found in '{tex_dir}'. "
-            "Use Antigravity's free built-in `image-generator` to generate photoreal ortho textures "
+            "Provide verified, rights-cleared surface maps "
             "(assets/tex/*.jpg) BEFORE building Blender hardware scenes, or pass allow_external_cad=True "
             "when importing real .glb/.obj/.blend CAD models."
         )
@@ -791,6 +791,9 @@ def import_external_asset(filepath, name, loc=(0, 0, 0), scale=(1, 1, 1), rot=(0
         bpy.ops.wm.stl_import(filepath=filepath)
     else:
         raise ValueError(f"Unsupported external CAD format: {ext}")
+    imported = [o for o in bpy.data.objects if o not in before and o.type=="MESH"]
+    for obj in imported:
+        obj["feimao_cad_source"]=os.path.basename(filepath)
     root = add_empty(name, loc, parent)
     root.scale = scale
     root.rotation_euler = rot
@@ -841,9 +844,14 @@ def key_rot(obj, frame, rot, interp="BEZIER"):
                         kp.interpolation = interp
 
 
-def key_damped_slide(obj, f_start, f_end, loc_start, loc_end, settle_frames=6, overshoot=0.012):
+def key_damped_slide(obj, f_start, f_end, loc_start, loc_end, settle_frames=6, overshoot=0.0):
     """Physical mechanical slide with crisp acceleration and subtle damped lock-in (zero robotic LINEAR)."""
     key_loc(obj, f_start, loc_start, "BEZIER")
+    if f_end<=f_start or overshoot<0 or (overshoot and not 0<settle_frames<f_end-f_start-1):
+        raise ValueError("Invalid slide timing or travel")
+    if not overshoot:
+        key_loc(obj, f_end, loc_end, "BEZIER")
+        return
     dx = loc_end[0] - loc_start[0]
     dy = loc_end[1] - loc_start[1]
     dz = loc_end[2] - loc_start[2]
@@ -863,7 +871,16 @@ def audit_cycles_scene(scene, min_objects=25, min_tris=1200):
     if scene.render.engine != "CYCLES":
         errors.append(f"[3D_ENGINE] Must use CYCLES, found '{scene.render.engine}'")
 
-    mesh_objs = [o for o in bpy.data.objects if o.type in ("MESH", "CURVE")]
+    if scene.cycles.device!="GPU" or not scene.cycles.use_denoising or scene.cycles.denoiser!="OPENIMAGEDENOISE":
+        errors.append("[3D_DEVICE] GPU + OIDN required")
+    mesh_objs = [o for o in scene.objects if not o.hide_render and o.type in ("MESH", "CURVE")]
+    # Require evidence on materials in the scene, not an unused jpg in a directory.
+    materials = {slot.material for obj in mesh_objs for slot in obj.material_slots if slot.material}
+    mapped = any(n.type=="TEX_IMAGE" and n.image and n.image.size[0]>0 and
+                 any(output.is_linked for output in n.outputs)
+                 for m in materials if m.use_nodes for n in m.node_tree.nodes)
+    if not mapped and not any(o.get("feimao_cad_source") for o in mesh_objs):
+        errors.append("[3D_UNBOUND] No image map bound to a renderable mesh or imported CAD")
     total_tris = 0
     for o in mesh_objs:
         if o.type == "MESH" and o.data:
@@ -878,7 +895,7 @@ def audit_cycles_scene(scene, min_objects=25, min_tris=1200):
 
     # Count distinct non-pinpoint emissive materials
     emissive_mats = []
-    for mat in bpy.data.materials:
+    for mat in materials:
         if not mat.use_nodes or not mat.node_tree:
             continue
         if "MicroLed" in mat.name or "Tex_" in mat.name or "EP2Tex_" in mat.name:
@@ -904,14 +921,13 @@ def render_with_gate(
     shot_name,
     preview_frames,
     mode="preview",
-    approved=False,
     proj_root=None,
     video_filename=None,
 ):
     """Hard-locked Gate A render flow:
     - mode='preview': audits scene -> renders keyframe PNGs -> runs pixel floor/neon check -> builds
       side-by-side comparison PNG against the golden benchmark for USER sign-off!
-    - mode='video': HARD BLOCKS unless approved=True or `<proj_root>/gateA.approved` exists!
+    - mode='video': requires current review evidence. A CLI flag alone never grants approval.
     """
     os.makedirs(out_dir, exist_ok=True)
     audit_cycles_scene(scene)
@@ -925,26 +941,32 @@ def render_with_gate(
             scene.render.filepath = out_png
             bpy.ops.render.render(write_still=True)
             rendered.append(out_png)
-        if os.path.isfile(GUARD_SCRIPT) and rendered:
-            cmp_png = os.path.join(out_dir, f"gateA_{shot_name}_vs_benchmark.png")
-            cmd = [sys.executable, GUARD_SCRIPT, "--image", rendered[0], "--compare-out", cmp_png]
-            p = subprocess.run(cmd, capture_output=True, text=True)
-            print(p.stdout)
-            if p.stderr:
-                print(p.stderr, file=sys.stderr)
-            if p.returncode != 0:
-                raise RuntimeError(f"[GATE_A_PIXEL_REJECTED] Fix lighting/floor/plastic issues before showing user! See {cmp_png}")
-            print(f"[GATE_A_READY] Send side-by-side comparison to USER for explicit approval: {cmp_png}")
+        if len(set(preview_frames))<2:
+            raise ValueError("请至少提供接触前、落位后两张不同样帧")
+        python=os.environ.get("FEIMAO_PYTHON") or shutil.which("python3")
+        if not python or not os.path.isfile(GUARD_SCRIPT):
+            raise RuntimeError("缺少 Python 或审片脚本")
+        failed=[]
+        for png in rendered:
+            cmp_png=png[:-4]+"_vs_benchmark.png"
+            cmd=[python, GUARD_SCRIPT, "--image", png, "--compare-out", cmp_png]
+            if subprocess.run(cmd).returncode:
+                failed.append(png)
+        if failed:
+            raise RuntimeError("样帧未通过像素检查 " + str(failed))
         return rendered
 
-    # mode == "video"
-    marker = os.path.join(proj_root, "gateA.approved") if proj_root else ""
-    if not approved and not (marker and os.path.isfile(marker)):
-        raise RuntimeError(
-            "[GATE_A_LOCKED] Video rendering blocked! You MUST first run `--mode preview`, send "
-            "`gateA_*_vs_benchmark.png` to the user, and wait for explicit user approval before passing "
-            "`--approved` (or creating `gateA.approved`)."
-        )
+    if not proj_root or mode not in ("pilot","video"):
+        raise ValueError("缺少项目路径或非法渲染模式")
+    if mode=="pilot":
+        if scene.frame_end-scene.frame_start+1>120:
+            raise ValueError("试动作只允许 120 帧以内")
+        video_filename="pilot_"+shot_name+".mp4"
+    else:
+        python=os.environ.get("FEIMAO_PYTHON") or shutil.which("python3")
+        if not python:
+            raise RuntimeError("找不到外部 Python")
+        subprocess.run([python, GUARD_SCRIPT, proj_root, "--require-approval"],check=True)
 
     scene.render.image_settings.file_format = "FFMPEG"
     scene.render.ffmpeg.format = "MPEG4"
@@ -952,6 +974,8 @@ def render_with_gate(
     scene.render.ffmpeg.constant_rate_factor = "HIGH"
     scene.render.ffmpeg.ffmpeg_preset = "GOOD"
     out_mp4 = os.path.join(out_dir, video_filename or f"{shot_name}.mp4")
+    if os.path.exists(out_mp4):
+        raise FileExistsError(out_mp4)
     scene.render.filepath = out_mp4
     bpy.ops.render.render(animation=True)
     print(f"[PASS] Cycles Metal GPU video rendered: {out_mp4}")

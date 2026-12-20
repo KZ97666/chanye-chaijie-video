@@ -23,10 +23,10 @@ def digest(path):
     return h.hexdigest()
 
 
-def analyse(movie):
+def analyse(movie, strict=False):
     venv = Path.home()/".local/share/video-quality/bin/python"
     python = os.environ.get("VIDEO_QC_PYTHON") or (venv if venv.exists() else sys.executable)
-    run = subprocess.run([python,HERE/"shot_motion.py",movie],capture_output=True,text=True)
+    run = subprocess.run([python,HERE/"shot_motion.py",movie]+(["--feimao"] if strict else []),capture_output=True,text=True)
     if run.returncode:
         raise ValueError("成片画面检测未完成。检查 ffmpeg、ffprobe 和 requirements-visual.txt\n"+run.stderr[-600:])
     return json.loads(run.stdout)
@@ -73,7 +73,7 @@ def reference(movie):
 def audit(movie,project,profile,*,record=False,against=None,revision_of=None):
     movie,project = Path(movie).resolve(),Path(project).resolve()
     target = history_for(profile,project)
-    current = analyse(movie)
+    current = analyse(movie,strict=True) if profile=="feimao-3d" else analyse(movie)
     current["acts"] = shape(project)
     if (project/"bef.json").exists():
         shots = read(project/"bef.json")["shots"]

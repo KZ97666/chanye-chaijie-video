@@ -57,7 +57,7 @@ description: 视频交付前「最严厉反对者」红队质检铁律、Canvas 
   - **缩略图 + 原图双核验**：除审看 `contact-sheet.jpg` 排查构图与留白外，凡包含**大字仪表盘、暖纸档案卡、重阴影卡片或密集标注**的关键帧，渲染前必须直接 `read_file` 审看至少 **2 张原尺寸 PNG 单帧**（避免 9 宫格压缩掩盖文字重影或微重叠）；
   - **零重叠与零穿帮**：严查元素重叠、压边、压字幕、出框、背景穿帮及卡片丢失/闪烁（如反向 `invLerp` 归零、层级遮挡）；
   - **Canvas 2D 阴影清零铁律**：凡设置过 `shadowOffsetX/Y` 或 `shadowColor`，画完阴影层后**严禁只写 `ctx.shadowBlur = 0`**，必须用 `ctx.save() / ctx.restore()` 隔离，或四项全清（`ctx.shadowBlur = 0; ctx.shadowOffsetX = 0; ctx.shadowOffsetY = 0; ctx.shadowColor = "transparent"`），杜绝后续文字/图形偏移重影。
-  - **真 3D 硬件拆解红队必查（2026-12-20 零塑料硬锁升级）**：①半只肥猫写实硬件 3D **必须调用 `_video-core/scripts/feimao_cycles_3d.py`（Cycles Metal GPU + OIDN + Bevel/AO 金属材质 + 免费内置 `image-generator` 90° 正交 PBR 贴图 + 高密实例化组件/外部 CAD）**，严禁 EEVEE 关光追、严禁自我阉割成零贴图素模、严禁 2D 独立 AI 零件切图硬拼；②**严禁正面平拍或沿边贴发光粉/青/黄/蓝霓虹线条**（硬件库已物理删除发光边条材质，一票否决）；③严查黑棚地面是否径向融黑（零灰横线/灰雾）、抽象软件概念是否被错塞进 Blender 造发光黑方块阵；④严禁 AI 自审放行 Gate A——必须先跑 `_video-core/scripts/blender_3d_guard.py` 并将 `gateA_*_vs_benchmark.png` 左右标杆对照图发给用户拍板（写入 `gateA.approved`）后才允许批渲视频！
+  - 半只肥猫实物审片按 _video-core/docs/FEIMAO-SIX.md。查实物依据、正交贴图、Cycles Metal、零过冲、逐帧接触与遮挡。先对照英伟达与昇腾六期，再送开头、最难机制、后段三支运动样片。用户或其明确指定的独立审片人逐项核准后，以 gateA.approved 记录本版摘要与证据。制作方禁止自批。1080p 横版标题至少 96 px、核心数 128 px、辅助字 60 px、单行字幕 64 px。先在 360 宽读一遍，再查原帧和 3∶4 裁切。0.8 秒内起动，2 秒无结构推进列入复核，一个状态段最长 4 秒，同一具体背景连续最多 6 秒。换字、明暗闪烁、扫光、静图推拉均不计动作。
 - **配乐与拟音红队必查（2026-12-15 强化）**：
   - 硬核科技/硬件拆解**严禁使用软绵绵的助眠环境音**（如 `04-ambiment` 低脉冲底噪）或把 BGM 埋死在 `-18dB`；推荐强律动双段电影配乐（如 `02-the-complex` → `05-industrial-cinematic`）+ 人声槽位 EQ + 语音活性动态闪避 + 金句前 `0.30s` 真空静音；
   - 关键机械/物理节点必须使用起音裁剪后的**实录 CC0 物理拟音**（`scripts/fetch_cc0_foley.py` + `scripts/remaster_cinema_audio.py`），严禁廉价电子合成音或剪删口播后直接 `atempo` 拉伸旧音效导致错位；交付前必须从成片抽出 4 段关键高潮音频实听验收。

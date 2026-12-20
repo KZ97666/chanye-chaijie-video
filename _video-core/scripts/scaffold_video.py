@@ -10,6 +10,7 @@ stage.html (28 lines), captions.html (64 lines), cover.html (<=145 lines),
 index.html, and per-act starter stubs (act01.js .. actNN.js) from timeline.json.
 """
 import argparse
+from html import escape
 import json
 import os
 import shutil
@@ -43,7 +44,7 @@ STYLE_THEMES = {
     "marker-paper":           {"bg": "#FAF9F5", "accent": "#D62828", "danger": "#1D4ED8", "ink": "#1C1C1C", "cap_bg": "rgba(28,28,28,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     "sketchnote":             {"bg": "#FBFAF6", "accent": "#E07A2E", "danger": "#2F6F8F", "ink": "#222222", "cap_bg": "rgba(34,34,34,0.92)", "cap_fg": "#FFFFFF", "cap_hl": "#FDE047", "bgm": "03-inspired.mp3", "serif": True},
     # Black-Studio Pro engine (半只肥猫 · 16:9 Cinema)
-    "black-studio-cinema":    {"bg": "#000000", "accent": "#F5B94C", "danger": "#FB7185", "ink": "#F8FAFC", "cap_bg": "rgba(0,0,0,0.86)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "04-ambiment.mp3", "serif": False, "is3d": False, "cinema": True},
+    "black-studio-cinema":    {"bg": "#000000", "accent": "#F5B94C", "danger": "#FB7185", "ink": "#F8FAFC", "cap_bg": "rgba(0,0,0,0.86)", "cap_fg": "#F8FAFC", "cap_hl": "#38BDF8", "bgm": "05-industrial-cinematic.mp3", "serif": False, "is3d": False, "cinema": True},
 }
 
 
@@ -130,7 +131,7 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
     open(path, "w", encoding="utf-8").write(html)
 
 
-def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict, is3d: bool = False):
+def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap_y: int, cap_fs: int, th: dict, is3d: bool = False, mobile=False):
     cap_w = w - safe_l - safe_r
     if is3d and w > h:
         is_light = th.get("light", False)
@@ -167,7 +168,7 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
       display: none; padding: 0 18px;
       background: transparent; border: none; box-shadow: none;
       color: {fg_col};
-      font-size: 52px; font-weight: 800; line-height: 1.24;
+      font-size: {64 if mobile else 52}px; font-weight: 800; line-height: 1.24;
       letter-spacing: 2.2px; white-space: nowrap; text-align: center;
       text-shadow: {txt_shadow};
     }}
@@ -249,7 +250,7 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     open(path, "w", encoding="utf-8").write(html)
 
 
-def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str, series_tag: str = "", series_color: str = ""):
+def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company: str, title: str, sub: str, series_tag: str = "", series_color: str = "", cover_layout="auto"):
     is_panghu = profile == "panghu"
     is_3d = profile == "feimao-3d" or th.get("is3d", False) or th.get("cinema", False)
     is_feimao_brand = is_3d or profile == "feimao-bef"
@@ -262,6 +263,46 @@ def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company:
         l1 = parts[0] if len(parts) > 0 else company
         l2 = parts[1] if len(parts) > 1 else sub
         l3 = parts[2] if len(parts) > 2 else "底层逻辑拆解"
+        custom = profile=="feimao-3d"
+        hero="cover-hero.jpg" if custom else "nv_cover_macro.jpg"
+        extra=""
+        if custom:
+            if len(parts)>2 or len(l1)+len(l2)>16:
+                raise ValueError("半只肥猫封面最多两行、合计 16 字，长标题放正文")
+            import unicodedata
+            def width_em(line):
+                return sum(1 if unicodedata.east_asian_width(c) in ("W","F") else .68 for c in line)
+            if width_em(l1)*88>678 or width_em(l2)*88>678 or width_em(series_tag)*50>628:
+                raise ValueError("主标或系列名超出中心安全区，请减少文字")
+            lower_size=min(108,int(678/max(1,width_em(l2))))
+            stag=escape(series_tag)
+            l1,l2,l3=escape(l1),escape(l2),""
+            # Art direction decides placement. No default fake series or third slogan.
+            if cover_layout=="auto":
+                cover_layout="series" if stag else "negative-space"
+            extra="""
+    .safe {align-items:center;text-align:center;top:88px}
+    .headline {gap:10px}
+    .headline > div:empty,.series-tag:empty,.foot-brand {display:none}
+    .headline > div {white-space:nowrap;letter-spacing:0}
+    .l1 {font-size:88px}
+    .l2 {font-size:108px}
+    .series-tag {font-size:48px}
+    .bg-img {top:0}
+"""
+            extra+=".l2 {font-size:"+str(lower_size)+"px}"
+            if cover_layout=="lower":
+                extra+="""
+    .safe {top:auto;bottom:108px}
+    .top-scrim {display:none}
+    .bot-scrim {height:560px;background:linear-gradient(0deg,#000 5%,#000d 56%,transparent)}
+"""
+            elif cover_layout=="negative-space":
+                extra+="""
+    .safe {top:126px}
+    .top-scrim {height:480px;background:linear-gradient(#000e,transparent)}
+    .series-tag {display:none}
+"""
         html = f"""<template>
   <style>
     @font-face {{ font-family: "CoverHeavy"; src: local("PingFang SC Heavy"), local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }}
@@ -275,9 +316,10 @@ def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company:
     .l1, .l3 {{ font-size: 76px; font-weight: 900; line-height: 1.12; color: #FFFFFF; -webkit-text-stroke: 1.4px #FFFFFF; text-shadow: 0 10px 28px rgba(0,0,0,0.94); }}
     .l2 {{ font-size: 102px; font-weight: 900; line-height: 1.08; color: {scol}; -webkit-text-stroke: 2.0px {scol}; text-shadow: 0 0 32px {scol}6B, 0 10px 28px rgba(0,0,0,0.95); }}
     .foot-brand {{ position: absolute; left: 555px; width: 810px; bottom: 34px; text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 4px; color: rgba(226, 232, 240, 0.62); text-shadow: 0 2px 10px rgba(0,0,0,0.95); }}
+    {extra}
   </style>
   <div id="cv" data-composition-id="cover" data-width="{w}" data-height="{h}">
-    <img class="bg-img" src="assets/img/nv_cover_macro.jpg" alt="" />
+    <img class="bg-img" src="assets/img/{hero}" alt="" />
     <div class="top-scrim"></div>
     <div class="bot-scrim"></div>
     <div class="safe">
@@ -384,6 +426,7 @@ def main():
     ap.add_argument("--company", default="主体公司名")
     ap.add_argument("--title", default="核心标题|四字两行")
     ap.add_argument("--sub", default="关键反差事实一句")
+    ap.add_argument("--cover-layout",choices=["auto","series","negative-space","lower"],default="auto")
     ap.add_argument("--series-tag", default="", help="Series column tag e.g. 'AI服务器拆解 01'")
     ap.add_argument("--series-color", default="", help="Series accent hex color e.g. '#F5B94C'")
     ap.add_argument("--acts", type=int, default=0, help="Override act count when no timeline.json")
@@ -460,10 +503,7 @@ def main():
     # 1b. Bundle BGM beat map (prefer project-computed bgm_beats.json, else pre-extracted cache)
     proj_beats_json = os.path.join(proj, "assets", "audio", "bgm_beats.json")
     bgm_stem = os.path.splitext(bgm_file)[0]
-    if is_feimao and th.get("cinema", False) and bgm_stem == "04-ambiment":
-        cached_beats_json = os.path.join(CORE_DIR, "assets", "bgm", "beats", "05-industrial-cinematic.json")
-    else:
-        cached_beats_json = os.path.join(CORE_DIR, "assets", "bgm", "beats", f"{bgm_stem}.json")
+    cached_beats_json = os.path.join(CORE_DIR, "assets", "bgm", "beats", f"{bgm_stem}.json")
     beats_src = proj_beats_json if os.path.exists(proj_beats_json) else (cached_beats_json if os.path.exists(cached_beats_json) else None)
     beats_script_tag = ""
     if beats_src:
@@ -483,7 +523,7 @@ def main():
         acts = tl["suggested_acts"]
         bgm_vol = tl.get("bgm_vol", 0.13 if args.profile == "panghu" else 0.14)
     else:
-        total_dur, cover_dur = args.duration, (0.10 if bef else 0.60)
+        total_dur, cover_dur = args.duration, (0.10 if bef else (0.50 if args.profile=="feimao-3d" else 0.60))
         segs, bgm_vol = [], (0.13 if args.profile == "panghu" else 0.14)
         n = args.acts or 4
         span = (total_dur - cover_dur) / n
@@ -502,8 +542,8 @@ def main():
 
     # 3. Write thin compositions (zero bloat!)
     write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=is_cinema, outro_start=(content_dur if outro_dur > 0 else 0.0))
-    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao)
-    write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color)
+    write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao, mobile=args.profile=="feimao-3d")
+    write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color, args.cover_layout)
 
     # 4. Write starter act stubs
     act_scripts = []

@@ -1,0 +1,137 @@
+{
+  "model": "Gemini Neon",
+  "effort": "High",
+  "frames": 405,
+  "cover": {
+    "concept": "冷板切面上置，标题置于下方留黑",
+    "difference": "上一期是机柜远景与上方系列标",
+    "image": "assets/img/cover-hero.jpg",
+    "frames": 15,
+    "text": [
+      {
+        "role": "cover",
+        "text": "热从哪里走",
+        "px": 108,
+        "box": [
+          690,
+          760,
+          540,
+          125
+        ]
+      }
+    ]
+  },
+  "references": {
+    "tray": {
+      "model": "DGX Vera Rubin NVL72",
+      "source": "https://docs.nvidia.com/dgx/dgxvr-user-guide/hardware.html",
+      "date": "2026-12-20",
+      "rights": "仅用作查证，素材自建",
+      "unknown": "内部流道和运动行程仅为原理示意",
+      "features": [
+        "机架内液冷歧管",
+        "托盘内两块计算板",
+        "处理器上方冷板",
+        "托盘背面互连接口",
+        "机架内独立交换托盘"
+      ]
+    }
+  },
+  "pilots": {
+    "opening": "review/a.mp4",
+    "mechanism": "review/b.mp4",
+    "ending": "review/c.mp4"
+  },
+  "shots": [
+    {
+      "end": 105,
+      "first": 22,
+      "benchmark": "NV1",
+      "route": "cycles",
+      "ref": "tray",
+      "subject": "计算托盘",
+      "view": "整柜正视",
+      "state": "托盘离开止挡",
+      "layout": "无字全景",
+      "background": "机架前侧",
+      "action": "导轨抽出",
+      "result": "托盘离开止挡",
+      "assets": [
+        "assets/blender/shot_3d_01.py"
+      ],
+      "text": [
+        {
+          "role": "subtitle",
+          "text": "沿导轨抽出托盘",
+          "px": 64,
+          "box": [
+            704,
+            928,
+            512,
+            76
+          ]
+        }
+      ]
+    },
+    {
+      "end": 195,
+      "first": 112,
+      "benchmark": "NV2",
+      "route": "cycles",
+      "ref": "tray",
+      "subject": "冷板",
+      "view": "轴测近景",
+      "state": "接触层露出",
+      "layout": "中轴剖切",
+      "background": "托盘上方",
+      "action": "固定件松脱后抬升冷板",
+      "result": "接触层露出",
+      "assets": [
+        "assets/blender/shot_3d_01.py"
+      ],
+      "text": [
+        {
+          "role": "subtitle",
+          "text": "冷板贴着芯片表面",
+          "px": 64,
+          "box": [
+            704,
+            928,
+            512,
+            76
+          ]
+        }
+      ]
+    },
+    {
+      "end": 285,
+      "first": 202,
+      "benchmark": "HW2",
+      "route": "simulation",
+      "ref": "tray",
+      "subject": "换热通道",
+      "view": "正交微距",
+      "state": "流体从出口排出",
+      "layout": "局部指引",
+      "background": "流道内",
+      "action": "根据流量推进流体前沿",
+      "result": "流体从出口排出",
+      "assets": [
+        "assets/act03.js"
+      ],
+      "text": [
+        {
+          "role": "subtitle",
+          "text": "冷却液带走热量",
+          "px": 64,
+          "box": [
+            704,
+            928,
+            512,
+            76
+          ]
+        }
+      ]
+    }
+  ]
+}

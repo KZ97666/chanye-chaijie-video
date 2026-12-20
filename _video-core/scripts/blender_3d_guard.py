@@ -13,6 +13,7 @@ Blocks plastic/primitive/neon-strip 3D with exit code 1 BEFORE wasting render ti
   6. [--compare-out PNG]    Builds a side-by-side comparison against the golden benchmark for USER sign-off
 """
 import argparse
+import ast
 import glob
 import os
 import re
@@ -22,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-BENCHMARK_DIR = Path("/Users/leo/.gemini/config/skills/_video-core/benchmarks/feimao")
+BENCHMARK_DIR = Path(__file__).resolve().parents[1] / "benchmarks/feimao"
 DEFAULT_BENCHMARK = BENCHMARK_DIR / "benchmark_03_haiguang_cycles_3d.jpg"
 
 EEVEE_RE = re.compile(r"\bBLENDER_EEVEE(?:_NEXT)?\b|scene\.eevee\.use_raytracing\s*=\s*False")
@@ -51,11 +52,16 @@ def find_blender_scripts(proj: Path):
         "blender/*.py",
         "scripts/*blender*.py",
         "scripts/shot_3d*.py",
+        "scripts/**/*.py", "assets/blender/**/*.py", "blender/**/*.py", "*.py",
     ]
     seen = set()
     for pat in patterns:
         for fp in sorted(proj.glob(pat)):
             if fp.name == "__init__.py" or fp.name.startswith("test_"):
+                continue
+            if pat in ("scripts/**/*.py","*.py") and not re.search(
+                    r"(?m)^\s*(?:from|import)\s+(?:bpy|feimao_cycles_3d|blender_studio_lib|ind_pbr_lib)\b",
+                    fp.read_text(errors="ignore")):
                 continue
             r = fp.resolve()
             if r not in seen:
@@ -184,28 +190,37 @@ def audit_project(proj_dir: str, require_approval: bool = False):
     warnings = []
     scripts = find_blender_scripts(proj)
     if not scripts:
-        return errors, warnings, {"scripts": 0}
+        if require_approval:
+            from feimao_review import validate
+            errors.extend(validate(proj, True))
+        return errors, warnings, {"scripts": 0, "textures": 0}
 
-    combined_src = ""
     uses_cycles_anywhere = False
-    uses_photoreal_detail = False
     uses_external_cad = False
 
     for sp in scripts:
         txt = sp.read_text(encoding="utf-8", errors="ignore")
-        combined_src += "\n" + txt
+        try:
+            tree = ast.parse(txt)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                    node.value = ast.Constant(None)
+            txt = ast.unparse(tree)
+        except SyntaxError as exc:
+            errors.append(f"[3D_PARSE] {sp.name} {exc}")
+            continue
         rel = sp.relative_to(proj)
 
         if CYCLES_PROOF_RE.search(txt):
             uses_cycles_anywhere = True
-        if PHOTOREAL_DETAIL_RE.search(txt):
-            uses_photoreal_detail = True
-        if EXTERNAL_CAD_RE.search(txt):
+        if (re.search(r"(?:import_external_asset|import_scene\.gltf|wm\.obj_import|import_scene\.fbx|wm\.stl_import|libraries\.load)\(", txt)
+                and any(p.is_file() and p.suffix.lower() in {".glb",".gltf",".stl",".obj",".fbx",".blend"}
+                        for d in (proj/"assets",proj/"cad") for p in d.rglob("*"))):
             uses_external_cad = True
 
-        # Check 1: Forbidden EEVEE / raytracing=False (allow conditional fallback inside ep2_common-style helpers only if Cycles is default)
+        # Check 1: Forbidden EEVEE / raytracing=False
         eevee_hits = EEVEE_RE.findall(txt)
-        if eevee_hits and not re.search(r"use_cycles\s*=\s*True", txt):
+        if eevee_hits:
             errors.append(
                 f"[3D_FORBIDDEN_EEVEE] {rel}: uses EEVEE or use_raytracing=False ({eevee_hits[0]}). "
                 "Half-Fat-Cat hardware 3D MUST use `_video-core/scripts/feimao_cycles_3d.py` (Cycles Metal GPU)!"
@@ -227,10 +242,10 @@ def audit_project(proj_dir: str, require_approval: bool = False):
             )
 
         # Check 4: Primitive-only low-density check per shot script
-        if sp.name.startswith("shot_3d") or "blender_" in sp.name:
+        if BARE_PRIMITIVE_RE.search(txt):
             prim_count = len(BARE_PRIMITIVE_RE.findall(txt))
-            has_detail_here = bool(PHOTOREAL_DETAIL_RE.search(txt) or EXTERNAL_CAD_RE.search(txt))
-            if prim_count >= 5 and not has_detail_here and not uses_photoreal_detail:
+            has_detail_here = bool(PHOTOREAL_DETAIL_RE.search(txt) or re.search(r"import_external_asset\(", txt))
+            if prim_count >= 5 and not has_detail_here:
                 errors.append(
                     f"[3D_PRIMITIVE_LOWPOLY] {rel}: relies on bare box/cylinder primitives ({prim_count} calls) "
                     "without Cycles Bevel/AO shaders, instanced micro-hardware kit, curved hoses, or external CAD."
@@ -246,7 +261,7 @@ def audit_project(proj_dir: str, require_approval: bool = False):
     if not tex_files and not uses_external_cad:
         errors.append(
             "[3D_MISSING_ORTHO_TEX] Zero 90-deg orthographic PBR textures in `assets/tex/` and no external CAD import! "
-            "Use Antigravity's FREE built-in `image-generator` to create photoreal ortho textures before 3D modeling."
+            "Verify material sources and rights, then supply calibrated maps or a real CAD asset."
         )
 
     # Check 6: Pixel audit on any rendered Gate-A images
@@ -258,12 +273,13 @@ def audit_project(proj_dir: str, require_approval: bool = False):
         warnings.extend(iw)
         img_stats.append(st)
 
-    # Check 7: Explicit user approval marker when rendering final video
-    if require_approval and not (proj / "gateA.approved").is_file():
-        errors.append(
-            "[3D_GATEA_UNAPPROVED] Missing `gateA.approved` marker! Send `gateA_*_vs_benchmark.png` "
-            "to the user and obtain explicit approval before final rendering."
-        )
+    if require_approval:
+        if len(gate_imgs)<2:
+            errors.append("[3D_NO_GATE_FRAMES] 至少两张不同阶段的原尺寸样帧")
+        elif all(p.read_bytes()==gate_imgs[0].read_bytes() for p in gate_imgs[1:]):
+            errors.append("[3D_DUPLICATE_PREVIEW] 重复样帧")
+        from feimao_review import validate
+        errors.extend(validate(proj, True))
 
     meta = {
         "scripts": len(scripts),

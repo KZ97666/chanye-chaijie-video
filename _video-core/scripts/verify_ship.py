@@ -92,6 +92,10 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
         warnings.extend(f"[{k}] {v}" for k,v in layout_risks(proj).items())
     if repeated(shape(proj)):
         warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
+    if profile=="feimao-3d":
+        index=Path(proj)/"index.html"
+        if index.is_file() and "04-ambiment" in index.read_text():
+            errors.append("[BGM] 硬件片禁用 04-ambiment")
     if profile in ("feimao-3d", "feimao-bef"):
         b_errs, b_warns, _ = audit_blender_3d(proj, require_approval=False)
         errors.extend(b_errs)
@@ -250,6 +254,12 @@ def main():
         args.fps = 24 if bef else 30
     if bef and args.fps != 24:
         ap.error("BEF 底片使用 24 fps")
+    if args.profile=="feimao-3d" and args.render:
+        if args.fps!=30:
+            ap.error("半只肥猫横版要求 30 fps")
+        failures,_,_=audit_blender_3d(args.proj,require_approval=True)
+        if failures:
+            ap.error("\n".join(failures))
     if args.render and Path(args.render).exists():
         ap.error("禁止覆盖已有视频，请另存候选底片")
     if (Path(args.proj)/"revision.json").exists() and args.render and (args.auto_master or not bef):
@@ -320,13 +330,10 @@ def main():
         print(f"[PASS] Ghost onion-skin keyframes ({kf_from}s-{kf_to}s): {kf_png}")
 
     if args.render:
-        if args.profile in ("feimao-3d", "feimao-bef"):
-            b_errs, b_warns, b_meta = audit_blender_3d(args.proj, require_approval=True)
-            if b_meta.get("scripts", 0) > 0 and b_errs:
-                print("FEIMAO 3D GATE-A / ANTI-PLASTIC GUARD BLOCKED RENDER:")
-                for e in b_errs:
-                    print("  -", e)
-                sys.exit(1)
+        if args.profile=="feimao-bef":
+            b_errs, _, b_meta = audit_blender_3d(args.proj)
+            if b_meta["scripts"] and (b_errs or not (Path(args.proj)/"gateA.approved").is_file()):
+                sys.exit("商业片 3D 需独立审片记录 " + str(b_errs))
         is_gpu_heavy = os.path.exists(os.path.join(args.proj, "assets", "cinema-webgl.js")) or \
                        os.path.exists(os.path.join(args.proj, "assets", "core3d.js"))
         workers = args.workers if args.workers > 0 else (2 if is_gpu_heavy else 3)
@@ -335,6 +342,10 @@ def main():
         subprocess.check_call(render_cmd)
         w, h, fps_s, dur = probe_video(args.render)
         print(f"[INFO] Rendered: {args.render} | {w}x{h} @ {fps_s} | {dur:.2f}s")
+        if args.profile=="feimao-3d":
+            expected=json.loads((Path(args.proj)/"visual-plan.json").read_text())["frames"]
+            if (w,h)!=(1920,1080) or fps_s!="30/1" or abs(float(dur)*30-expected)>1:
+                sys.exit("尺寸或帧数与审片版不一致")
         if not (bef and tl.exists() and data.get("mock")):
             try:
                 master(args.render,args.profile,args.auto_master)
