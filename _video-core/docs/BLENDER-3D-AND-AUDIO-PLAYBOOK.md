@@ -8,19 +8,26 @@
 
 | 视觉诉求 | 唯一推荐方案 | 严禁误用（血泪教训） |
 |---|---|---|
-| **多部件空间拆装与真实机械运动**（芯片揭盖爆炸、冷板下压、刀片沿机柜导轨抽插、盲插快接阀对插、齿轮卡顿→总线环、内存隔断墙沉降、20→160 机柜阵列展开） | **Blender 4.5.17 LTS 真 3D + 90° 正交写实 PBR 贴图 + 黑棚条形光 HDRI**（`scripts/blender_studio_lib.py`） | ❌ 2D Canvas 画方块线条（廉价塑料感）<br>❌ 无贴图 Three.js 原始几何体（像积木玩具）<br>❌ AI 分别生成多个零件切图在 2D 里硬拼（独立生成的俯仰角/焦距/高度必然错乱，出现刀片歪斜、机柜高低不齐） |
-| **高复杂度单主体写实质感展示**（芯片微距静物、整排液冷管网、全光换乘站、单机柜与轿车重量对照） | **纯黑棚（`#000000`）写实 CGI 底图 + 物理因果动态图形叠加**（如实测双波示波器、可动光学放大镜、`70μs vs 8.6μs` 等离子竞速条、物理热浪/液流轨迹） | ❌ 整幅照片缓慢推拉平移（Ken Burns）<br>❌ 全片循环竖条扫光（`drawLaserScan`）与满屏无意义飘点 |
+| **多部件空间拆装与真实机械运动**（芯片揭盖爆炸、冷板下压、刀片沿机柜导轨抽插、盲插快接阀对插、内存隔断墙沉降、机柜阵列展开） | **Blender 4.5.17 LTS + Cycles Metal GPU（`_video-core/scripts/feimao_cycles_3d.py`）+ 免费内置 `image-generator` 90° 正交写实 PBR 贴图 + 高密实体零件/外部 CAD + 纯 `#000000` 黑棚条形光 HDRI** | ❌ EEVEE 关光追（`use_raytracing=False`）配素模方块（灰塑料感）<br>❌ 零贴图纯 Python 代码硬拼基本体 + 边条发光灯带<br>❌ 2D Canvas 画方块线条或 AI 分别生成斜角零件图在 2D 硬拼 |
+| **高复杂度单主体写实质感展示**（芯片微距静物、整排液冷管网、全光换乘站、浸润物镜、单机柜与轿车重量对照） | **免费内置 `image-generator` 纯黑棚（`#000000`）写实微距底图 + HyperFrames v9.0 物理因果动态图形叠加**（如实测双波示波器、可动光学放大镜、等离子竞速条、物理热浪/液流轨迹） | ❌ 自我阉割成零生图拿 Blender 素模硬仿微距<br>❌ 整幅照片缓慢推拉平移（Ken Burns）<br>❌ 全片循环竖条扫光（`drawLaserScan`）与满屏无意义飘点 |
+| **抽象软件/架构概念**（Agent 弹性沙盒、KV Cache 调度、内存总线、工作流编排） | **动态拓扑/数据流仿真或摄影级实景隐喻（永久移出 Blender 3D 范围）** | ❌ 拿 Blender 造 6×6 发光黑方块阵或发光管道冒充写实硬件 |
 | **需要个人 IP / 人物情境参与解释** | **按当期题材、光温与道具重新生成专属 IP 画面**（并标注 `AI 生成画面`） | ❌ 跨集原样照搬上一条视频的 IP 素材 |
 | **精确数量对比 / 延迟竞速 / 复盘清单** | **透明层 JS Canvas 无框电影级图形**（`z-index: 15` 叠在底层 3D 视频或纯黑棚之上） | ❌ 圆角描边双卡 PPT、三列 KPI 盒、灰底顶栏状态条 |
 
 ---
 
-## 二、Blender 4.5 真 3D 硬件电影管线（6 步标准作业）
+## 二、Blender 4.5 Cycles 真 3D 硬件电影管线（7 步标准作业 · 含实物查证与流畅动画规范）
 
-本机免费开源引擎：`/Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender`（Apple Silicon M4 Metal GPU 需在运行命令时允许访问 GPU，约 `1.4–1.8s/帧`）。
+本机免费开源引擎：`/Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender`（Apple Silicon M4 Metal GPU 需在运行命令时允许访问 GPU；开启 `use_persistent_data = True` + `1600×900` OIDN 自适应采样可提速 `2–3×` 且零闪烁）。标准起手模板：`_video-core/templates/feimao_cycles_shot_template.py`。
 
-### Step 1：先生成 4–6 张「90° 垂直正交无透视 PBR 表面贴图」
-不要让 AI 生成带斜角透视的成品图去抠图拼装！只让 AI 生成 **90° 垂直正视、无透视畸变、平光无强投影、可无缝贴到 3D 倒角模型表面的写实纹理**，存放在 `<proj>/assets/tex/`：
+### Step 0：先查最新实物参考与开源 3D 模型（禁止脑补画黑盒子）
+**不知道芯片、液冷机柜、光模块或半导体设备实际长什么样时，严禁直接开 Blender 凭空拼方块！**
+1. **实物解剖清单（`search_web`）**：先查目标型号（如昇腾 950 / 海光 scaleX192 / 英伟达 NVL72 / DUV 浸润物镜）最新拆解图或发布会实拍，写出 5–8 条《实物结构单》（机身比例、分区布局、标志性部件如 Stäubli 红蓝快接头/紫铜冷板/编织软管/法兰螺栓、真实表面材质色差）。
+2. **优先检索免费开源真 3D 资产**：若存在开源 CC0 `.glb / .obj / .fbx / .stl` 工业件，直接调用 `feimao_cycles_3d.import_external_asset()` 导入 Blender 重赋 Cycles 金属材质与绑动画，彻底超越手写原语精度。
+3. **以实物单驱动底材与正交贴图**：把《实物结构单》里的真实部件特征写进免费内置 `image-generator` 提示词，再进入 Step 1。
+
+### Step 1：先用免费内置 `image-generator` 生成 4–6 张「90° 垂直正交无透视 PBR 表面贴图」（强制，禁止零贴图素模）
+**Antigravity 内置 `image-generator` 完全免费，严禁将其误判为付费接口而跳过！** 不要让 AI 生成带斜角透视的成品图去抠图拼装，只生成 **90° 垂直正视、无透视畸变、平光无强投影、可无缝贴到 3D 倒角模型表面的写实纹理**，存放在 `<proj>/assets/tex/`：
 - `tex_pcb.jpg`：90° 垂直俯视高端深绿/黑金服务器主板 PCB（金线走线、SMD 电容阵、无文字）；
 - `tex_compute_die.jpg`：90° 垂直俯视香槟金硅片微电路晶圆 die；
 - `tex_io_die.jpg`：90° 垂直俯视深青/银蓝高速 I/O 通信硅片 die；
@@ -30,23 +37,33 @@
 > **为什么这套方法质感碾压纯程序材质？**
 > 几何透视、遮挡、轨道运动、机柜等高对齐由 Blender 单一真实摄像机 100% 数学保证（零错位），而微米级电子元器件、金线、铜微流道与机柜面板细节由正交 PBR 贴图 + 法线凹凸 + AO 环境光遮蔽提供（零塑料积木感）。
 
-### Step 2：统一调用 `scripts/blender_studio_lib.py`（全片共享同一物理宇宙）
-全片所有 3D 镜头必须导入仓库共享库 `scripts/blender_studio_lib.py`，强制统一：
-- **渲染器与色彩**：`BLENDER_EEVEE_NEXT`（`16–20 samples` + `use_raytracing=False` + `use_shadows=True`）、目标画幅与原生帧率、`AgX - High Contrast`。
-  - *防闪烁与速度实测定案（2026-12-17）*：暗色金属机柜/芯片搭配 Strip-HDRI 时，开启 `use_raytracing=True` 在低采样（10–12 samples）下会在暗面弹出灰块反射鬼影，且慢 3 倍；关闭屏幕空间光追、改用 `16–20 samples` + Strip-HDRI + 精确阴影，**提速 3× 且彻底消除暗面反射块跳闪**。仅极端玻璃折射特写才按需启用 Cycles。
-- **黑棚条形软箱 HDRI（`BlackStudioHDRI`）**：摄像机射线看到纯黑 `#000000`，反射射线捕捉顶光 + 暖金右翼 + 冷青左翼条形柔光箱，金属倒角自然拉出高档棚拍流光。
-- **零地平线穿帮地面（`make_floor_pbr`）**：按 UV 径向距离（`0.24 → 0.46`）将反射地面平滑混入纯黑 `Diffuse(0,0,0)`，彻底杜绝黑棚背景中出现丑陋的灰横线。
-- **光学辉光合成（`FOG_GLOW`）**：`threshold=1.25, size=7, mix=-0.35`，克制出电影溢光而不糊画面。
+### Step 2：统一调用 `_video-core/scripts/feimao_cycles_3d.py`（半只肥猫 Cycles Metal GPU 唯一底座）
+半只肥猫所有写实硬件 3D 镜头**唯一允许**导入 `_video-core/scripts/feimao_cycles_3d.py`（旧 EEVEE `blender_studio_lib.py` 仅留给《指标老掌柜》水晶图表风格，禁止用于写实硬件拆解）：
+- **渲染器与色彩（硬锁 Cycles）**：**`CYCLES` + Apple Silicon `METAL GPU` + `OpenImageDenoise` + `Adaptive Sampling`（`24–48 samples`）+ `AgX - High Contrast`**。**彻底废除 `EEVEE + use_raytracing=False`**（关光追会丢失所有金属互反射与缝隙接触影，直接退回灰塑料）。
+- **商业级金属材质（`make_photoreal_metal`）**：内置 `ShaderNodeBevel`（CNC 倒角真实微高光）+ `ShaderNodeAmbientOcclusion`（接缝暗角压暗）+ 双尺度拉丝与微污渍粗糙度，配合高密实例化硬件套件（`make_instanced_hardware_kit`：六角螺栓、Torx 螺丝、VRM 铁氧体电感、固态电容、凸轮扳手、`add_hose_curve` 3D 编织软管、`add_uqd_coupling` 快接头）或 `import_external_asset()` 导入真实免费 CAD/GLB 工业模型。
+- **物理删除发光灯条材质**：硬件底座中不存在 `teal_fine / cobalt_fine / emerald_fine / gold_fine` 发光边条材质，仅留 `micro_led_dot` 供 `≤10mm` 极小状态指示点使用。
+- **黑棚条形软箱 HDRI + 纯 `#000000` 融黑地面（`make_obsidian_floor_cycles`）**：按 UV 径向距离（`0.08 → 0.24`）紧致融黑，彻底杜绝地面灰雾发白与灰横线。
+- **克制光学辉光（`FOG_GLOW`）**：`threshold=3.20, size=6, mix=-0.78`，绝不把金属反光糊成霓虹白管。
 
-### Step 3：精密 CNC 建模防翻车硬规则（每一条都是踩坑血泪）
-1. **平滑圆柱鼓包禁令**：在 Blender 里对平顶圆柱直接 `shade_smooth()` 会把顶面拉成廉价鼓包锅盖！**所有平顶圆柱与圆环必须调用库函数 `add_crisp_cyl()` / `add_hollow_ring()`**（自动加 `EDGE_SPLIT 32°` + `BEVEL`，侧面丝滑、顶底面如刀削般锐利平直）。
-2. **齿轮必须 CNC 镂空 + 数学防穿模**：禁止用实心厚圆盘充当齿轮！使用 `build_cnc_spoked_gear()`（镂空外圈 + 6 根辐条 + 六角轴承螺栓 + 精密斜齿，底铺写实 PCB），并用 `assert_gear_clearance(gears)` 校验任意两轮圆心距 `d_ij >= 0.945 * (r_i + r_j)`，渲染前拦截一切齿圈穿模。
-3. **发光波导细线克制禁令**：禁止粗发光圆环（`emit > 1.5` 在 `FOG_GLOW` 下会过曝成廉价白灯管甜甜圈）！总线/光环必须用 **哑光黑金同心机壳 + 嵌入细线波导槽（`teal_fine`, `emit <= 1.2`）+ 真实多材质硬件节点**。
-4. **镜头语言与焦点**：镜头 `46–52mm` + 适度景深（`f/4.5–5.6`），机位平滑推进/绕行，绝不原地死转一圈冒充拆解。
+### Step 3：真实 3D 四层结构密度 × 流畅动画 6 条硬规范（每一条都是踩坑血泪）
+**（A）真实 3D 五条建模与质感硬标准：**
+1. **四层结构密度消灭光秃平面**：工业质感来自微零件密度，必须按 `主框架倒角 → 凹槽/百叶/散热孔（贴 90° 正交贴图）→ 功能件（紫铜冷板/编织软管/快接头/绝缘子/凸轮扳手）→ 实例化紧固件（六角螺栓/Torx 螺丝/VRM 电感电容）` 四层构建，严禁拿 100 行光秃方块/圆柱糊弄。
+2. **平顶圆柱防鼓包 + 零发光灯带**：所有平顶圆柱与圆环调用 `add_crisp_cyl()` / `add_hollow_ring()`（自动 `EdgeSplit 32°` + `Bevel`）；硬件库物理禁用棱边发光灯条，靠黑氧化铝/亮铬/红铜/黄铜/陶瓷/红蓝阳极氧化接头的自然材质色差出层次。
+3. **Cycles 路径追踪三件套**：所有金属必走 `make_photoreal_metal()`（`ShaderNodeBevel` 倒角微高光 + `AmbientOcclusion` 缝隙压暗 + 拉丝与微污渍双尺度粗糙度），配合莱卡黑棚窄角布光（`spread 48°–58°`）与纯 `#000000` 融黑地面。
 
-### Step 4：先出预览静帧，视觉验收通过再渲染全帧视频
-每个 3D 镜头脚本同时支持 `--preview`（~10 秒输出关键帧 JPG）和 `--video`（输出完整 MP4）：
-- 必须先跑 `--preview` 并 `read_file` 原图审看：**材质质感、无穿模、无鼓包、无过曝、无地面灰线** 全部通过后，才允许跑 `--video` 渲染全帧！
+**（B）流畅动画 6 条硬规范（告别僵硬、PPT 感与频闪）：**
+1. **原生 1:1 帧率直渲**：口播讲 12 秒就原生按 30fps 渲 360 帧，严禁 `minterpolate` 强拉慢；靠 `use_persistent_data = True` + Metal GPU + `1600×900` OIDN 提速。
+2. **镜头与零件动作交叠错峰（Overlap）**：严禁原地匀速 360° 干转或“等镜头停死再动零件”。例如远景推近尚未停稳时，左侧刀片先滑出、将停未停时右侧刀片接力滑出，同时相机绕切俯冲进微距特写，画面永远在呼吸流动。
+3. **物理加减速 + 阻尼落位（禁 `LINEAR` 机器人平移）**：机械抽拉/揭盖/下压统一调用 `feimao_cycles_3d.key_damped_slide()`（起手有分量 → `0.6–1.2s` 干脆位移 → 到位前轻微过冲阻尼锁死）；相机全程用 `BEZIER` 长手柄，末段保持轻微呼吸漂移不急刹停死。
+4. **单镜头内景别递进（远 → 中 → 微距）**：每个 12–18 秒 3D 镜头内自然完成 `40–48mm` 低仰角建立 → 中景拆解 → 微距特写（配 `f/4.0–4.5` 景深焦点跟踪 `CamTarget`）。
+5. **音画精准踩点（误差 ≤ 0.05s）**：机械启动/锁死/对接帧必须精准贴合 `timeline.json` 口播重音与实录 CC0 物理拟音（导轨滑入/卡扣锁死/高压气阀），用声音补全视觉顺滑度。
+6. **3D 底片与上层 2D 动态图形同轴联动**：3D 零件露出那一帧，透明 Canvas（`z-index: 15`）才就地长出细引线和关键数字，绝不抢在零件到位前铺满字。
+
+### Step 4：Gate A 强制硬断点——先跑安检 + 标杆对照图发给用户，用户点头再渲全片
+每个 3D 镜头脚本调用 `feimao_cycles_3d.render_with_gate()`，默认只跑 `--mode preview`：
+- 渲染前自动执行 **`audit_cycles_scene()`**（拦截非 Cycles、低面数积木、发光灯条）；
+- 渲染后自动调用 **`_video-core/scripts/blender_3d_guard.py`** 做像素级灰地板/雾面检测，并自动生成 **`gateA_<shot>_vs_benchmark.png`**（左侧本期样帧 vs 右侧 `_video-core/benchmarks/feimao/benchmark_03_haiguang_cycles_3d.jpg` 黄金标杆）；
+- **禁止 AI 自审自过**：必须将 `gateA_*_vs_benchmark.png` 发给用户肉眼拍板，用户明确确认并写入 `<proj>/gateA.approved` 后，才允许传入 `--mode video --approved` 渲染视频！
 
 ### Step 5：原生 1:1 帧率直出 + 多版式混剪（严禁暴力拉慢频闪与单一模型硬撑全片）
 - **原生 1:1 零拉慢铁律（2026-12-17 血泪定案）**：**严禁**把 10 秒 Blender 3D 镜头用 `ffmpeg minterpolate=mi_mode=blend` 强行拉慢 3–6 倍撑满整幕！混合插帧会把移动中的细亮灯条与金属边劈成 5–6Hz 重影频闪，且造成 70% 时长无方向慢平移。每个 3D 镜头必须按**真实口播时长原生 1:1（或 ≤ 1.25×）直渲**，挂载到 HyperFrames 底层 `<video class="clip" style="z-index:5;">`；

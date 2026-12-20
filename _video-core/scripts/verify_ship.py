@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 from visual_rules import layout_risks, inspect_act, repeated, shape
 from visual_check import audit
+from blender_3d_guard import audit_project as audit_blender_3d
 
 STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js", "bgm_beats.js"}
 LOW_POLY_3D_RE = re.compile(r"\bTHREE\.(?:BoxGeometry|CylinderGeometry|TorusGeometry|SphereGeometry|ConeGeometry)\b")
@@ -91,6 +92,10 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
         warnings.extend(f"[{k}] {v}" for k,v in layout_risks(proj).items())
     if repeated(shape(proj)):
         warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
+    if profile in ("feimao-3d", "feimao-bef"):
+        b_errs, b_warns, _ = audit_blender_3d(proj, require_approval=False)
+        errors.extend(b_errs)
+        warnings.extend(b_warns)
     return errors, warnings
 
 
@@ -315,6 +320,13 @@ def main():
         print(f"[PASS] Ghost onion-skin keyframes ({kf_from}s-{kf_to}s): {kf_png}")
 
     if args.render:
+        if args.profile in ("feimao-3d", "feimao-bef"):
+            b_errs, b_warns, b_meta = audit_blender_3d(args.proj, require_approval=True)
+            if b_meta.get("scripts", 0) > 0 and b_errs:
+                print("FEIMAO 3D GATE-A / ANTI-PLASTIC GUARD BLOCKED RENDER:")
+                for e in b_errs:
+                    print("  -", e)
+                sys.exit(1)
         is_gpu_heavy = os.path.exists(os.path.join(args.proj, "assets", "cinema-webgl.js")) or \
                        os.path.exists(os.path.join(args.proj, "assets", "core3d.js"))
         workers = args.workers if args.workers > 0 else (2 if is_gpu_heavy else 3)

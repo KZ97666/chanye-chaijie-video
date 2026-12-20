@@ -7,7 +7,14 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 
 ## 开工与交片
 
-开工先读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)与[传播力×深度×惊喜感手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)。新片按[三账号制片流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)执行。保留定稿和锁定音轨。禁止图片位移冒充视频、PPT、跨片套版和假口播。旧项目局部修订只处理获准区间。原片只读，脚手架和离线试排另开目录。下方语音命令试排时加 --mock 并指定新目录，未经授权不调用收费服务。
+开工第 0 步：先 `read_file` 查看黄金视觉白名单标杆库 [benchmarks/feimao/](../_video-core/benchmarks/feimao/README.md)（`benchmark_01_ascend_macro.jpg`、`benchmark_02_ascend_cover.png`、`benchmark_03_haiguang_cycles_3d.jpg`、`benchmark_04_haiguang_optical_macro.png`），再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)与[传播力×深度×惊喜感手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)。新片按[三账号制片流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)执行。保留定稿和锁定音轨。禁止图片位移冒充视频、PPT、跨片套版和假口播。旧项目局部修订只处理获准区间。原片只读，脚手架和离线试排另开目录。下方语音命令试排时加 --mock 并指定新目录，未经授权不调用外部收费服务。**注意：Antigravity 内置 `image-generator`（Nano Banana）完全免费且强制启用，严禁自我阉割成“纯 Python 代码零生图素模”或退回 Pillow 静态叠字封面！**
+
+### 零塑料 3D 三路硬分流与实物查证铁律（2026-12-20 永久锁死）
+0. **开工第 0 步 · 先查最新实物参考与开源 3D 模型（禁止脑补画黑盒）**：不知道目标芯片、液冷机柜、光模块或设备实际长相时，必须先用 `search_web` 查最新实物拆解/发布会实拍写出 5–8 条《实物结构单》（分区、接口、材质色差），优先检索开源 CC0 `.glb/.obj/.stl` 工业模型导入 Blender，再用《实物结构单》驱动免费内置 `image-generator` 生成底材与 90° 正交贴图。
+1. **路线 A · 高精密微距特写 / 异形器件 / 封面（默认主视觉）**：必须用 **免费内置 `image-generator`** 生成纯 `#000000` 黑棚摄影级写实底材，送入 HyperFrames v9.0（`black-studio-cinema.js` + `cinema-webgl.js`）演动态粒子、光路、剖面引线与数据机理（对标昇腾 950 EP1–EP3 / 英伟达 Vera Rubin）；**严禁拿 Blender 素模硬仿复杂微距器件**。
+2. **路线 B · 必须真空间抽拉/拆装的实体硬件（占全片 25%–40%）**：直接从 **`_video-core/templates/feimao_cycles_shot_template.py`** 起手，唯一调用 **`_video-core/scripts/feimao_cycles_3d.py`**（**强制 Cycles Metal GPU + `use_persistent_data` + OIDN + `ShaderNodeBevel` + Crevice AO + 免费内置 `image-generator` 90° 正交贴图 `assets/tex/*.jpg` + 四层高密零件/外部 CAD + 纯 `#000000` 融黑地面**）；**物理禁止 `BLENDER_EEVEE` / `use_raytracing=False` / 发光灯条**；动画必须原生 1:1 帧率直渲、用 `key_damped_slide()` 物理阻尼落位、镜头与零件动作交叠错峰（远→中→微距递进）并精准踩实录拟音（`≤ 0.05s`）。
+3. **路线 C · 抽象软件/架构概念（Agent 沙盒、KV Cache、协议总线）**：**永久移出 Blender 3D 范围**，改用动态拓扑/数据流/摄影实景隐喻，严禁强造“发光黑方块阵”。
+4. **Gate A 硬断点（禁止 AI 自审自过）**：3D 脚本默认只跑 `--mode preview`，自动过 **`_video-core/scripts/blender_3d_guard.py`** 拦截并生成 `gateA_*_vs_benchmark.png` 左右标杆对照图发给用户，**必须等用户明确点头并写入 `gateA.approved` 后**，才允许跑全片视频渲染（`verify_ship.py --render` 会硬拦截未获批的 3D 项目）。
 
 首稿、配音后和交付前分别用 director.py 读台本、时间轴及候选片。发现闪字或异常字时须回听并按原声校准。工具不能验真或替代通看通听。交付记录含来源、平台未验项、合作披露及发布后单变量复盘计划。
 
@@ -55,7 +62,7 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 
 ### 关 3 · 无框全动效分幕编排 `act01..actNN.js` + 电影混音
 1. 按章节分幕编写 `assets/act01.js..actNN.js`（**单文件 ≤220 行、单轮最多写 2 个文件**）：
-   - **「25–40% 原生 1:1 特色真 3D + 60–75% 多版式因果仿真」混剪铁律（2026-12-17 定案）**：真 3D 只用在 3–4 个核心机械/物理节点且原生 1:1 帧率直渲（**严禁 `minterpolate=mi_mode=blend` 3–6 倍拉慢致 6Hz 频闪**，EEVEE 暗金属默认 `use_raytracing=False, samples=16–20` 防灰块鬼影）；其余时段用实景隐喻斜切、限频 1 次暖纸档案、全屏数据竞速、良率/温场/力学仿真与 2.39:1 宽银幕路线图交替推进，彻底消灭单一模型疲劳与无方向平移；
+   - **「25–40% Cycles 原生 1:1 特色真 3D + 60–75% 多版式因果仿真」混剪铁律（2026-12-20 升级）**：真 3D 只用在 3–4 个核心机械/物理节点且原生 1:1 帧率直渲（**严禁 `minterpolate=mi_mode=blend` 3–6 倍拉慢致 6Hz 频闪**；半只肥猫硬件 3D **唯一使用 `_video-core/scripts/feimao_cycles_3d.py` 走 Cycles Metal GPU + 90° 正交贴图 + 零发光灯条**，彻底废除 EEVEE 关光追素模）；其余时段用免费内置 `image-generator` 黑棚微距底材 + 动态机理、实景隐喻斜切、限频 1 次暖纸档案、全屏数据竞速、良率/温场/力学仿真与 2.39:1 宽银幕路线图交替推进；
    - **动效密度与干脆节奏**：单步入场/展开提速至 **`0.45–0.85s`**，每 **`3–5s`** 按口播语义给一次有明确方向感的新动作或递进反馈（分步高亮、脉冲游标、数值/曲线推进），避免 1 秒画完后原地空停；
    - **工程防回归**：`STUDIO.drawText()` 默认居中，凡左对齐必显式传 `align: "left"`；`studio-core.js` 必同时向 `CINEMA_V8.preloadImages` 预加载 `feimaoOutro`，避免锁定 4 秒硅晶圆片尾漏图；
    - 严格遵循 `ANTI-PPT-AND-QUALITY-SPEC.md`：零圆角对比双卡、零三列 KPI 盒、零左竖线大纲母版、零扁平线框流程图、零低模 3D、零闪黑切镜；
@@ -64,7 +71,7 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 2. 拟音精确对应机械动作，音乐在读数与推理处让位，outro_sfx.wav 对准片尾。按需用 hf_toolkit.py beats 读实际成品音乐，检查重拍不抢单位。
 
 ### 关 4 · 静态反 PPT 守门 + 红队 24+ 帧原图/洋葱皮复核 + M4 并行渲染 + 两遍响度母带
-1. 先跑静态守门 + 抽帧/元素清单 + Canvas/WebGL 洋葱皮轨迹图（自动校验 ≤260 行、确定性、Shadow 清零、反低模 `[ANTI_LOWPOLY]`、反大框 PPT `[ANTI_PPT]`、锁定片尾检查与 HyperFrames v0.10 lint）：
+1. 先跑静态守门 + 3D 防塑料门禁（`blender_3d_guard.py` 已内置接入 `verify_ship.py`，自动拦截 EEVEE/零贴图/发光条/低模积木/灰地板与未获用户批准的 Gate A）+ 抽帧/元素清单 + Canvas/WebGL 洋葱皮轨迹图：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/verify_ship.py <proj> --profile feimao-3d --snapshot --keyframes
    ```
