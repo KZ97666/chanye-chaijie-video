@@ -1,5 +1,7 @@
 # 四账号短视频工业生产总控仓（`chanye-chaijie-video`）
 
+**Antigravity 新对话**　[全局入口](references/00-feimao-video.md)识别「做一期半只肥猫的视频」。默认走 feimao-3d，横版使用六期流程。接入后可在任意目录运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/feimao_start.py"`，只核对安装和素材，模型须另验。仅明确要求商业正片时走 feimao-bef。不要用 feimao-full 或 feimao-short。
+
 **半只肥猫硬件片**　先读[六期标杆与逐镜验收](_video-core/docs/FEIMAO-SIX.md)，再进[分镜及样片检查](_video-core/scripts/feimao_review.py)。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。
 
 > **单一真相源**：四账号隔离生产管线、共享 `_video-core` 引擎与质检守门、防漂移一键同步与自动化测试。

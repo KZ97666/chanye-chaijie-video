@@ -356,20 +356,28 @@ def plan(root, data, design=False):
     return errors,files
 
 
-def validate(root, require=False):
+def review_matches(note, version):
+    return (note.get('sha256')==version and note.get('reviewer') in ('owner','Codex')
+            and all(isinstance(note.get(k),str) and len(note[k].strip())>=6
+                    for k in ('authorization','material','mobile','motion','audio','cover','variety')))
+
+
+def validate(root, require=False, *, pilots_only=False):
     root=Path(root).resolve()
     try:
         index=asset(root,'visual-plan.json')
         data=json.loads(index.read_text())
-        errors,files=plan(root,data)
+        errors,files=plan(root,data,design=pilots_only)
         errors+=production_errors(root)
         errors+=material_review(root,data['shots'])
         timeline=root/'assets/audio/timeline.json'
         if timeline.is_file():
             timing=json.loads(timeline.read_text())
+            if (require or pilots_only) and timing.get('mock'):
+                errors.append('离线试排不得作为三支带原声样片或整片依据')
             if 'cover_dur' in timing and round(float(timing['cover_dur'])*30)!=data['cover']['frames']:
                 errors.append('封面与原声时间轴不一致，请保留已锁定原声并校准分镜')
-        if not require:
+        if not (require or pilots_only):
             return errors
         for key in ('opening','mechanism','ending'):
             if not isinstance(data['pilots'].get(key),str):
@@ -390,19 +398,21 @@ def validate(root, require=False):
         if len({file_hash(p) for p in files[-3:]})<3:
             errors.append('三段样片重复')
         pilots=files[-3:]
-        for pat in ('review/first-plate.json','assets/audio/*.mp3','assets/audio/*.wav','assets/bgm/*','*.py','assets/**/*.js','assets/**/*.py','scripts/**/*.py','blender/**/*.py',
-                    'compositions/**/*.html','index.html','assets/tex/**/*','assets/img/**/*',
-                    'assets/clips/gateA_*.png','gateA/*.png','assets/audio/timeline.json'):
-            files.extend(p for p in root.glob(pat) if p.is_file() and '_vs_benchmark' not in p.name)
-        key=digest(files,root)
-        print('审片版本',key)
-        marker=root/'gateA.approved'
+        # Bind the actual pilot outputs, the cover and the material decision.
+        # Future act files must neither be required now nor invalidate an unchanged pilot.
+        pilot_files=[index,asset(root,data['cover']['image']),*pilots]
+        decision=root/'review/first-plate.json'
+        if decision.is_file():
+            pilot_files.extend([decision,asset(root,json.loads(decision.read_text())['plate'])])
+        if timeline.is_file():
+            pilot_files.append(timeline)
+        pilot_key=digest(pilot_files,root)
+        marker=root/'review/pilots.approved'
         note=json.loads(marker.read_text()) if marker.is_file() else {}
+        print('三支样片版本',pilot_key)
         invalid_media=bool(errors)
-        if (note.get('sha256')!=key or note.get('reviewer') not in ('owner','Codex') or
-            not all(isinstance(note.get(k),str) and len(note[k].strip())>=6
-                    for k in ('authorization','material','mobile','motion','audio','cover','variety'))):
-            errors.append('本版缺少审片授权与逐项结论。空文件、旧版记录和 --approved 均无效')
+        if not review_matches(note,pilot_key):
+            errors.append('三支样片尚无本版独立审片记录 review/pilots.approved')
         if not invalid_media:
             from visual_check import analyse
             checks={}
@@ -415,6 +425,19 @@ def validate(root, require=False):
                 if (not isinstance(detail,str) or len(detail.strip())<10 or
                     list(note['recheck'].values()).count(detail)>1):
                     errors.append(label+' '+reason+'，需逐段复核具体运动与遮挡')
+        if pilots_only or errors:
+            return errors
+        files.append(marker)
+        for pat in ('review/first-plate.json','assets/audio/*.mp3','assets/audio/*.wav','assets/bgm/*','*.py','assets/**/*.js','assets/**/*.py','scripts/**/*.py','blender/**/*.py',
+                    'compositions/**/*.html','index.html','assets/tex/**/*','assets/img/**/*',
+                    'assets/clips/gateA_*.png','gateA/*.png','assets/audio/timeline.json'):
+            files.extend(p for p in root.glob(pat) if p.is_file() and '_vs_benchmark' not in p.name)
+        key=digest(files,root)
+        print('整片工程版本',key)
+        release=root/'gateA.approved'
+        approval=json.loads(release.read_text()) if release.is_file() else {}
+        if not review_matches(approval,key):
+            errors.append('整片缺少本版复核记录 gateA.approved。旧版记录和 --approved 均无效')
         return errors
     except (OSError,ZeroDivisionError,ValueError,KeyError,TypeError,AttributeError,IndexError,sp.SubprocessError) as e:
         return ['visual-plan.json 或审片证据无效 '+str(e)]
@@ -441,6 +464,7 @@ def main():
     parser.add_argument('--out',type=Path)
     parser.add_argument('--project',type=Path)
     modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--pilots',action='store_true',help='仅验三支样片，未制作的分幕文件不参与')
     modes.add_argument('--release',action='store_true')
     modes.add_argument('--design',action='store_true',help='出图前只查分镜、查证、文字、动作和复用计划')
     parser.add_argument('--phone',type=Path)
@@ -468,7 +492,7 @@ def main():
             except (OSError,ValueError,TypeError,AttributeError,KeyError,IndexError) as e:
                 sys.exit('分镜无效 '+str(e))
         else:
-            errors=validate(a.project,a.release)
+            errors=validate(a.project,a.release,pilots_only=a.pilots)
         if errors:
             sys.exit('\n'.join(errors))
         print('分镜资料检查完成，画面、声音与模型设置另行实核')

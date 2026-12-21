@@ -1,9 +1,15 @@
 ---
 name: 半只肥猫3D视频
-description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑棚科技与 AI 硬件拆解、4:3 商业正片（feimao-bef）。用实物机理、可复算代价和反例讲清技术取舍。保留刘飞原速与硅晶圆片尾（商业正片走 4:3 首帧 12 帧封面）。
+description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫短片、3D 视频、样片、续做或审片。默认 feimao-3d 六期黑棚流程，不按片长切快拆。仅指定商业正片时用 feimao-bef。非视频写作、单纯提及或其他账号不触发制作。
 ---
 
 # 半只肥猫 · 英伟达三期与昇腾三期对照制作
+
+## 新对话先分清任务
+
+- 「做一期半只肥猫的视频」默认横版 feimao-3d。没有选题先查当前材料，仍缺才只问选题。无需复述工具、模型、声音、比例、参考片、验收标准和分工。明确商业正片才转第四节。feimao-short 和 feimao-full 都属于其他账号。
+- 用户只要分析、文案、审片或局部修改时只做所请范围。续做读取已有制作单、原声与审片记录，检查变化部分。不能自动唤醒 Codex 时列出原图或样片路径及待判问题，保持待审。未经独立验收严禁自批。
+- 新横版先执行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/feimao_start.py"`。预检只核对配置、依赖与母版路径，真实模型和实际画面仍须另外检查。
 
 ## 开工与交片
 
@@ -14,7 +20,7 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排。独立复核并写 review/first-plate.json 后再扩展素材，失败只重做对应底材。
 3. 先做 3 秒真动作。横版用 HyperFrames + STUDIO / Canvas / WebGL，固定底材并另做实质机制变化，或用同型号真实运动实拍。抽象概念按变量演算。真实抽拉与开盖要看见连续遮挡和接触。证据不足就停该镜。禁止平移静图、扫光、背景闪烁、字幕代动和擅自回退旧工具。
    即便任务写了「真 3D、工业拆解、液冷」也遵守此顺序。历史引擎和其他账号手册不能覆盖本规则。
-4. 先对照英伟达与昇腾六期，再送开头、最难机制、后段三支运动样片。用户或其明确指定的独立审片人逐项核准后，以 gateA.approved 记录本版摘要与证据。制作方禁止自批。用 visual-plan.json 记录实物、构图、动作及实测字框，执行 feimao_review.py --project "$proj" --release。不得用裸渲染命令跳过检查。
+4. 用户已委托 Codex 独立审片时按该分工执行，无需再次索取同一授权。样片阶段只运行 feimao_review.py --project "$proj" --pilots。独立复核三支样片后写 review/pilots.approved，再铺其他分幕。全片素材与脚本齐备后才运行 --release，核对本版工程并写 gateA.approved，最后通过 verify_ship.py 渲染。制作方禁止自批。
 
 首稿、配音后、交付前分别核对台本、时间轴及候选片。1080p 横版标题至少 96 px、核心数 128 px、辅助字 60 px、单行字幕 64 px。先在 360 宽读一遍，再查原帧和 3∶4 裁切。封面选本期专属主物和留白，至多两行共 16 字，主标 x=621–1299。默认 15 帧，绝不超过 18 帧。覆盖不清先减字。字幕不动已认可原声。
 
@@ -41,12 +47,12 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 3. 跑 `python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand feimao`。跟拍稿另加 --source。
 
 ### 关 2 · 读音、时间轴与关键动作验证
-1. 跑批量配音与自动读音审计（自动纠偏 `昇腾→升腾`、`灵衢→灵渠` 并在字幕语境安全还原，同时导出高危专名 `2.2s` 切片）：
+1. 优先沿用已确认原声。新稿仅在新目录离线试排，以下命令使用 --mock，不生成正式配音。用户已明确授权本期付费时，才在正式工作副本将 --mock 换成 --allow-paid-tts。不能把试排音轨送审。
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md \
-     --profile feimao-3d --out <proj> --max-chars 18 --keywords "<主体词,核心词>" --audit-words auto
+     --mock --profile feimao-3d --out <proj> --max-chars 18 --keywords "<主体词,核心词>" --audit-words auto
    ```
-   - 必查 `PRONUNCIATION AUDIT` 输出（零 `SYMBOL-RISK`，新品牌异体字/生僻词逐个核验 `assets/audio/audio_audit/` 切片确认零错音），并人工复查 `assets/captions.js` 零劈字。
+   - --mock 为静音估时，不能验发音。取得正式原声后必查 `PRONUNCIATION AUDIT` 输出（零 `SYMBOL-RISK`，新品牌异体字/生僻词逐个核验 `assets/audio/audio_audit/` 切片确认零错音），并人工复查 `assets/captions.js` 零劈字。
 2. 如需音量包络，限于辅助校时，不得用来生成呼吸光冒充主体动作。
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/audio_envelope.py <proj> --fps 30
@@ -79,9 +85,9 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 2. 抽取 **24–36 帧**覆盖封面、每一幕高密数据/机理帧、切点边界（核查 **0 黑屏帧**）与锁定 4 秒片尾，先看 `contact-sheet*.jpg` 与 `keyframes-ghost.png`，**再至少 `read_file` 直看 4 张原尺寸 PNG 单帧**（严查亮底压字、警戒线碰撞、滚轮串位、PPT 边框残影与跨集撞版）。**同时执行「负面清单执行审核 + 号主发片一票否决审」**：自动质检全过与 BGM 压低只算工程下限，必须把账号当成自己的，从观众第一眼观感核查是否仍有**「PPT 套黑底」工程感**、**构图重心失衡**或**镜头调度呆板像翻页**；自己不敢点发布则一律判 `REWORK`（重调复审）或 `HOLD`（如实报阻塞与升级建议），绝不带着工程感交片。
 3. 确认审片版本后按 30 fps 串行渲染到新候选，原件只读。
    ```bash
-   python3 "$HOME/.gemini/config/skills/_video-core/scripts/verify_ship.py" "$proj" --profile feimao-3d --render "$proj/output-raw-16x9.mp4"
+   python3 "$HOME/.gemini/config/skills/_video-core/scripts/verify_ship.py" "$proj" --profile feimao-3d --auto-master --render "$proj/output-raw-16x9.mp4"
    ```
-4. 两遍线性 `loudnorm` 校准至 `-15.0 LUFS / ≤ -1.5 dBTP`（`-c:v copy -movflags +faststart`），同步导出 `cover.png`（16:9）与居中裁切 `cover-3x4.png`，复核抽帧和整片后按固定格式交付（单行 `标题 + 5 个去财经敏感词标签` + 简明红队自检与返工记录）。
+4. 检查自动母带报告，已达标不重复处理。需要时使用两遍线性 `loudnorm` 校准至 `-15.0 LUFS / ≤ -1.5 dBTP`（`-c:v copy -movflags +faststart`），同步导出 `cover.png`（16:9）与居中裁切 `cover-3x4.png`，复核抽帧和整片后按固定格式交付（单行 `标题 + 5 个去财经敏感词标签` + 简明红队自检与返工记录）。
    交付前对母带执行 `python3 ~/.gemini/config/skills/_video-core/scripts/visual_check.py "$final" --project "$proj" --profile feimao-3d --record`。疑点未处理完时停止交付。
 
 ---

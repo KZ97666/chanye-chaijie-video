@@ -52,6 +52,7 @@ DIR_PAIRS = [
 ]
 
 FILE_PAIRS = [
+    (ROOT / "references/00-feimao-video.md", RULES / "00-feimao-video.md"),
     (ROOT / "feimao-3d/SKILL.md", SKILLS / "半只肥猫3D视频/SKILL.md"),
     (ROOT / "short-viral/SKILL.md", SKILLS / "产业快拆爆款视频/SKILL.md"),
     (ROOT / "panghu-huafang/SKILL.md", SKILLS / "胖虎的花房视频/SKILL.md"),

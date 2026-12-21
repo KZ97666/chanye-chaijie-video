@@ -650,6 +650,15 @@ def main():
     args = ap.parse_args()
     if os.path.isfile(os.path.join(args.out, "revision.json")):
         ap.error("局部画面修订已锁原声，不能在该工程重新配音或写模拟音轨")
+    if args.profile == "feimao-3d":
+        for key in ("speaker", "model", "api_version", "rate"):
+            value = getattr(args, key)
+            if value is not None and value != PROFILES[args.profile][key]:
+                ap.error("半只肥猫横版只用刘飞 3.0 原速，禁止替换音色、语速或模型")
+        if not 1 <= args.max_chars <= 18:
+            ap.error("半只肥猫字幕单行最多 18 字")
+        if args.cover_dur is not None and not 1/30 <= args.cover_dur <= .6:
+            ap.error("半只肥猫横版封面必须在 1 至 18 帧内")
     if args.profile in HEIXIANG_PROFILES:
         for key in ("speaker", "model", "api_version"):
             override = getattr(args, key)
@@ -660,7 +669,8 @@ def main():
             override = getattr(args, key)
             if override is not None and override != FEIMAO_BEF_VOICE[key]:
                 ap.error("半只肥猫商业正片（feimao-bef）固定使用豆包刘飞 3.0，禁止旧模型或音色覆盖。")
-    if args.profile in (HEIXIANG_PROFILES | FEIMAO_BEF_PROFILES) and not args.mock and not args.allow_paid_tts:
+    protected = HEIXIANG_PROFILES | FEIMAO_BEF_PROFILES | {"feimao-3d"}
+    if args.profile in protected and not args.mock and not args.allow_paid_tts:
         ap.error("未启用付费语音。保留原声，离线试排用 --mock。")
     track = os.path.join(args.out, "assets/audio/timeline.json")
     if os.path.isfile(track):
@@ -676,7 +686,11 @@ def main():
         if args.profile in FEIMAO_BEF_PROFILES and not old.get("mock") and any(
                 old.get(k) != FEIMAO_BEF_VOICE[k] for k in ("speaker","model","api_version")):
             ap.error("旧配音保留。请在独立副本生成刘飞 3.0 旁白。")
-    elif args.mock or args.profile in (HEIXIANG_PROFILES | FEIMAO_BEF_PROFILES):
+        if args.profile == "feimao-3d" and not old.get("mock"):
+            if args.force or any(old.get(k) != PROFILES[args.profile][k]
+                                 for k in ("speaker","model","api_version","rate")):
+                ap.error("保留已有原声，禁强制全片重配或覆盖旧声纹")
+    elif args.mock or args.profile in protected:
         import glob
         if glob.glob(os.path.join(args.out, "assets/audio/seg*.mp3")):
             ap.error("已有分段音频，试排请另开目录")

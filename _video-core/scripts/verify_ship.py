@@ -258,6 +258,10 @@ def main():
         args.fps = 24 if bef else 30
     if bef and args.fps != 24:
         ap.error("BEF 底片使用 24 fps")
+    if (Path(args.proj)/"visual-plan.json").is_file() and args.profile!="feimao-3d":
+        plan=json.loads((Path(args.proj)/"visual-plan.json").read_text())
+        if "pilots" in plan and "references" in plan and "cover" in plan:
+            ap.error("检测到六期横版制作单，使用 --profile feimao-3d，禁止切换账号跳过审片")
     if args.profile=="feimao-3d" and args.render:
         if args.fps!=30:
             ap.error("半只肥猫横版要求 30 fps")
@@ -356,6 +360,10 @@ def main():
         subprocess.check_call([
             "ffmpeg", "-y", "-ss", "0", "-i", args.render, "-frames:v", "1", cover_png
         ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if args.profile=="feimao-3d":
+            from PIL import Image
+            with Image.open(cover_png) as image:
+                image.crop((555,0,1365,1080)).save(Path(cover_png).with_name("cover-3x4.png"))
         print(f"[PASS] Cover exported: {cover_png}")
         if bef:
             print("[底片] 仅供合成。正式出片由 bef.py render 检查合成后的画面。")

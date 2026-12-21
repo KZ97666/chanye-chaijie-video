@@ -115,10 +115,12 @@ python3 "$CORE/scripts/feimao_review.py" --board "$HOME/Movies/半只肥猫/成�
 项目根放 visual-plan.json。出图前先运行 `python3 "$CORE/scripts/feimao_review.py" --project "$PROJECT" --design`，此时无需动画文件。通过后只做最难原图与对照，先审再扩展。完整例见 [制作单样例](../templates/visual-plan.example.json)。每个 shots 项按顺序定义连续动作阶段，首项从封面结束开始，end 为不含末帧的全局帧号，first 为主体动作首帧，均从 0 开始。text 列同时可见的最大密度字块，box 为实测 x、y、宽、高。展示状态变化时更新清单。assets 列本段输入文件，路径相对项目根。独立素材用独立文件，整条混剪母带不作为分段资产。background 记录实际环境与机位。references 记录查证时间与可见的事实。模型选择和文字实测须在界面与实际画面复核，清单并不能代替观察。
 
 ```sh
-python3 "$CORE/scripts/feimao_review.py" --project "$PROJECT"
+python3 "$CORE/scripts/feimao_review.py" --project "$PROJECT" --pilots
 python3 "$CORE/scripts/feimao_review.py" --phone "$CLIP" --times 0 1.5 2.8 --out "$PROJECT/review/mobile"
 python3 "$CORE/scripts/feimao_review.py" --project "$PROJECT" --release
-python3 "$CORE/scripts/verify_ship.py" "$PROJECT" --profile feimao-3d --render "$NEW_MP4"
+python3 "$CORE/scripts/verify_ship.py" "$PROJECT" --profile feimao-3d --auto-master --render "$NEW_MP4"
 ```
 
-首次 --release 打印审片版本摘要和待核时间段并停止。人工核对通过后，独立审片人在 gateA.approved 写 JSON，sha256 填实际版本摘要，reviewer 取 owner 或获授权的 Codex，authorization 记录实际授权，material、motion、mobile、audio、cover、variety 分别写材质、真实动作、手机阅读、声音、封面裁切与构图差异、前中后段素材变化的具体证据。recheck 用报告所列区间名作键，写可逐帧验证的动作。发现真静止就返工。禁止自动填通过、空文件、伪造签名或给自己批准。记录是本地协作凭据，程序无法认证自然人身份。画面脚本、样片、素材、结构单或时间轴改动后重新核对受影响范围。导出后 visual-qc.json 单列成片疑点，照原有 visual-review.json 流程查明后再交付。
+三支样片完成后先运行 --pilots，审片只需要制作单、封面、原图记录、已锁时间轴和三支实片，无需未拍分幕。独立审片人核对摘要和待核时间段，通过后写 review/pilots.approved，再运行 --pilots 确认。新增其他分幕不会影响已审样片。变更样片、分镜、封面或时间轴需要复查对应部分。
+
+所有分幕齐备后才运行 --release，核对整片脚本、素材和关键帧，独立复核记录写 gateA.approved。两个文件均为 JSON，版本摘要各自独立，不能互相代用。沿用已委托的独立审片分工，无需重复索取同一授权。sha256 填实际版本摘要，reviewer 取 owner 或获授权的 Codex，authorization 记录实际授权，material、motion、mobile、audio、cover、variety 分别写材质、真实动作、手机阅读、声音、封面裁切与构图差异、前中后段素材变化的具体证据。recheck 用报告所列区间名作键，写可逐帧验证的动作。发现真静止就返工。禁止自动填通过、空文件、伪造签名或给自己批准。记录是本地协作凭据，程序无法认证自然人身份。画面脚本、样片、素材、结构单或时间轴改动后重新核对受影响范围。导出后 visual-qc.json 单列成片疑点，照原有 visual-review.json 流程查明后再交付。

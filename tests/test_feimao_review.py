@@ -86,12 +86,27 @@ class TestReview(unittest.TestCase):
         marker.touch()
         with patch.object(q,'probe',return_value=dict(width=1920,height=1080,avg_frame_rate='30/1',duration=4,has_audio=True)), \
              patch.object(visual_check,'analyse',return_value={'flags':[]}), patch('builtins.print') as log:
-            self.assertTrue(q.validate(self.root,True))
+            unused=self.root/'three.py'
+            unused.unlink()
+            self.assertTrue(q.validate(self.root,pilots_only=True))
             signature=log.call_args.args[1]
             note=dict(sha256=signature,reviewer='owner',authorization='fixture authorization',
                       audio='fixture audio',cover='fixture cover',variety='fixture variety',mobile='fixture phone',motion='fixture motion',material='fixture finish')
+            review=self.root/'review'
+            review.mkdir()
+            (review/'pilots.approved').write_text(json.dumps(note))
+            self.assertEqual(q.validate(self.root,pilots_only=True),[])
+            self.assertTrue(q.validate(self.root,True))
+            unused.write_text('final scene')
+            self.assertEqual(q.validate(self.root,pilots_only=True),[])
+            self.assertTrue(q.validate(self.root,True))
+            note['sha256']=log.call_args.args[1]
             marker.write_text(json.dumps(note))
             self.assertEqual(q.validate(self.root,True),[])
+            (self.root/self.data['pilots']['ending']).write_text('new clip')
+            self.assertTrue(q.validate(self.root,pilots_only=True))
+            self.assertTrue(q.validate(self.root,True))
+            (self.root/self.data['pilots']['ending']).write_text(self.data['pilots']['ending'])
             (self.root/'one.py').write_text('changed')
             self.assertTrue(q.validate(self.root,True))
 
