@@ -20,7 +20,7 @@ description: 一站式生成 45–65 秒强钩子、高完播的财经/科技「
 | **画幅** | 默认 **`3:4`（`1080×1440`, 30fps）** | 支持 `9:16`（抖音右 148 / 底 440）与 `16:9`（横屏） |
 | **配音与响度** | 豆包大壹 3.0 **`rate=5`** · **`-15.0 LUFS`** | 干脆利落又给硬核理解留呼吸；转折需要停顿才切音乐 |
 | **七大视觉引擎** | `news-blackgold` / `factory-3d` / `editorial-collage` / `physics-sandbox` / `exploded-hardware` / `geo-tactical-map` / `boardgame-diorama` | **开工仅读 1 份速查表**：`~/.gemini/config/skills/_video-core/docs/INDUSTRY-ENGINES-API.md`；同一天发 3–4 条严禁撞风 |
-| **封面与品牌** | `0.00–0.55s` 内置公司名封面 · 尾帧 `0.5s` 干脆结束 | 仅署 **`逻辑黑箱`**（已与「半只肥猫」解绑）；严禁 `半只肥猫 / 胖虎的花房 / 快拆 / 产业快拆 / 60S / 产业拆解` 等串台或废标签 |
+| **封面与品牌** | `0.00–0.55s` 内置公司名封面 · 尾帧 `0.5s` 干脆结束 | 封面构图与趣味视觉隐喻参考 [COVER-DESIGN-PLAYBOOK.md](../_video-core/docs/COVER-DESIGN-PLAYBOOK.md)（`benchmarks/covers/`）；仅署 **`逻辑黑箱`**（已与「半只肥猫」解绑）；严禁 `半只肥猫 / 胖虎的花房 / 快拆 / 产业快拆 / 60S / 产业拆解` 等串台或废标签 |
 
 ---
 

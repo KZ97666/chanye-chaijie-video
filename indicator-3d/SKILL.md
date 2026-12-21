@@ -77,7 +77,7 @@ description: 「指标老掌柜」独立新号专属 2.0 黑棚真 3D 电影级�
 2. **零黑屏铁律**：每一幕 Blender 脚本第 1 帧必须已有打光主体在画面内运动，**严禁前段空黑等待**；每幕内部须设计 `2–4` 个景别/机位推拉切换，严禁单机位呆站。
 
 ### 第 5 步：极简 2 行封面 + 2.0 无框小白标注 HUD + `index.html` 组装
-1. 完善 `compositions/cover.html`：底图挂 `assets/cover_3d_raw.png`，居中 `1080×1080` 安全区内仅放 **`期号徽章 + 指标老掌柜` + 2 行巨字主标题（`100–122px`）+ 最多 `2–3` 个极简数值角标**；用 `hf-seek` 在 `0.52–0.80s` 平滑淡出（禁 GSAP opacity 补间）。
+1. 完善 `compositions/cover.html`（黑棚大硬件/极简双行标/系列光色与趣味隐喻可参考 [COVER-DESIGN-PLAYBOOK.md](../_video-core/docs/COVER-DESIGN-PLAYBOOK.md) 的 `07/08` 号参考图）：底图挂 `assets/cover_3d_raw.png`，居中 `1080×1080` 安全区内仅放 **`期号徽章 + 指标老掌柜` + 2 行巨字主标题（`100–122px`）+ 最多 `2–3` 个极简数值角标**；用 `hf-seek` 在 `0.52–0.80s` 平滑淡出（禁 GSAP opacity 补间）。
 2. 完善 `compositions/hud.html`（严格遵守 [cinema-2.0-hud-and-blender-spec.md](./references/cinema-2.0-hud-and-blender-spec.md)）：
    - 全片 **`≥ 30%` 高潮画面撤掉 `drawEditorialHeader` 顶栏**，以纯黑棚 3D 构图 + 精炼就地细引线释放呼吸感；
    - 凡出现多条线/多道具/对比柱，必须给小白**直接就地标清名称 + 数字/白话含义**，但**单帧严格 `≤ 3` 处标注**；

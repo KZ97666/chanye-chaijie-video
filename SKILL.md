@@ -18,7 +18,7 @@ description: 半只肥猫、胖虎的花房、逻辑黑箱三账号制片。制�
 
 ## 三个账号的生产入口
 
-新片读[三账号制片流程](_video-core/docs/DIRECTOR.md)、[传播力×深度×惊喜感手册](_video-core/docs/CREATIVE-EXCELLENCE.md)和[口播手册](_video-core/docs/SCRIPT-PLAYBOOK.md)。先分账号，再按任务范围做。半只肥猫用[黑棚拆解与商业正片](feimao-3d/SKILL.md)，胖虎的花房用[生活手绘](panghu-huafang/SKILL.md)，明确要求快拆时才走[逻辑黑箱快拆](short-viral/SKILL.md)。逻辑黑箱常规片用下方 BEF 专项流程。只更新制作工具时，不动旧片、配音或已锁工程。
+新片读[三账号制片流程](_video-core/docs/DIRECTOR.md)、[传播力×深度×惊喜感手册](_video-core/docs/CREATIVE-EXCELLENCE.md)、[口播手册](_video-core/docs/SCRIPT-PLAYBOOK.md)和[高点击封面实战手册与参考图库](_video-core/docs/COVER-DESIGN-PLAYBOOK.md)（定稿局部修改不擅动原封面）。先分账号，再按任务范围做。半只肥猫用[黑棚拆解与商业正片](feimao-3d/SKILL.md)，胖虎的花房用[生活手绘](panghu-huafang/SKILL.md)，明确要求快拆时才走[逻辑黑箱快拆](short-viral/SKILL.md)。逻辑黑箱常规片用下方 BEF 专项流程。只更新制作工具时，不动旧片、配音或已锁工程。
 
 ## 先分清任务
 
