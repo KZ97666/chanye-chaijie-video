@@ -8,7 +8,7 @@
 |---|---|---|---|
 | benchmark_01_ascend_macro.jpg | 分件参考 | 冷板分层与接触面 | 看孔位、层厚、加工方向及反射差别，拆装必须分件运动。 |
 | benchmark_02_ascend_cover.png | 封面 | 系列辨识度参考 | 保留识别特征与中心裁切。封面主体、构图随本期变化，主文案最多两行共 16 字。 |
-| `benchmark_03_haiguang_cycles_3d.jpg` | **路线 B · Cycles Metal GPU 真 3D 机械拆解** | 必须做真空间抽拉/拆装/多部件联动的实体硬件（机柜、刀片、腔体、晶圆台） | 必须调用 `_video-core/scripts/feimao_cycles_3d.py`（`Cycles + Metal GPU + OIDN + ShaderNodeBevel + Crevice AO`）+ **90° 正交写实贴图（`assets/tex/*.jpg`）** + 高密实体零件（软管/快接头/电感电容/螺栓群）+ 纯 `#000000` 融黑地面，**零发光灯条、零 EEVEE 关光追** |
+| benchmark_03_haiguang_cycles_3d.jpg | 历史对照 | 接触与遮挡 | 仅看配合面、压暗与层厚。新片停用旧制作路径。 |
 | `benchmark_04_haiguang_optical_macro.png` | **路线 A 实景 + 动态因果图形融合** | 高精密器件特写 + 量化对比/门槛/示波/数据流 | 暗黑实拍级光学微距 + 无框高对比动态数据条，零圆角 PPT 卡片、零灰底顶栏 |
 
 ## 路线 C · 抽象软件/架构概念（永久移出 Blender 3D）

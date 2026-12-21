@@ -1,8 +1,8 @@
 # 真 3D 硬件拆解 × 纯黑棚电影视效 × 实录拟音全流程手册（2026-12-15 实战定案）
 
-半只肥猫 16∶9 的执行入口为[六期标杆与逐镜验收](FEIMAO-SIX.md)。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。
+> 半只肥猫按英伟达与昇腾六期制作，停用 Blender、Cycles 和 D1。先核对实物，再做完整无字黑棚原图。原图对照通过后，固定底材并逐帧演算机制，真实拆装优先用有授权的同型号动态实拍。动作证据不足就停该镜，禁止自动改走其他工艺。当前入口见[六期标准](FEIMAO-SIX.md)。本手册第一至三章只供旧工程回看和其他适用账号使用，半只肥猫只参考第四章拟音。
 
-> 本手册沉淀自《华为昇腾 950 超节点》四轮迭代（V1 塑料 2D → V2 低模 Three.js → V3 静图扫光 → V4 双轨真 3D 机械拆解 + 局部精修 + 实录拟音重制）的全部实战踩坑与定案做法。**硬核科技 / 硬件 / 芯片 / 工业架构类长短视频直接按本手册执行，一步到位，不走弯路。**
+以下保留历史工程的技术记录，不作为英伟达与昇腾六期制作方法的证据。
 
 ---
 
@@ -20,7 +20,7 @@
 
 ## 二、Blender 4.5 Cycles 真 3D 硬件电影管线（7 步标准作业 · 含实物查证与流畅动画规范）
 
-Blender 4.5 LTS，半只肥猫 16∶9 预览和正片均为 1920×1080，Cycles Metal、OIDN 与持久数据。模板见 _video-core/templates/feimao_cycles_shot_template.py。设备不可用时停止，禁止偷偷切引擎。
+旧工程配置为 Blender 4.5、Cycles Metal 和 OIDN。历史半只肥猫模板已停用。
 
 ### Step 0：先查最新实物参考与开源 3D 模型（禁止脑补画黑盒子）
 **不知道芯片、液冷机柜、光模块或半导体设备实际长什么样时，严禁直接开 Blender 凭空拼方块！**
@@ -39,8 +39,8 @@ Blender 4.5 LTS，半只肥猫 16∶9 预览和正片均为 1920×1080，Cycles 
 > **为什么这套方法质感碾压纯程序材质？**
 > 几何透视、遮挡、轨道运动、机柜等高对齐由 Blender 单一真实摄像机 100% 数学保证（零错位），而微米级电子元器件、金线、铜微流道与机柜面板细节由正交 PBR 贴图 + 法线凹凸 + AO 环境光遮蔽提供（零塑料积木感）。
 
-### Step 2：统一调用 `_video-core/scripts/feimao_cycles_3d.py`（半只肥猫 Cycles Metal GPU 唯一底座）
-半只肥猫所有写实硬件 3D 镜头**唯一允许**导入 `_video-core/scripts/feimao_cycles_3d.py`（旧 EEVEE `blender_studio_lib.py` 仅留给《指标老掌柜》水晶图表风格，禁止用于写实硬件拆解）：
+### Step 2　旧版 Cycles 技术记录
+仅说明归档文件的依赖。半只肥猫新工程不得调用此库。
 - **渲染器与色彩（硬锁 Cycles）**：**`CYCLES` + Apple Silicon `METAL GPU` + `OpenImageDenoise` + `Adaptive Sampling`（`24–48 samples`）+ `AgX - High Contrast`**。**彻底废除 `EEVEE + use_raytracing=False`**（关光追会丢失所有金属互反射与缝隙接触影，直接退回灰塑料）。
 - **商业级金属材质（`make_photoreal_metal`）**：内置 `ShaderNodeBevel`（CNC 倒角真实微高光）+ `ShaderNodeAmbientOcclusion`（接缝暗角压暗）+ 双尺度拉丝与微污渍粗糙度，配合高密实例化硬件套件（`make_instanced_hardware_kit`：六角螺栓、Torx 螺丝、VRM 铁氧体电感、固态电容、凸轮扳手、`add_hose_curve` 3D 编织软管、`add_uqd_coupling` 快接头）或 `import_external_asset()` 导入真实免费 CAD/GLB 工业模型。
 - **物理删除发光灯条材质**：硬件底座中不存在 `teal_fine / cobalt_fine / emerald_fine / gold_fine` 发光边条材质，仅留 `micro_led_dot` 供 `≤10mm` 极小状态指示点使用。
@@ -62,15 +62,15 @@ Blender 4.5 LTS，半只肥猫 16∶9 预览和正片均为 1920×1080，Cycles 
 6. **3D 底片与上层 2D 动态图形同轴联动**：3D 零件露出那一帧，透明 Canvas（`z-index: 15`）才就地长出细引线和关键数字，绝不抢在零件到位前铺满字。
 
 ### Step 4　先验原图，再验动态段
-每个 3D 镜头脚本调用 `feimao_cycles_3d.render_with_gate()`，默认只跑 `--mode preview`：
+历史脚本曾经使用 render_with_gate。新片不进入以下旧检查。
 - 渲染前自动执行 **`audit_cycles_scene()`**（拦截非 Cycles、低面数积木、发光灯条）；
-- 逐张调用 blender_3d_guard.py 复核像素，逐镜生成对照图。再用 feimao_review.py --board 核对同类标杆。
+- 历史版用 blender_3d_guard.py 复核像素。
 - 先对照英伟达与昇腾六期，再送开头、最难机制、后段三支运动样片。用户或其明确指定的独立审片人逐项核准后，以 gateA.approved 记录本版摘要与证据。制作方禁止自批。试动作使用 --mode pilot，每个动作最多 120 帧。按 FEIMAO-SIX.md 核验后才运行 --mode video。
 
 ### Step 5：原生 1:1 帧率直出 + 多版式混剪（严禁暴力拉慢频闪与单一模型硬撑全片）
 - **原生 1:1 零拉慢铁律（2026-12-17 血泪定案）**：**严禁**把 10 秒 Blender 3D 镜头用 `ffmpeg minterpolate=mi_mode=blend` 强行拉慢 3–6 倍撑满整幕！混合插帧会把移动中的细亮灯条与金属边劈成 5–6Hz 重影频闪，且造成 70% 时长无方向慢平移。每个 3D 镜头必须按**真实口播时长原生 1:1（或 ≤ 1.25×）直渲**，挂载到 HyperFrames 底层 `<video class="clip" style="z-index:5;">`；
 - 按实际信息决定 3D 数量。禁止依赖固定三四个模型反复换色换字。1080p 横版标题至少 96 px、核心数 128 px、辅助字 60 px、单行字幕 64 px。先在 360 宽读一遍，再查原帧和 3∶4 裁切。
-- 0.8 秒内起动，2 秒无结构推进列入复核，一个状态段最长 4 秒，同一具体背景连续最多 6 秒。换字、明暗闪烁、扫光、静图推拉均不计动作。
+- 0.8 秒内起动，1 秒无结构推进列入复核，每 2 秒有明确状态变化。一个状态段最长 4 秒，同一环境机位连续最多 6 秒，切离 30 秒内不再回到该机位。原底图禁止重播。换字、明暗闪烁、扫光、静图推拉均不计动作。
 - 透明 Canvas 舞台层（`z-index:15`）只叠 **无框顶部标题（极简少字）**，**绝不在明亮 3D 硬件下半部叠加彩色冗余底注与下方字幕打架或复述口播**；
 - **严禁**灰底顶部状态栏（如 `华为昇腾 • 逻辑黑箱`）；片尾品牌落版按用户明确指示开关，未要求或已拒绝时干净收尾。
 

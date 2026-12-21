@@ -9,23 +9,23 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 
 开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
 
-### 先核实物，再分配镜头
-0. 用厂商手册、最新实物实拍及有许可的模型核对准确代次。结构单逐项对齐轮廓、接口、尺寸、装配、加工方式。看不到的位置标明示意。生成图只能辅助参考与贴图，不能反过来证明结构。
-1. 实拍与特写用真实运动素材或合规建模。静图只供查证、贴图和封面。禁止位图移位、局部亮圈、脉冲、换字冒充机械动作。
-2. 真实装配用 Blender 4.5、Cycles Metal GPU、OIDN、Bevel、AO、正交贴图或经核验的 CAD，黑棚条形光与融黑地面。用 _video-core/templates/feimao_cycles_shot_template.py 验证工艺，替换演示结构。禁止 EEVEE、发光描边、插帧和降分辨率。
-3. **路线 C · 抽象软件/架构概念（Agent 沙盒、KV Cache、协议总线）**：**永久移出 Blender 3D 范围**，改用动态拓扑/数据流/摄影实景隐喻，严禁强造“发光黑方块阵”。
+### 先看六期原图，停用 Blender、Cycles 与 D1
+1. 实物查证并列五项可见特征。先按六期标准填 visual-plan.json，执行 feimao_review.py --project "$proj" --design 检查分镜、文字、动作、封面和复用计划。用本期官方照片、手册或授权拆解查结构，用六期同类原图校验加工纹理、材料反差、密度与接触阴影。生成图不作事实依据。
+2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排。独立复核并写 review/first-plate.json 后再扩展素材，失败只重做对应底材。
+3. 先做 3 秒真动作。横版用 HyperFrames + STUDIO / Canvas / WebGL，固定底材并另做实质机制变化，或用同型号真实运动实拍。抽象概念按变量演算。真实抽拉与开盖要看见连续遮挡和接触。证据不足就停该镜。禁止平移静图、扫光、背景闪烁、字幕代动和擅自回退旧工具。
+   即便任务写了「真 3D、工业拆解、液冷」也遵守此顺序。历史引擎和其他账号手册不能覆盖本规则。
 4. 先对照英伟达与昇腾六期，再送开头、最难机制、后段三支运动样片。用户或其明确指定的独立审片人逐项核准后，以 gateA.approved 记录本版摘要与证据。制作方禁止自批。用 visual-plan.json 记录实物、构图、动作及实测字框，执行 feimao_review.py --project "$proj" --release。不得用裸渲染命令跳过检查。
 
 首稿、配音后、交付前分别核对台本、时间轴及候选片。1080p 横版标题至少 96 px、核心数 128 px、辅助字 60 px、单行字幕 64 px。先在 360 宽读一遍，再查原帧和 3∶4 裁切。封面选本期专属主物和留白，至多两行共 16 字，主标 x=621–1299。默认 15 帧，绝不超过 18 帧。覆盖不清先减字。字幕不动已认可原声。
 
-先保留六期标杆 的材质、阅读层次和解释力，按本期证据重构镜头。先做最难的一段因果动画。高精度工业实拍、真实部件运动或带比例尺的仿真均可，示意须标明。只在需要解释差额时叠图。既不靠整机自转、视差和扫光撑时长，也不靠切图次数交差。黑棚实物禁止廉价积木和扁平占位。服从 [画质与读音细则](../_video-core/docs/ANTI-PPT-AND-QUALITY-SPEC.md)，接口见 [引擎说明](../_video-core/docs/FEIMAO-3D-ENGINES-API.md)。主体公司和主标保留在中心安全区 x=621–1299。
+六期母版只用于比较。接口见[引擎说明](../_video-core/docs/FEIMAO-3D-ENGINES-API.md)。图像素材、机理动作、手机排版与原声分别验收，任何一项不及标杆就退回对应工序。
 
 ## 一、独立隔离参数与 v9.0 锁定值
 
 | 项 | 半只肥猫 v9.0 锁定值 | 说明 |
 |---|---|---|
 | **默认画幅与时长** | **`16:9`（`1920×1080`, 30fps）· 深拆参考 6–9 分钟，按证据调整** | 节奏紧凑零注水；字幕 64px 无框居中 + 底部柔暗幕，单行 `≤18 字` |
-| **默认主引擎（v9.0）** | **`black-studio-cinema.js` v9.0 + `cinema-webgl.js`** | 全片黑棚写实摄影 + WebGL 2.5D/Sobel/USM/边缘羽化 + 全套无框电影动效原语 + 内置锁定 4s 片尾 |
+| **默认主引擎** | **black-studio-cinema.js + cinema-webgl.js** | 固定写实底材与独立运动源，保留原版 4 秒片尾 |
 | **永久品牌片尾资产** | `_video-core/brands/feimao/emblem_b_wafer_master.jpg` + `outro_sfx.wav` | `scaffold_video.py` 一键自动拷贝并接入最后 `4.00s`（预烘焙母版 `feimao_outro_4s.mp4` 同目录归档） |
 | **默认主声纹（H1）** | **豆包 3.0 · 刘飞 3.0**（`--profile feimao-3d` · `rate=0` · `-15.0 LUFS`） | 棚录 EQ + `TTS_PRONUNCIATION_MAP` 纠偏 + `--audit-words auto` 切片抽听；新片固定刘飞，不自动切换音色 |
 | **混音** | 依动作设计机械声与环境声，解释处让出人声 | 逐段试听，拟音、变奏及停顿无数量要求 |
@@ -51,20 +51,20 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/audio_envelope.py <proj> --fps 30
    ```
-3. 一键生成工程骨架（自动拷贝 `black-studio-cinema.js`、`cinema-webgl.js`、`emblem_b_wafer_master.jpg`、`outro_sfx.wav` 与 4s 片尾挂载）：
+3. 先在新目录写 visual-plan.json 并核对最难镜头原图，再生成工程骨架。脚手架自动接入锁定片尾。
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/scaffold_video.py \
      --proj <proj> --profile feimao-3d --style black-studio-cinema --aspect 16x9 \
      --company "<主体名>" --title "<主体|短问句>" \
-     --series-tag "<系列名 0N>" --series-color "<本集主色Hex>"
+     --series-color "<本集主色Hex>"
    ```
-4. 逐镜登记素材出处、用途和真实动作，按需注册 MANIFEST。静图只供封面、参考或可核对证据，图集数量不作验收项。
+4. 仅同系列封面增加 --series-tag 并与制作单 series 一致。独立选题按本期留白决定上下位置。按 visual-plan.json 的 plate 相对路径预加载。补录新底材时调用 STUDIO.preloadImages 显式登记，封面和正文分开。每段登记动作、结果与来源。
 
 ### 关 3 · 无框全动效分幕编排 `act01..actNN.js` + 电影混音
 1. 按章节分幕编写 `assets/act01.js..actNN.js`（**单文件 ≤220 行、单轮最多写 2 个文件**）：
    - 需要多少精密装配镜头由口播与实物决定，禁止用三四个模型循环铺片。每 30 秒检查主体视角、环境、构图与新证据。
-   - 0.8 秒内起动，2 秒无结构推进列入复核，一个状态段最长 4 秒，同一具体背景连续最多 6 秒。换字、明暗闪烁、扫光、静图推拉均不计动作。
-   - **工程防回归**：`STUDIO.drawText()` 默认居中，凡左对齐必显式传 `align: "left"`；`studio-core.js` 必同时向 `CINEMA_V8.preloadImages` 预加载 `feimaoOutro`，避免锁定 4 秒硅晶圆片尾漏图；
+   - 0.8 秒内起动，1 秒无结构推进列入复核，每 2 秒有可解释的状态变化，一个状态段最长 4 秒，同一具体背景机位连续最多 6 秒，切离后至少 30 秒才可用新画面重返该环境。原底图禁止回放。换字、明暗闪烁、扫光、静图推拉均不计动作。
+   - STUDIO.drawText 默认居中。S.drawPlate 仅作固定底材，须另有连续的物理过程或实拍。检查片尾 feimaoOutro 是否完整加载。
    - 严格遵循 `ANTI-PPT-AND-QUALITY-SPEC.md`：零圆角对比双卡、零三列 KPI 盒、零左竖线大纲母版、零扁平线框流程图、零低模 3D、零闪黑切镜；
    - 根据工艺动作决定构图，关键变化对准 timeline.json 的旁白锚点。
    - 硬件高光叠字必配 `S.drawTopBotScrim` / `S.drawSideScrim`。
@@ -107,7 +107,7 @@ description: 半只肥猫3D视频、半只肥猫视频、商业正片、16:9 黑
 | **画幅与帧率** | **`4:3`（`1920×1440`）· `24 fps`** | 与 `heixiang-bef` 完全一致 |
 | **封面与首尾** | **首帧 12 帧内置封面（`0.5s`）** | `cover_dur=0.10s`、`tail_pad=0.60s`，不强挂 4 秒片尾 |
 | **配音与响度** | **豆包 3.0 · 刘飞 3.0（`--profile feimao-bef` · `rate=0`）· `-15.0 LUFS`** | 固定半只肥猫刘飞 3.0 原速，禁止回退 2.0 或大壹 3.0；默认离线试排，付费合成需明确授权 `--allow-paid-tts` |
-| **编导与画面** | **禁套固定视觉模板 · `return` / `layers` 2 种叙事框架 + B＋E＋F 人物 + Blender 4.5 真 3D 拆解** | 完整手册见 [references/BEF.md](references/BEF.md) 与 [references/PIPELINE.md](references/PIPELINE.md) |
+| **编导与画面** | **禁套固定视觉模板 · `return` / `layers` 2 种叙事框架 + B＋E＋F 人物 + 六期写实素材与动态机制 拆解** | 完整手册见 [references/BEF.md](references/BEF.md) 与 [references/PIPELINE.md](references/PIPELINE.md) |
 | **品牌防串台** | 仅署 **`半只肥猫`** | 严禁出现 `逻辑黑箱`、`罗辑黑箱`、`胖虎的花房` |
 
 快速开工命令（在 `/Users/leo/Movies/逻辑黑箱/制作工具` 目录运行）：

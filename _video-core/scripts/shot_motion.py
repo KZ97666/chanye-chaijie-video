@@ -106,13 +106,13 @@ def scan(path, strict=False):
     # Permit one transient outlier inside a suspicious run (e.g. a small label).
     stable = [v in (("camera","still","light") if strict else ("camera","still")) for v in states]
     for i in range(2,len(states)-2):
-        if all(stable[i-2:i]+stable[i+1:i+3]) and states[i]=="unknown":
+        if all(stable[i-2:i]+stable[i+1:i+3]) and (states[i]=="unknown" or (strict and states[i]=="change")):
             stable[i] = True
     begin = 0
     for end,value in enumerate(stable+[False]):
         if value:
             continue
-        if end-begin>=HZ*(2 if strict else 3):
+        if end-begin>=HZ*(1 if strict else 3):
             camera = states[begin:end].count("camera")
             flags.append(dict(start=begin/HZ,end=end/HZ,
                               reason="整幅平移或缩放" if camera>=3 else

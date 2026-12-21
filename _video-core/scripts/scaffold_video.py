@@ -110,12 +110,6 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
           let active = acts[acts.length - 1];
           for (let i = 0; i < acts.length; i++) {{ if (t < acts[i].end) {{ active = acts[i]; break; }} }}
           if (active && active.draw) active.draw(g, t);
-          for (let i = 1; i < acts.length; i++) {{
-            const cut = acts[i].start, dt = t - (cut - 0.14);
-            if (dt > 0 && dt < 0.30 && window.STUDIO && window.STUDIO.drawFlareCut) {{
-              window.STUDIO.drawFlareCut(g, dt / 0.30, i % 2 === 0 ? "#F5B94C" : "#38BDF8");
-            }}
-          }}
         }} else if (window.VFX && window.VFX.renderFrame) {{
           window.VFX.renderFrame(g, t);
         }}
@@ -267,12 +261,14 @@ def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company:
         hero="cover-hero.jpg" if custom else "nv_cover_macro.jpg"
         extra=""
         if custom:
+            if cover_layout!="series" and series_tag:
+                raise ValueError("独立封面不套系列标签")
             if len(parts)>2 or len(l1)+len(l2)>16:
                 raise ValueError("半只肥猫封面最多两行、合计 16 字，长标题放正文")
             import unicodedata
             def width_em(line):
                 return sum(1 if unicodedata.east_asian_width(c) in ("W","F") else .68 for c in line)
-            if width_em(l1)*88>678 or width_em(l2)*88>678 or width_em(series_tag)*50>628:
+            if width_em(l1)*88>678 or width_em(l2)*88>678 or width_em(series_tag)*62>628:
                 raise ValueError("主标或系列名超出中心安全区，请减少文字")
             lower_size=min(108,int(678/max(1,width_em(l2))))
             stag=escape(series_tag)
@@ -287,9 +283,11 @@ def write_cover_html(path: str, w: int, h: int, th: dict, profile: str, company:
     .headline > div {white-space:nowrap;letter-spacing:0}
     .l1 {font-size:88px}
     .l2 {font-size:108px}
-    .series-tag {font-size:48px}
+    .series-tag {font-size:60px}
     .bg-img {top:0}
 """
+            if not l2:
+                extra+=".l1 {font-size:"+str(min(108,int(678/max(1,width_em(parts[0] if parts else company)))))+"px}"
             extra+=".l2 {font-size:"+str(lower_size)+"px}"
             if cover_layout=="lower":
                 extra+="""
@@ -425,7 +423,7 @@ def main():
     ap.add_argument("--aspect", choices=["4x3", "3x4", "9x16", "16x9"], default=None)
     ap.add_argument("--company", default="主体公司名")
     ap.add_argument("--title", default="核心标题|四字两行")
-    ap.add_argument("--sub", default="关键反差事实一句")
+    ap.add_argument("--sub", default=None)
     ap.add_argument("--cover-layout",choices=["auto","series","negative-space","lower"],default="auto")
     ap.add_argument("--series-tag", default="", help="Series column tag e.g. 'AI服务器拆解 01'")
     ap.add_argument("--series-color", default="", help="Series accent hex color e.g. '#F5B94C'")
@@ -434,6 +432,8 @@ def main():
     ap.add_argument("--overwrite-acts", action="store_true")
     ap.add_argument("--refresh-bef", action="store_true", help="仅在新片副本中刷新已生成的脚手架")
     args = ap.parse_args()
+    if args.sub is None:
+        args.sub="" if args.profile=="feimao-3d" else "关键反差事实一句"
     if os.path.exists(os.path.join(args.proj,"revision.json")):
         ap.error("已锁局部范围，不得重新装配整个工程")
     tl_path = os.path.join(args.proj,"assets/audio/timeline.json")
@@ -451,6 +451,38 @@ def main():
     is_3d = th.get("is3d", False)
     is_feimao = args.profile == "feimao-3d" or is_3d or th.get("cinema", False)
     bef = args.profile in ("heixiang-bef", "feimao-bef")
+    if args.profile=="feimao-3d":
+        if args.style!="black-studio-cinema" or args.aspect not in (None,"16x9"):
+            ap.error("半只肥猫横版只用 black-studio-cinema / 16x9，见 FEIMAO-SIX.md")
+        from feimao_review import ROUTES, production_errors, material_review, plan
+        from pathlib import Path
+        blocked=production_errors(args.proj)
+        index=Path(args.proj)/"visual-plan.json"
+        if not index.is_file():
+            blocked.append("先按 FEIMAO-SIX.md 提交 visual-plan.json 和原图对照")
+        else:
+            try:
+                spec=json.loads(index.read_text())
+                shots=spec["shots"]
+                if not shots or any(s["route"] not in ROUTES for s in shots):
+                    blocked.append("停用旧工艺，请按 FEIMAO-SIX.md 核对分镜")
+                else:
+                    blocked+=material_review(index.parent,shots)
+                    cover=spec['cover']
+                    blocked+=plan(index.parent,spec,design=True)[0]
+                    if args.cover_layout=="auto":
+                        args.cover_layout=cover.get('layout')
+                    lines=[part.strip() for part in args.title.split("|") if part.strip()]
+                    if len(lines)==1 and args.sub:
+                        lines.append(args.sub)
+                    if (args.cover_layout!=cover.get("layout") or args.series_tag!=cover.get('series','')
+                            or lines!=[item['text'] for item in cover['text']]
+                            or cover['image']!='assets/img/cover-hero.jpg'):
+                        blocked.append("封面主图、标题、系列或排版与 visual-plan.json 不符")
+            except (TypeError,KeyError,ValueError,IndexError,AttributeError):
+                blocked.append("visual-plan.json 分镜格式无效")
+        if blocked:
+            ap.error("\n".join(blocked))
     if is_feimao and not args.profile.startswith("feimao-3d") and not bef:
         ap.error("所选风格会写入半只肥猫署名，请切换至本账号引擎")
     if bef and (is_feimao or args.aspect not in (None, "4x3")):
@@ -549,12 +581,36 @@ def main():
     act_scripts = []
     if bef and os.path.isfile(os.path.join(proj, "assets", "direction.js")):
         act_scripts.append('  <script src="assets/direction.js"></script>')
-    if is_cinema and os.path.exists(os.path.join(proj, "assets", "studio-core.js")):
-        act_scripts.append('  <script src="assets/studio-core.js"></script>')
+    if is_cinema:
+        # Keep custom preload maps in existing projects. New keys are project-relative paths.
+        if os.path.exists(os.path.join(proj, "assets", "studio-core.js")):
+            act_scripts.append('  <script src="assets/studio-core.js"></script>')
+        images={"feimaoOutro":"assets/img/emblem_b_wafer_master.jpg"}
+        plan_path=os.path.join(proj,"visual-plan.json")
+        if os.path.isfile(plan_path):
+            with open(plan_path,encoding="utf-8") as f:
+                for shot in json.load(f)["shots"]:
+                    if shot.get("plate"):
+                        images[shot["plate"]]=shot["plate"]
+        mapping=json.dumps(images).replace("<",r"\u003c")
+        act_scripts.append(f'  <script>window.STUDIO.preloadImages({mapping});</script>')
+        act_scripts.append('  <script>window.CINEMA_V8.preloadImages({feimaoOutro:"assets/img/emblem_b_wafer_master.jpg"});</script>')
     for idx, act in enumerate(acts, 1):
         apath = os.path.join(proj, "assets", f"{act['id']}.js")
         if args.overwrite_acts or not os.path.exists(apath):
-            write_act_stub(apath, act, idx, len(acts))
+            if is_cinema:
+                with open(apath,"w",encoding="utf-8") as f:
+                    f.write(f"""(window.__STUDIO_ACTS ||= []).push({{
+  start: {act['start']:.6f}, end: {act['end']:.6f},
+  draw(g,t) {{
+    const S = window.STUDIO;
+    S.clearBlack(g);
+    // 待填充本幕核心视觉。先验无字原图，再写独立的逐帧机制或接入实拍。
+  }}
+}});
+""")
+            else:
+                write_act_stub(apath, act, idx, len(acts))
         act_scripts.append(f'  <script src="assets/{act["id"]}.js"></script>')
 
     # 5. Wire index.html (including optional native HyperFrames overlay / Registry / dotLottie slots)

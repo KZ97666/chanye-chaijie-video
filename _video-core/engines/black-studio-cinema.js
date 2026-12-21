@@ -158,6 +158,11 @@
     });
     g.restore();
   }
+  // A locked photographic layer. Render the mechanism separately in the act.
+  function drawPlate(g, key) {
+    drawPhoto(g, key, { fx: false, zoom: 1, panX: 0, panY: 0 });
+  }
+
   function drawPhoto(g, key, opts) {
     const im = IMGS[key];
     if (!im || !im.complete || !im.naturalWidth) return;
@@ -475,7 +480,7 @@
   window.STUDIO = {
     W, H, FONT, MONO, IMGS, setTime, preloadImages, getVoiceEnergy, nearestBeat, beatPulse,
     clamp, lerp, invLerp, easeOut, easeInOut, easeOutBack, hash,
-    clearBlack, drawPhoto, drawLoupe, drawFlareCut, roundRectPath, fillRoundRect, drawText, drawFramelessCallout,
+    clearBlack, drawPlate, drawPhoto, drawLoupe, drawFlareCut, roundRectPath, fillRoundRect, drawText, drawFramelessCallout,
     drawSideScrim, drawTopBotScrim, drawGlowBar, drawStamp, drawLetterbox, drawDiagonalSplit, drawBleedBackdropText,
     drawEmbers, drawPulsePath, drawSweep, drawFadeTransition, drawBrandMark, drawStationBadge, renderLockedOutro,
     shakeOffset, drawShockwave, drawScanGrid, drawSpotlight, drawOdometer, drawParticleStream, drawWarmDossierCard,

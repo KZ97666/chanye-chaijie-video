@@ -1,30 +1,7 @@
-"""feimao_cycles_shot_template.py — Half-Fat-Cat Golden Reference Cycles Metal GPU 3D Shot Template.
+"""Historical source for archived projects only. See docs/FEIMAO-SIX.md."""
+if __name__ == "__main__":
+    raise SystemExit("半只肥猫已停用此模板。先按 FEIMAO-SIX.md 对照六期无字原图。")
 
-BEFORE WRITING ANY GEOMETRY — COMPLETE STEP 0 (REAL HARDWARE REFERENCE SHEET):
-  1. Target Product / Exact Model: <e.g., Huawei Ascend 950 SuperNode / Sugon scaleX192 / NVIDIA NVL72>
-  2. Verified Real-World Structure (from search_web / teardown photos / launch keynote):
-     - Chassis & proportions: <e.g., 21-inch ORv3 double-wide rack, W=1.76m, D=1.22m, H=2.34m>
-     - Functional zones:      <e.g., top/bottom HVDC power shelves, middle OSFP optical switch, 16 compute sleds>
-     - Iconic hardware parts: <e.g., CNC copper cold-plates, Staubli blue/red UQD couplings, braided EPDM hoses>
-     - Surface materials:     <e.g., matte black anodized aluminum, brushed titanium, burnished copper, chrome rails>
-  3. 90-deg Orthographic PBR Textures (verified maps in `assets/tex/`):
-     - panel.jpg    (90-deg flat ortho front rack / bezel texture, zero perspective distortion)
-     - pcb.jpg       (90-deg top-down dark ENIG gold-traced server PCB, zero text)
-  4. Voiceover / Foley Sync Anchors (from `assets/audio/timeline.json`, native 1:1 30fps, ZERO minterpolate!):
-     - f001..009: hold handle in context before extraction.
-     - f010..096: physical guide rail stroke with a zero-overshoot stop.
-     - f097..108: read the endpoint. Cut to the next physical event.
-
-HOW TO RUN:
-  # Step 1 (Gate A Preview + Auto Guard + Side-by-Side Benchmark Comparison for USER sign-off):
-  /Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender --background \
-    --python <proj>/assets/blender/shot_3d_01.py -- --mode preview --samples 28
-
-  # Step 2: --mode pilot, then review the three motion samples.
-  # Step 3: --mode video only with a valid version-bound review (FEIMAO-SIX.md).
-  /Users/leo/Applications/Blender-4.5.17.app/Contents/MacOS/Blender --background \
-    --python <proj>/assets/blender/shot_3d_01.py -- --mode video --samples 28
-"""
 import argparse
 import math
 import os

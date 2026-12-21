@@ -30,7 +30,7 @@ python3 scripts/bef.py story "$p" --verify
 
 ## 从分镜到合成
 
-1. 先核对 `director-notes.md` 中的问题、回答、重音、动作帧和证据边界。先试开头、最难比较、关键关系、结尾，再铺全片。人物有任务再上场，实物拆装走[黑棚三维手册](../../_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)。
+1. 先核对 `director-notes.md` 中的问题、回答、重音、动作帧和证据边界。先试开头、最难比较、关键关系、结尾，再铺全片。人物有任务再上场，实物拆装走[六期流程](../../_video-core/docs/FEIMAO-SIX.md)。
 2. 正式新配音固定使用 **豆包刘飞 3.0（原速 `rate=0`）**，仅在用户明确计费授权后执行 `vo_batch.py --profile feimao-bef --allow-paid-tts`。拿到本版 `feimao-bef` 词级时间轴后，先运行 `python3 scripts/bef.py story "$p"` 再装配。改词只处理受影响段，重编后复查切点和实录拟音。
 3. 装配后 `assets/direction.js` 在分幕前加载。首帧至第 11 帧保留封面。用本期真实动作替换 `act*.js` 占位。检查 `assets/audio/director-events.json` 的时间和声源，另行配实录拟音。
 4. `director.srt` 按答案起词分行，保留金额、单位和专名。经核听的手工 `captions.srt` 优先。

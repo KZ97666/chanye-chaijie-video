@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 from visual_rules import layout_risks, inspect_act, repeated, shape
 from visual_check import audit
-from blender_3d_guard import audit_project as audit_blender_3d
+from feimao_review import production_errors, validate as validate_feimao
 
 STATIC_EXEMPT = {"gsap.min.js", "three.min.js", "core.js", "core3d.js", "engine.js", "cinema-webgl.js", "cinema-v8.js", "audio_env.js", "captions.js", "bgm_beats.js"}
 LOW_POLY_3D_RE = re.compile(r"\bTHREE\.(?:BoxGeometry|CylinderGeometry|TorusGeometry|SphereGeometry|ConeGeometry)\b")
@@ -57,7 +57,13 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
             if rx.search(txt):
                 errors.append(f"[RUNTIME] {base}: {msg}")
         if base.startswith("act") and base.endswith(".js"):
+            if profile=="feimao-3d":
+                if re.search(r'\b(?:drawPhoto|renderPhoto|drawFlareCut|drawLaserScan)\s*\(',txt):
+                    errors.append(f"[STUDIO] {base} 禁旧照片动效，使用固定 drawPlate 与独立运动源")
+                txt=re.sub(r"\bdrawPlate\s*\(", "drawPhoto(",txt)
             issues, cautions = inspect_act(txt, base)
+            if profile=="feimao-3d":
+                errors.extend(c for c in cautions if c.startswith("[STILL_REVIEW]"))
             errors.extend(issues)
             warnings.extend(cautions)
         if is_black_studio and base.startswith("act") and base.endswith(".js"):
@@ -97,9 +103,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
         if index.is_file() and "04-ambiment" in index.read_text():
             errors.append("[BGM] 硬件片禁用 04-ambiment")
     if profile in ("feimao-3d", "feimao-bef"):
-        b_errs, b_warns, _ = audit_blender_3d(proj, require_approval=False)
-        errors.extend(b_errs)
-        warnings.extend(b_warns)
+        errors.extend(production_errors(proj))
     return errors, warnings
 
 
@@ -257,7 +261,7 @@ def main():
     if args.profile=="feimao-3d" and args.render:
         if args.fps!=30:
             ap.error("半只肥猫横版要求 30 fps")
-        failures,_,_=audit_blender_3d(args.proj,require_approval=True)
+        failures=validate_feimao(args.proj,require=True)
         if failures:
             ap.error("\n".join(failures))
     if args.render and Path(args.render).exists():
@@ -330,10 +334,6 @@ def main():
         print(f"[PASS] Ghost onion-skin keyframes ({kf_from}s-{kf_to}s): {kf_png}")
 
     if args.render:
-        if args.profile=="feimao-bef":
-            b_errs, _, b_meta = audit_blender_3d(args.proj)
-            if b_meta["scripts"] and (b_errs or not (Path(args.proj)/"gateA.approved").is_file()):
-                sys.exit("商业片 3D 需独立审片记录 " + str(b_errs))
         is_gpu_heavy = os.path.exists(os.path.join(args.proj, "assets", "cinema-webgl.js")) or \
                        os.path.exists(os.path.join(args.proj, "assets", "core3d.js"))
         workers = args.workers if args.workers > 0 else (2 if is_gpu_heavy else 3)

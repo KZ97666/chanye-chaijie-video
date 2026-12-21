@@ -1,21 +1,4 @@
-"""feimao_cycles_3d.py — Half-Fat-Cat Permanent Zero-Plastic Cycles Metal GPU Industrial 3D Library.
-
-Hard-locked anti-plastic architecture (distilled from Haiguang DCU4 EP2 V2):
-  1. ENGINE LOCK: Strictly CYCLES + Apple Silicon METAL GPU + OpenImageDenoise + Adaptive Sampling.
-     EEVEE / use_raytracing=False is physically absent from this library.
-  2. PHOTOREAL SHADERS: Every machined metal includes ShaderNodeBevel (real CNC edge catchlights),
-     ShaderNodeAmbientOcclusion (crevice darkening), dual-scale anisotropic brushed + smudge roughness.
-  3. ZERO NEON STRIPS: Glowing edge-strip shaders (teal_fine / cobalt_fine / emerald_fine / gold_fine)
-     are physically removed. Only `micro_led_dot` exists for <=10mm pinpoint status LEDs.
-  4. ORTHO TEXTURE / CAD REQUIREMENT: init_cycles_hardware_scene() enforces at least one real
-     90-degree orthographic PBR texture in `tex_dir`
-     unless `allow_external_cad=True` (when importing real .glb/.obj/.blend industrial CAD models).
-  5. PURE #000000 BLACK STUDIO: Reflection-only darkroom Strip-HDRI + obsidian slate floor with tight
-     radial fade to #000000 (ZERO gray floor washout / ZERO horizon line).
-  6. HARD GATE-A LOCK: `render_with_gate()` defaults to `preview` (2-3 stills + automatic side-by-side
-     comparison against the golden benchmark). `--mode video` refuses to run unless a version-bound review in
-     `<proj>/gateA.approved` is valid AND scene passes the anti-plastic geometry/emission audit.
-"""
+"""Archived helpers for reading prior projects. New production uses FEIMAO-SIX.md."""
 import math
 import os
 import subprocess
@@ -924,59 +907,5 @@ def render_with_gate(
     proj_root=None,
     video_filename=None,
 ):
-    """Hard-locked Gate A render flow:
-    - mode='preview': audits scene -> renders keyframe PNGs -> runs pixel floor/neon check -> builds
-      side-by-side comparison PNG against the golden benchmark for USER sign-off!
-    - mode='video': requires current review evidence. A CLI flag alone never grants approval.
-    """
-    os.makedirs(out_dir, exist_ok=True)
-    audit_cycles_scene(scene)
-
-    if mode == "preview":
-        scene.render.image_settings.file_format = "PNG"
-        rendered = []
-        for f in preview_frames:
-            scene.frame_set(f)
-            out_png = os.path.join(out_dir, f"gateA_{shot_name}_f{f:03d}.png")
-            scene.render.filepath = out_png
-            bpy.ops.render.render(write_still=True)
-            rendered.append(out_png)
-        if len(set(preview_frames))<2:
-            raise ValueError("请至少提供接触前、落位后两张不同样帧")
-        python=os.environ.get("FEIMAO_PYTHON") or shutil.which("python3")
-        if not python or not os.path.isfile(GUARD_SCRIPT):
-            raise RuntimeError("缺少 Python 或审片脚本")
-        failed=[]
-        for png in rendered:
-            cmp_png=png[:-4]+"_vs_benchmark.png"
-            cmd=[python, GUARD_SCRIPT, "--image", png, "--compare-out", cmp_png]
-            if subprocess.run(cmd).returncode:
-                failed.append(png)
-        if failed:
-            raise RuntimeError("样帧未通过像素检查 " + str(failed))
-        return rendered
-
-    if not proj_root or mode not in ("pilot","video"):
-        raise ValueError("缺少项目路径或非法渲染模式")
-    if mode=="pilot":
-        if scene.frame_end-scene.frame_start+1>120:
-            raise ValueError("试动作只允许 120 帧以内")
-        video_filename="pilot_"+shot_name+".mp4"
-    else:
-        python=os.environ.get("FEIMAO_PYTHON") or shutil.which("python3")
-        if not python:
-            raise RuntimeError("找不到外部 Python")
-        subprocess.run([python, GUARD_SCRIPT, proj_root, "--require-approval"],check=True)
-
-    scene.render.image_settings.file_format = "FFMPEG"
-    scene.render.ffmpeg.format = "MPEG4"
-    scene.render.ffmpeg.codec = "H264"
-    scene.render.ffmpeg.constant_rate_factor = "HIGH"
-    scene.render.ffmpeg.ffmpeg_preset = "GOOD"
-    out_mp4 = os.path.join(out_dir, video_filename or f"{shot_name}.mp4")
-    if os.path.exists(out_mp4):
-        raise FileExistsError(out_mp4)
-    scene.render.filepath = out_mp4
-    bpy.ops.render.render(animation=True)
-    print(f"[PASS] Cycles Metal GPU video rendered: {out_mp4}")
-    return out_mp4
+    """Keep the former entry point from starting even a preview."""
+    raise RuntimeError("旧版半只肥猫渲染入口已停用。请先按 FEIMAO-SIX.md 对照六期原图。")

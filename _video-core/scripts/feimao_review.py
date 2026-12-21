@@ -4,6 +4,7 @@ from collections import Counter
 import hashlib
 import json
 import math
+import re
 from pathlib import Path
 import subprocess as sp
 import sys
@@ -102,11 +103,138 @@ def phone(entries, where):
     return issues
 
 
-def plan(root, data):
+ROUTES = ('studio','footage','simulation')
+STILLS = {'.png','.jpg','.webp','.jpeg'}
+MOVIES = {'.mov','.mp4','.mkv'}
+LEGACY = re.compile(r'(?:^|[/_. -])(?:blender|cycles|d1)(?:$|[/_. -])|\.blend\d*$',re.I)
+
+
+def production_errors(root):
+    root=Path(root)
+    errors=[]
+    for pat in ('*','assets/**/*','scripts/**/*','blender/**/*'):
+        for path in root.glob(pat):
+            if not path.is_file():
+                continue
+            name=path.relative_to(root).as_posix()
+            blocked=LEGACY.search(name)
+            if path.suffix=='.py':
+                blocked=blocked or re.search(r'\b(?:import\s+bpy|from\s+bpy|feimao_cycles_3d)\b',path.read_text())
+            if blocked:
+                errors.append('半只肥猫停用 Blender / Cycles / D1，另建干净工作副本并保留旧工程 '+name)
+    return errors
+
+
+def plate_image(path):
+    from PIL import Image, ImageOps
+    with Image.open(path) as raw:
+        im=ImageOps.exif_transpose(raw).convert('RGB')
+    if im.width<1200 or im.height<675:
+        raise ValueError('原图不足 1200×675，禁止拿缩略图开工 '+str(path))
+    return im
+
+
+def lookdev(source, code, at, plate, out):
+    from PIL import Image, ImageOps
+    pattern,times=REFS[code]
+    paths=list(source.glob(pattern))
+    if len(paths)!=1 or at not in times:
+        raise ValueError(f'{code} 需要唯一母版和同类参照秒数 {times}')
+    im=plate_image(plate)
+    ref=frame(paths[0],at,1920)
+    out.mkdir(exist_ok=True,parents=True)
+    for w,h in [(1920,1080),(360,203)]:
+        sheet=Image.new('RGB',(w*2+8,h),'#262626')
+        for j,image in enumerate((ref,im)):
+            sheet.paste(ImageOps.pad(image,(w,h),method=3,color='black'),(j*(w+8),0))
+        sheet.save(out/f'{plate.stem}-{code}-{at:g}-{w}.png')
+    print('左为标杆，右为候选。须另看原图，未签收。原图 SHA256', file_hash(plate).hex())
+
+
+def shot_inputs(root,shot,tag,design=False):
+    errors=[]
+    names=shot['assets']
+    if any(LEGACY.search(v) for v in names):
+        errors.append(tag+' 禁用旧制作路径 Blender / Cycles / D1')
+    stills=[v for v in names if Path(v).suffix.lower() in STILLS]
+    videos=[v for v in names if Path(v).suffix.lower() in MOVIES]
+    scripts=[v for v in names if Path(v).suffix.lower() in {'.js','.mjs','.py'}]
+    route=shot['route']
+    if route=='studio':
+        if shot.get('plate') not in stills:
+            errors.append(tag+' 缺无字写实底材')
+        elif not design:
+            plate_image(asset(root,shot['plate']))
+        if not videos and not any(v.endswith(('.js','.mjs')) for v in scripts):
+            errors.append(tag+' 只有底图，缺独立运动源')
+    if route=='footage' and not videos:
+        errors.append(tag+' 必须登记原生运动视频')
+    if route=='simulation' and (not scripts or stills or videos):
+        errors.append(tag+' 仿真须提供逐帧演算代码，含实物底材请走 studio 或 footage')
+    if design:
+        return errors
+    for video in videos:
+        info=probe(asset(root,video))
+        if not info or float(info.get('duration',0))<=0:
+            errors.append(tag+' 运动视频无有效画面 '+video)
+    return errors
+
+
+def material_review(root,shots):
+    """Check only the first hard reference pair, without requiring animation files."""
+    plates={(s.get('plate'),s.get('benchmark')) for s in shots if s['route']=='studio'}
+    if not plates:
+        return []
+    try:
+        path=asset(root,'review/first-plate.json')
+        record=json.loads(path.read_text())
+        key=record['plate'],record['benchmark']
+        if (key in plates and record['at'] in REFS[key[1]][1]
+                and record['reviewer'] in ('Codex','owner')
+                and isinstance(record['material'],str) and len(record['material'].strip())>=10
+                and file_hash(asset(root,key[0])).hex()==record['sha256']):
+            plate_image(asset(root,key[0]))
+            return []
+    except (OSError,ValueError,TypeError,KeyError):
+        pass
+    return ['最难镜头无字原图缺独立对照记录或版本已变，先复核 review/first-plate.json']
+
+
+def cover_design(cover):
+    errors=[]
+    layout=cover.get('layout')
+    if layout not in ('lower','negative-space','series'):
+        errors.append('封面需按主体留白明确选择布局，不套默认版')
+    if layout=='series':
+        if not cover.get('series','').strip():
+            errors.append('系列封面须有实际系列名')
+    elif not cover.get('alternative','').strip() or cover['alternative'].strip()==cover['concept'].strip():
+        errors.append('独立选题先比较两种不同主物或留白方案')
+    if len(cover['text'])>2:
+        errors.append('封面最多两行')
+    return errors
+
+
+def plate_signature(path):
+    # A compact difference hash is insensitive to JPEG recompression and exposure.
+    image=plate_image(path).convert('L').resize((25,16),3)
+    pixels=image.tobytes()
+    bits=0
+    count=0
+    for i,level in enumerate(pixels):
+        if i%25:
+            delta=level-pixels[i-1]
+            bits=(bits<<1) | int(delta>2)
+            count+=abs(delta)>5
+    return bits if count>30 else None
+
+
+def plan(root, data, design=False):
     errors=[]
     if (data.get('model'),data.get('effort'))!=('Gemini Neon','High'):
         errors.append('Antigravity 应选 Gemini Neon / High，禁止代换')
     cover=data['cover']
+    errors+=cover_design(cover)
     if not 1<=cover['frames']<=18 or not isinstance(cover['frames'],int):
         errors.append('首帧封面须在 1–18 帧内')
     if not cover['text'] or any(e['role']!='cover' for e in cover['text']) or sum(len(e['text']) for e in cover['text'])>16:
@@ -114,12 +242,14 @@ def plan(root, data):
     errors+=phone(cover['text'],'封面')
     if not cover['concept'].strip() or not cover['difference'].strip():
         errors.append('交代封面构图及与上期的区别')
-    files=[asset(root,cover['image'])]
+    files=[] if design else [asset(root,cover['image'])]
     refs=data['references']
     for key,ref in refs.items():
         if len(set(s.strip() for s in ref['features'] if s.strip()))<5 or not all(
-                ref[k].strip() for k in ('model','source','date','rights','unknown')):
+                ref[k].strip() for k in ('model','source','date','rights','unknown','secondView')):
             errors.append(key+' 实物依据不完整')
+        if ref['source'].strip()==ref['secondView'].strip() or '开工前替换' in ref['secondView']:
+            errors.append(key+' 补充不同角度的结构依据')
     shots=data['shots']
     if not shots:
         raise ValueError('缺少分镜')
@@ -129,24 +259,50 @@ def plan(root, data):
     used={}
     hashes={}
     file_seconds=Counter()
+    backgrounds={}
+    signatures={}
+    model_time=Counter()
     for i,shot in enumerate(shots):
         tag=f'镜头 {i+1}'
         end=shot['end']
         if not isinstance(end,int) or end<=start:
             raise ValueError(tag+' 结束帧无效')
-        if shot['benchmark'] not in REFS or shot['route'] not in ('cycles','footage','simulation'):
+        if shot['benchmark'] not in REFS or shot['route'] not in ROUTES:
             errors.append(tag+' 缺少六期标杆或合法工艺')
         if shot['route']!='simulation' and shot.get('ref') not in refs:
             errors.append(tag+' 没有实物结构单')
         if not all(shot[k].strip() for k in ('subject','view','state','layout','background','action','result')):
             errors.append(tag+' 缺少主体、动作或结果')
-        if shot['action']==shot['result'] or shot['action'] in ('扫光','呼吸','闪光','平移','缩放','换字','推镜'):
+        if (shot['action']==shot['result'] or shot['action'] in ('扫光','呼吸','闪光','平移','缩放','换字','推镜')
+                or re.search('背景闪|呼吸光|静图[推拉平移缩放]|只换字|背景扫光|灯光闪|扫光划过',shot['action'])):
             errors.append(tag+' 缺乏有效动作')
         if end-start>120 or not start<=shot['first']<min(start+24,end):
             errors.append(tag+' 单段超过 4 秒或前 0.8 秒没有动作')
         if not shot['assets']:
             errors.append(tag+' 未登记资产')
+        errors+=shot_inputs(root,shot,tag,design)
+        if not design and shot['route']=='studio' and shot.get('plate') in shot['assets']:
+            name=shot['plate']
+            if name not in signatures:
+                sig=plate_signature(asset(root,name))
+                if sig is not None:
+                    for other,bits in signatures.items():
+                        if bits is not None and bin(sig^bits).count('1')<=10:
+                            errors.append(tag+' 底材高度相似，核查是否换色或重编码复贴 '+other+' / '+name)
+                signatures[name]=sig
+        if shot['route']!='simulation':
+            model=shot.get('modelId','').strip()
+            if not model:
+                errors.append(tag+' 缺少稳定的主体素材编号 modelId')
+            model_time[model]+=end-start
         for v in shot['assets']:
+            if design:
+                if Path(v).suffix.lower() in STILLS | MOVIES:
+                    file_seconds[v]+=end-start
+                    if file_seconds[v]>180 or (v in used and start>used[v]):
+                        errors.append(tag+' 分镜已安排重播或过度复用 '+v)
+                    used[v]=end
+                continue
             f=asset(root,v)
             files.append(f)
             if f.suffix.lower() not in ('.png','.jpg','.webp','.jpeg','.mov','.mp4','.mkv'):
@@ -171,6 +327,10 @@ def plan(root, data):
             errors.append(tag+' 连续三段重复构图')
         if i==0 or shot['background']!=shots[i-1]['background']:
             bg_start=start
+            prior=backgrounds.get(shot['background'])
+            if prior is not None and start-prior<900:
+                errors.append(tag+' 相同环境机位离开后 30 秒内重复使用')
+        backgrounds[shot['background']]=end
         if end-bg_start>180:
             errors.append(tag+' 同一具体背景连续超过 6 秒')
         durations[(shot['subject'],shot['view'])]+=end-start
@@ -178,12 +338,18 @@ def plan(root, data):
     if not isinstance(data['frames'],int) or start!=data['frames']-120:
         errors.append('分镜须覆盖至最后四秒片尾之前')
     total=start-cover['frames']
+    if total>=1800 and any(t>total*.20 for t in model_time.values()):
+        errors.append('同一主体素材累计超过正文 20%，请补充不同实体或子组件')
     if total>=900:
         if max(durations.values())>min(360,total*.15):
             errors.append('同一主体同视角累计超过 12 秒或正文 15%')
         for a in range(cover['frames'],start-899,30):
             group=[s for j,s in enumerate(shots) if s['end']>a and
                    (shots[j-1]['end'] if j else cover['frames'])<a+900]
+            if sum(s['route']!='simulation' for s in group)>=5 and len({
+                    s.get('modelId') for s in group if s['route']!='simulation'})<3:
+                errors.append(f'{a/30:.1f}s 起 30 秒内不足三种实物主体素材')
+                break
             if len({(s['subject'],s['view']) for s in group})<4 or len({s['background'] for s in group})<3:
                 errors.append(f'{a/30:.1f}s 起 30 秒内不足四种主体视角或三处具体环境')
                 break
@@ -196,12 +362,19 @@ def validate(root, require=False):
         index=asset(root,'visual-plan.json')
         data=json.loads(index.read_text())
         errors,files=plan(root,data)
+        errors+=production_errors(root)
+        errors+=material_review(root,data['shots'])
         timeline=root/'assets/audio/timeline.json'
         if timeline.is_file():
             timing=json.loads(timeline.read_text())
             if 'cover_dur' in timing and round(float(timing['cover_dur'])*30)!=data['cover']['frames']:
                 errors.append('封面与原声时间轴不一致，请保留已锁定原声并校准分镜')
         if not require:
+            return errors
+        for key in ('opening','mechanism','ending'):
+            if not isinstance(data['pilots'].get(key),str):
+                errors.append('缺少运动样片 '+key)
+        if errors:
             return errors
         files.append(index)
         for key in ('opening','mechanism','ending'):
@@ -216,12 +389,8 @@ def validate(root, require=False):
                 errors.append(key+' 样片须原生 1080p30，至少三秒且含原声音轨')
         if len({file_hash(p) for p in files[-3:]})<3:
             errors.append('三段样片重复')
-        if any(s['route']=='cycles' for s in data['shots']):
-            from blender_3d_guard import find_blender_scripts,find_gate_a_images
-            if not find_blender_scripts(root) or len(find_gate_a_images(root))<2:
-                errors.append("真 3D 缺工程脚本或接触前后原图")
         pilots=files[-3:]
-        for pat in ('assets/audio/*.mp3','assets/audio/*.wav','assets/bgm/*','*.py','assets/**/*.js','assets/**/*.py','scripts/**/*.py','blender/**/*.py',
+        for pat in ('review/first-plate.json','assets/audio/*.mp3','assets/audio/*.wav','assets/bgm/*','*.py','assets/**/*.js','assets/**/*.py','scripts/**/*.py','blender/**/*.py',
                     'compositions/**/*.html','index.html','assets/tex/**/*','assets/img/**/*',
                     'assets/clips/gateA_*.png','gateA/*.png','assets/audio/timeline.json'):
             files.extend(p for p in root.glob(pat) if p.is_file() and '_vs_benchmark' not in p.name)
@@ -232,7 +401,7 @@ def validate(root, require=False):
         invalid_media=bool(errors)
         if (note.get('sha256')!=key or note.get('reviewer') not in ('owner','Codex') or
             not all(isinstance(note.get(k),str) and len(note[k].strip())>=6
-                    for k in ('authorization','material','mobile','motion','audio'))):
+                    for k in ('authorization','material','mobile','motion','audio','cover','variety'))):
             errors.append('本版缺少审片授权与逐项结论。空文件、旧版记录和 --approved 均无效')
         if not invalid_media:
             from visual_check import analyse
@@ -265,14 +434,23 @@ def probe(path):
 
 def main():
     parser=argparse.ArgumentParser()
+    parser.add_argument('--plate',type=Path)
+    parser.add_argument('--benchmark',choices=REFS)
+    parser.add_argument('--at',type=float)
     parser.add_argument('--board',type=Path)
     parser.add_argument('--out',type=Path)
     parser.add_argument('--project',type=Path)
-    parser.add_argument('--release',action='store_true')
+    modes=parser.add_mutually_exclusive_group()
+    modes.add_argument('--release',action='store_true')
+    modes.add_argument('--design',action='store_true',help='出图前只查分镜、查证、文字、动作和复用计划')
     parser.add_argument('--phone',type=Path)
     parser.add_argument('--times',nargs='+',type=float)
     a=parser.parse_args()
-    if a.board and a.out:
+    if a.plate:
+        if not (a.board and a.out and a.benchmark and a.at is not None):
+            parser.error('--plate 需要 --board --benchmark --at --out')
+        lookdev(a.board,a.benchmark,a.at,a.plate,a.out)
+    elif a.board and a.out:
         board(a.board,a.out)
     elif a.phone and a.out and a.times:
         a.out.mkdir(exist_ok=True,parents=True)
@@ -283,7 +461,14 @@ def main():
             if t==0:
                 image.crop((555,0,1365,1080)).resize((270,360),3).save(a.out/'center-3x4.png')
     elif a.project:
-        errors=validate(a.project,a.release)
+        if a.design:
+            try:
+                errors,_=plan(a.project,json.loads(asset(a.project,'visual-plan.json').read_text()),design=True)
+                errors+=production_errors(a.project)
+            except (OSError,ValueError,TypeError,AttributeError,KeyError,IndexError) as e:
+                sys.exit('分镜无效 '+str(e))
+        else:
+            errors=validate(a.project,a.release)
         if errors:
             sys.exit('\n'.join(errors))
         print('分镜资料检查完成，画面、声音与模型设置另行实核')

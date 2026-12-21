@@ -12,8 +12,8 @@
 
 | 账号 | 管线名（预设 ID） | 画幅 / 帧率 | 封面 / 片尾 | 锁定音色（豆包） | 视觉与编导核心 | 手册入口 |
 |---|---|---|---|---|---|---|
-| **半只肥猫** | **黑棚科技大片** (`feimao-3d`) | `16:9` (`1920×1080`) · `30 fps` | 第 0 帧内置 16:9（居中 3:4 安全区）· **锁定 4s 硅晶圆片尾** | **刘飞 3.0** 原速 (`rate=0`) | `black-studio-cinema.js` v9.0 + `cinema-webgl.js` + Blender 4.5 真 3D | [feimao-3d/SKILL.md](feimao-3d/SKILL.md) |
-| **半只肥猫** | **商业正片** (`feimao-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s` · 不强挂 4s 片尾） | **刘飞 3.0** 原速 (`rate=0`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + Blender 4.5 真 3D | [feimao-3d/references/BEF.md](feimao-3d/references/BEF.md) |
+| **半只肥猫** | **黑棚科技大片** (`feimao-3d`) | `16:9` (`1920×1080`) · `30 fps` | 第 0 帧内置 16:9（居中 3:4 安全区）· **锁定 4s 硅晶圆片尾** | **刘飞 3.0** 原速 (`rate=0`) | `black-studio-cinema.js` v9.0 + `cinema-webgl.js` + [六期原图与运动审片](_video-core/docs/FEIMAO-SIX.md) | [feimao-3d/SKILL.md](feimao-3d/SKILL.md) |
+| **半只肥猫** | **商业正片** (`feimao-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s` · 不强挂 4s 片尾） | **刘飞 3.0** 原速 (`rate=0`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + 写实实物与机制演算 | [feimao-3d/references/BEF.md](feimao-3d/references/BEF.md) |
 | **逻辑黑箱** | **深度正片** (`heixiang-bef`) | `4:3` (`1920×1440`) · `24 fps` | 首帧 12 帧内置封面（`0.5s`） | **大壹 3.0** (`rate=2`) | 禁套固定模板 · `return`/`layers` 双框架 + B＋E＋F 人物 + Blender 4.5 真 3D | [references/heixiang/BEF.md](references/heixiang/BEF.md) |
 | **逻辑黑箱** | **产业快拆** (`feimao-short`) | `3:4` (`1080×1440`) · `30 fps` | `0.55s` 内置公司名封面 · 尾帧 `0.5s` 干脆结束 | **大壹 3.0** (`rate=5`) | 7 大预置视觉引擎（S1–S7 日更防撞风） | [short-viral/SKILL.md](short-viral/SKILL.md) |
 | **胖虎的花房** | **趣味手绘财经** (`panghu`) | `9:16` / `16:9` · `30 fps` | `0.60s` 内置封面 · 干脆收口 | **小何 2.0** (`rate=3`) | 8 套手绘引擎 + Q 版涂鸦日更路线 | [panghu-huafang/SKILL.md](panghu-huafang/SKILL.md) |
@@ -31,7 +31,7 @@
 4. **合成与机器守门**：
    - `heixiang-bef` / `feimao-bef`（逻辑黑箱深度片 / 半只肥猫商业正片）：`python3 scripts/bef.py init "$p" [--profile feimao-bef]` → `story --check / --mock / --verify` → `plan` → `render` → `verify`（同片修订先 `bef.py lock` 再 `compare`）。
    - `feimao-3d` / `feimao-short` / `panghu`：`scaffold_video.py` → `mix_sfx.py` → `verify_ship.py --snapshot --keyframes` → `--render --auto-master`。
-   - 真 3D 与电影拟音：`scripts/blender_studio_lib.py` + `scripts/fetch_cc0_foley.py` + `scripts/remaster_cinema_audio.py`（手册见 [BLENDER-3D-AND-AUDIO-PLAYBOOK.md](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)）。
+   - 半只肥猫执行[六期流程](_video-core/docs/FEIMAO-SIX.md)，只参考下列手册的拟音章节。其他账号按原有规则选用 `scripts/blender_studio_lib.py` + `scripts/fetch_cc0_foley.py` + `scripts/remaster_cinema_audio.py`（手册见 [BLENDER-3D-AND-AUDIO-PLAYBOOK.md](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)）。
 5. **号主发布一票否决终审（Owner Ship Gate）**：自动质检全绿只算工程下限；对照原尺寸帧与完整成片，站在号主视角裁决 `SHIP / REWORK / HOLD`，自己不敢点发布绝不硬交。
 
 ---

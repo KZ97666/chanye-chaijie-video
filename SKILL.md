@@ -35,7 +35,7 @@ description: 半只肥猫、胖虎的花房、逻辑黑箱三账号制片。制�
 1. 等时局部改画面先用 `python3 scripts/bef.py lock`，再剪辑，用 `compare` 核对。锁定前不得重装工程。保留原声、非目标版式和封面。保护区出错先恢复。
 2. 新片用 `heixiang-bef`，1920×1440、24 fps、首帧起 12 帧封面，不额外延长片头。逻辑黑箱新配音统一用豆包大壹 3.0（深度版 rate=2、快拆 rate=5），不得回退 2.0 或刘飞。默认只用原声或免费离线预演，禁止自行付费。
 3. 需要人物时执行 `python3 scripts/bef.py list` 和 `python3 scripts/bef.py check`。优先本机，其次随仓素材。无须每日自拍。人物无任务时省略。
-4. 实拍、纯黑棚 CGI 或真 3D 按证据需要选择。多部件硬件/结构拆装走[真 3D 与实录拟音手册](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)（`scripts/blender_studio_lib.py` + 90° 正交 PBR 贴图 + EEVEE Next），严禁 2D 独立零件切图拼装与全片竖条扫光；配乐选强律动电影轨 + `scripts/fetch_cc0_foley.py` 实录物理拟音（`scripts/remaster_cinema_audio.py` 无损重制）。连续数据关系可用 JS。静音遮字后仍需看得出主体或关系的变化。自动检查、完整看听、平台预览分别记录。
+4. 实拍、纯黑棚 CGI 或真 3D 按证据需要选择。半只肥猫实物镜头执行[六期流程](_video-core/docs/FEIMAO-SIX.md)，停用 Blender 与 D1。其他账号多部件硬件/结构拆装走[真 3D 与实录拟音手册](_video-core/docs/BLENDER-3D-AND-AUDIO-PLAYBOOK.md)（`scripts/blender_studio_lib.py` + 90° 正交 PBR 贴图 + EEVEE Next），严禁 2D 独立零件切图拼装与全片竖条扫光；配乐选强律动电影轨 + `scripts/fetch_cc0_foley.py` 实录物理拟音（`scripts/remaster_cinema_audio.py` 无损重制）。连续数据关系可用 JS。静音遮字后仍需看得出主体或关系的变化。自动检查、完整看听、平台预览分别记录。
 
 ## 其他通用产业拆解
 

@@ -11,6 +11,8 @@ import feimao_review as q
 import blender_3d_guard as guard
 import scaffold_video as scaffold
 import visual_check
+from PIL import Image
+import verify_ship
 
 
 def label(role='headline',px=100,box=(740,100,440,110)):
@@ -29,12 +31,18 @@ class TestReview(unittest.TestCase):
                       assets=[name],text=[label()],action='流体推进',result='填满缝隙')
                     for i,name in enumerate(('one.py','two.py','three.py'))]
         self.data=dict(model='Gemini Neon',effort='High',frames=405,references={},shots=self.shots,
-            cover=dict(concept='实物贯穿',difference='换到物镜侧剖',frames=15,
+            cover=dict(layout='lower',alternative='上方微距',concept='实物贯穿',difference='换到物镜侧剖',frames=15,
                        text=[label('cover')],image='macro.jpg'),
             pilots={k:k+'.mp4' for k in ('opening','mechanism','ending')})
 
     def save(self):
         (self.root/'visual-plan.json').write_text(json.dumps(self.data))
+
+    def test_design_must_have_motion(self):
+        self.shots[0].update(action='背景闪烁',assets=['source.png'])
+        errors=str(q.plan(self.root,self.data,design=True)[0])
+        self.assertIn('有效动作',errors)
+        self.assertIn('逐帧演算代码',errors)
 
     def test_mobile(self):
         self.assertEqual(q.phone([label(),label('subtitle',64,(660,928,600,76))],'A'),[])
@@ -81,11 +89,42 @@ class TestReview(unittest.TestCase):
             self.assertTrue(q.validate(self.root,True))
             signature=log.call_args.args[1]
             note=dict(sha256=signature,reviewer='owner',authorization='fixture authorization',
-                      audio='fixture audio',mobile='fixture phone',motion='fixture motion',material='fixture finish')
+                      audio='fixture audio',cover='fixture cover',variety='fixture variety',mobile='fixture phone',motion='fixture motion',material='fixture finish')
             marker.write_text(json.dumps(note))
             self.assertEqual(q.validate(self.root,True),[])
             (self.root/'one.py').write_text('changed')
             self.assertTrue(q.validate(self.root,True))
+
+    def test_repeated_background_and_cover(self):
+        self.shots[2]['background']=self.shots[0]['background']
+        self.data['cover'].pop('alternative')
+        errors=str(q.plan(self.root,self.data)[0])
+        self.assertIn('30 秒内重复',errors)
+        self.assertIn('两种不同',errors)
+        self.data['cover'].update(layout='series',series='同一系列')
+        self.assertEqual(q.cover_design(self.data['cover']),[])
+
+    def test_similar_plates(self):
+        im=Image.new('L',(1344,756))
+        for x in range(0,1344,120):
+            im.paste(160,(x,100,x+55,620))
+        a,b=self.root/'a.jpg',self.root/'b.jpg'
+        im.save(a,quality=95)
+        im.point(lambda x:int(x*.9)).save(b,quality=70)
+        self.assertLessEqual(bin(q.plate_signature(a)^q.plate_signature(b)).count('1'),10)
+
+    def test_model_budget(self):
+        for i in range(3,20):
+            self.shots.append(dict(self.shots[-1],end=105+90*i,first=20+90*i,
+                                   state=str(i),view=str(i),background=str(i),layout=str(i)))
+        self.data['frames']=1935
+        self.data['references']['hardware']=dict(model='fixture',source='one',secondView='two',
+            features=list('abcde'),rights='fixture',date='fixture',unknown='fixture')
+        for s in self.shots:
+            s.update(modelId='same',route='footage',ref='hardware',assets=[s['state']+'.mp4'])
+        errors=str(q.plan(self.root,self.data,design=True)[0])
+        self.assertIn('20%',errors)
+        self.assertIn('三种实物',errors)
 
     def test_scaffold(self):
         p=self.root/'cover.html'
@@ -108,11 +147,60 @@ class TestReview(unittest.TestCase):
     def test_fixture_plan(self):
         template=Path(q.__file__).resolve().parents[1]/'templates/visual-plan.example.json'
         data=json.loads(template.read_text())
-        for name in [data['cover']['image']]+[s['assets'][0] for s in data['shots']]:
+        self.assertIn('不同角度',str(q.plan(self.root,data,design=True)[0]))
+        data['references']['tray']['secondView']='fixture second angle'
+        self.assertEqual(q.plan(self.root,data,design=True)[0],[])
+        for name in [data['cover']['image']]+[v for s in data['shots'] for v in s['assets']]:
             p=self.root/name
             p.parent.mkdir(parents=True,exist_ok=True)
-            p.write_text(name)
+            if p.suffix=='.jpg':
+                Image.new('RGB',(1344,756),(sum(map(ord,name))%255,5,8)).save(p)
+            else:
+                p.write_text('drawSimulationFlow(g,t)')
         self.assertEqual(q.plan(self.root,data)[0],[])
+        data['shots'][0]['assets'].pop()
+        self.assertIn('独立运动源',str(q.plan(self.root,data)[0]))
+
+    def test_material_review_bound_to_original(self):
+        path=self.root/'tray.jpg'
+        Image.new('RGB',(1344,756)).save(path)
+        shots=[dict(route='studio',plate='tray.jpg',benchmark='NV2')]
+        self.assertTrue(q.material_review(self.root,shots))
+        (self.root/'review').mkdir()
+        (self.root/'review/first-plate.json').write_text(json.dumps(dict(
+            plate='tray.jpg',benchmark='NV2',at=13,reviewer='Codex',
+            material='fixture only',sha256=q.file_hash(path).hex())))
+        self.assertEqual(q.material_review(self.root,shots),[])
+        Image.new('RGB',(1344,756),'white').save(path)
+        self.assertTrue(q.material_review(self.root,shots))
+
+    def test_retired_inputs(self):
+        for route in ['D1','cycles','Blender']:
+            self.shots[0]['route']=route
+            self.assertIn('合法工艺',str(q.plan(self.root,self.data)[0]))
+        (self.root/'one.py').write_text('import bpy')
+        (self.root/'d1.js').write_text('start()')
+        self.assertEqual(len(q.production_errors(self.root)),2)
+        self.assertTrue(verify_ship.run_static_guard(str(self.root),'feimao-3d')[0])
+        self.assertFalse(verify_ship.run_static_guard(str(self.root),'panghu')[0])
+
+    def test_fixed_layer_needs_action(self):
+        a=self.root/'assets'
+        a.mkdir()
+        for code in ('S.drawPlate(g,k); S.drawSweep(g,t)', 'S.drawPhoto(g,k,{zoom:t})'):
+            (a/'act01.js').write_text(code)
+            self.assertTrue(verify_ship.run_static_guard(str(self.root),'feimao-3d')[0])
+
+    def test_lookdev_has_no_approval(self):
+        im=Image.new('RGB',(1344,756))
+        plate=self.root/'source.png'
+        im.save(plate)
+        (self.root/'07-英伟达NVL72.mp4').touch()
+        with patch.object(q,'frame',return_value=im):
+            q.lookdev(self.root,'NV1',6.6,plate,self.root)
+        with Image.open(self.root/'source-NV1-6.6-360.png') as proof:
+            self.assertEqual(proof.size,(728,203))
+        self.assertFalse((self.root/'gateA.approved').exists())
 
     def test_no_blender_does_not_skip(self):
         issues,_,info=guard.audit_project(self.root,True)

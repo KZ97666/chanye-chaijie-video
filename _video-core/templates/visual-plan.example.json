@@ -19,7 +19,9 @@
           125
         ]
       }
-    ]
+    ],
+    "layout": "lower",
+    "alternative": "整托盘压在画面下沿，上部留出标题位置"
   },
   "references": {
     "tray": {
@@ -34,7 +36,8 @@
         "处理器上方冷板",
         "托盘背面互连接口",
         "机架内独立交换托盘"
-      ]
+      ],
+      "secondView": "另核对托盘背面接口图，开工前替换成本期具体图号或链接"
     }
   },
   "pilots": {
@@ -46,77 +49,84 @@
     {
       "end": 105,
       "first": 22,
-      "benchmark": "NV1",
-      "route": "cycles",
+      "benchmark": "NV2",
+      "route": "studio",
       "ref": "tray",
-      "subject": "计算托盘",
-      "view": "整柜正视",
-      "state": "托盘离开止挡",
+      "subject": "托盘进水端",
+      "view": "接头侧视",
+      "state": "入口开始供液",
       "layout": "无字全景",
       "background": "机架前侧",
-      "action": "导轨抽出",
-      "result": "托盘离开止挡",
+      "action": "剖面内液体前沿沿接头内壁推进",
+      "result": "液体到达分配腔",
       "assets": [
-        "assets/blender/shot_3d_01.py"
+        "assets/img/tray-inlet.jpg",
+        "assets/act01.js"
       ],
       "text": [
         {
           "role": "subtitle",
-          "text": "沿导轨抽出托盘",
+          "text": "冷却液从这里进来",
           "px": 64,
           "box": [
-            704,
+            640,
             928,
-            512,
+            640,
             76
           ]
         }
-      ]
+      ],
+      "plate": "assets/img/tray-inlet.jpg",
+      "modelId": "inlet-coupler"
     },
     {
       "end": 195,
       "first": 112,
-      "benchmark": "NV2",
-      "route": "cycles",
+      "benchmark": "HW3",
+      "route": "studio",
       "ref": "tray",
       "subject": "冷板",
-      "view": "轴测近景",
-      "state": "接触层露出",
+      "view": "切面近景",
+      "state": "各支路充液",
       "layout": "中轴剖切",
       "background": "托盘上方",
-      "action": "固定件松脱后抬升冷板",
-      "result": "接触层露出",
+      "action": "依据通道截面逐支路演算流体分布",
+      "result": "分流后各通道充满",
       "assets": [
-        "assets/blender/shot_3d_01.py"
+        "assets/img/cold-plate.jpg",
+        "assets/act02.js"
       ],
       "text": [
         {
           "role": "subtitle",
-          "text": "冷板贴着芯片表面",
+          "text": "再流过冷板里的细槽",
           "px": 64,
           "box": [
-            704,
+            640,
             928,
-            512,
+            640,
             76
           ]
         }
-      ]
+      ],
+      "plate": "assets/img/cold-plate.jpg",
+      "modelId": "plate-channel"
     },
     {
       "end": 285,
       "first": 202,
       "benchmark": "HW2",
-      "route": "simulation",
+      "route": "studio",
       "ref": "tray",
       "subject": "换热通道",
-      "view": "正交微距",
-      "state": "流体从出口排出",
+      "view": "出口微距",
+      "state": "出口温度变化",
       "layout": "局部指引",
       "background": "流道内",
-      "action": "根据流量推进流体前沿",
-      "result": "流体从出口排出",
+      "action": "在出口剖面逐帧计算热量输运",
+      "result": "出口流体升温",
       "assets": [
+        "assets/img/outlet.jpg",
         "assets/act03.js"
       ],
       "text": [
@@ -125,13 +135,15 @@
           "text": "冷却液带走热量",
           "px": 64,
           "box": [
-            704,
+            640,
             928,
-            512,
+            640,
             76
           ]
         }
-      ]
+      ],
+      "plate": "assets/img/outlet.jpg",
+      "modelId": "outlet-section"
     }
   ]
 }
