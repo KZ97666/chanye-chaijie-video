@@ -20,7 +20,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 ### 先看六期原图，停用 Blender、Cycles 与 D1
 1. 实物查证并列五项可见特征。先按六期标准填 visual-plan.json，执行 feimao_review.py --project "$proj" --design 检查分镜、文字、动作、封面和复用计划。用本期官方照片、手册或授权拆解查结构，用六期同类原图校验加工纹理、材料反差、密度与接触阴影。生成图不作事实依据。
 2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排。独立复核并写 review/first-plate.json 后再扩展素材，失败只重做对应底材。
-3. 先做 3 秒真动作。横版用 HyperFrames + STUDIO / Canvas / WebGL，固定底材并另做实质机制变化，或用同型号真实运动实拍。抽象概念按变量演算。真实抽拉与开盖要看见连续遮挡和接触。证据不足就停该镜。禁止平移静图、扫光、背景闪烁、字幕代动和擅自回退旧工具。
+3. **先做 3 秒真动作（默认全自动 Google Flow 首尾帧图生视频）**：核心硬件动作镜头（每期 8–14 条，覆盖开场、抽拉、开盖、拆解、环绕与高潮）统一走[Google Flow 首尾帧真运动流水线](../_video-core/docs/FEIMAO-FLOW-I2V.md)——由 Antigravity `browser` 子代理全自动操作已登录的 `https://flow.google.com/`（使用用户现有套餐自带月度 Flow 积分，0 额外花费，默认 `Veo 3.1 - Lite`，复杂首尾帧可选 `Omni 1.2 Flash`，绝不购买积分或调外部付费 API），把审过关的无字黑棚写实首/尾帧转成真运动 `.mp4`，经 `prep_flow_clip.py` 标准化后挂入 HyperFrames Track 1（`actNN.js` 对应时段 `g.clearRect` 透出）。数据/账本/局部巡检段用 HyperFrames + STUDIO 逐帧演算承接。彻底禁止在静图上只叠几道光流/扫光/呼吸光假动，禁止平移静图，禁止擅自回退 Blender/Cycles/Three.js 塑料素模。
    即便任务写了「真 3D、工业拆解、液冷」也遵守此顺序。历史引擎和其他账号手册不能覆盖本规则。
 4. 默认沿用用户已确认的分工，Antigravity 制作，Codex 独立审片。除非本期另有指定，不重复询问分工。样片阶段只运行 feimao_review.py --project "$proj" --pilots。独立复核三支样片后写 review/pilots.approved，再铺其他分幕。全片素材与脚本齐备后才运行 --release，核对本版工程并写 gateA.approved，最后通过 verify_ship.py 渲染。制作方禁止自批。
 
@@ -33,7 +33,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 | 项 | 半只肥猫 v9.0 锁定值 | 说明 |
 |---|---|---|
 | **默认画幅与时长** | **`16:9`（`1920×1080`, 30fps）· 含封面、停顿及片尾最多 5 分钟，无最低时长** | 节奏紧凑零注水；字幕 64px 无框居中 + 底部柔暗幕，单行 `≤18 字` |
-| **默认主引擎** | **black-studio-cinema.js + cinema-webgl.js** | 固定写实底材与独立运动源，保留原版 4 秒片尾 |
+| **默认主引擎** | **Google Flow 真运动（Veo 3.1-Lite / Omni 1.2 Flash）+ black-studio-cinema.js** | 核心硬件镜头全自动由 `browser` 子代理走已登录 Flow 月度积分生成真运动底片（0 额外费）挂 Track 1，透明 Canvas 叠极简大字并保留 4 秒片尾 |
 | **永久品牌片尾资产** | `_video-core/brands/feimao/emblem_b_wafer_master.jpg` + `outro_sfx.wav` | `scaffold_video.py` 一键自动拷贝并接入最后 `4.00s`（预烘焙母版 `feimao_outro_4s.mp4` 同目录归档） |
 | **默认主声纹（H1）** | **豆包 3.0 · 刘飞 3.0**（`--profile feimao-3d` · `rate=0` · `-15.0 LUFS`） | 棚录 EQ + `TTS_PRONUNCIATION_MAP` 纠偏 + `--audit-words auto` 切片抽听；新片固定刘飞，不自动切换音色 |
 | **混音** | 依动作设计机械声与环境声，解释处让出人声 | 逐段试听，拟音、变奏及停顿无数量要求 |
@@ -68,15 +68,19 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
    ```
 4. 仅同系列封面增加 --series-tag 并与制作单 series 一致。独立选题按本期留白决定上下位置。按 visual-plan.json 的 plate 相对路径预加载。补录新底材时调用 STUDIO.preloadImages 显式登记，封面和正文分开。每段登记动作、结果与来源。
 
-### 关 3 · 无框全动效分幕编排 `act01..actNN.js` + 电影混音
-1. 按章节分幕编写 `assets/act01.js..actNN.js`（**单文件 ≤220 行、单轮最多写 2 个文件**）：
-   - 需要多少精密装配镜头由口播与实物决定，禁止用三四个模型循环铺片。每 30 秒检查主体视角、环境、构图与新证据。
-   - 0.8 秒内起动，1 秒无结构推进列入复核，每 2 秒有可解释的状态变化，一个状态段最长 4 秒，同一具体背景机位连续最多 6 秒，切离后至少 30 秒才可用新画面重返该环境。原底图禁止回放。换字、明暗闪烁、扫光、静图推拉均不计动作。
-   - STUDIO.drawText 默认居中。S.drawPlate 仅作固定底材，须另有连续的物理过程或实拍。检查片尾 feimaoOutro 是否完整加载。
+### 关 3 · Google Flow 真运动底片入库 + 无框分幕编排 `act01..actNN.js` + 电影混音
+1. **核心硬件镜头全自动生成真运动底片**（完整 SOP 见 [FEIMAO-FLOW-I2V.md](../_video-core/docs/FEIMAO-FLOW-I2V.md)）：
+   - 将通过原图审的无字黑棚写实首帧（及可选尾帧）暂存至会话 `browser_sandbox/uploads/`，派 `browser` 子代理（默认 `flash`）全自动操作 `https://flow.google.com/`（`模式→影片→影格`，`16:9`，默认 `Veo 3.1 - Lite`，高难首尾帧切 `Omni 1.2 Flash`）生成并择优下载 `.mp4`；
+   - 运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" <raw.mp4> --out <proj>/assets/clips/flow_XX.mp4 --start <t0> --thumbs <proj>/review/flow_thumbs`，先看首/中/尾抽帧确认零畸变、零伪字、纯黑底，再将输出的 `<video ... muted>` 标签写入 `index.html` Track 1。
+2. 按章节分幕编写 `assets/act01.js..actNN.js`（**单文件 ≤220 行、单轮最多写 2 个文件**）：
+   - 在 Flow 真运动视频时间窗内必须调用 `g.clearRect(0, 0, S.W, S.H)` 透出底层 Track 1 视频（严禁 `S.clearBlack(g)` 遮挡），只在暗部安全区叠极简无框大字/核心数；
+   - 需要多少真运动/写实镜头由口播与实物决定，禁止用三四个画面循环铺片。每 30 秒检查主体视角、环境、构图与新证据。
+   - 0.8 秒内起动，1 秒无结构推进列入复核，每 2 秒有可解释的状态变化，一个状态段最长 4 秒，同一具体背景机位连续最多 6 秒，切离后至少 30 秒才可用新画面重返该环境。原底图与原视频禁止回放。换字、明暗闪烁、扫光、静图推拉、死图飘光均不计动作。
+   - STUDIO.drawText 默认居中。非视频段用 S.drawPlate 或多状态写实图配合实质机理/放大镜演算。检查片尾 feimaoOutro 是否完整加载。
    - 严格遵循 `ANTI-PPT-AND-QUALITY-SPEC.md`：零圆角对比双卡、零三列 KPI 盒、零左竖线大纲母版、零扁平线框流程图、零低模 3D、零闪黑切镜；
    - 根据工艺动作决定构图，关键变化对准 timeline.json 的旁白锚点。
    - 硬件高光叠字必配 `S.drawTopBotScrim` / `S.drawSideScrim`。
-2. 拟音精确对应机械动作，音乐在读数与推理处让位，outro_sfx.wav 对准片尾。按需用 hf_toolkit.py beats 读实际成品音乐，检查重拍不抢单位。
+3. 拟音精确对应机械动作，音乐在读数与推理处让位，outro_sfx.wav 对准片尾。按需用 hf_toolkit.py beats 读实际成品音乐，检查重拍不抢单位。
 
 ### 关 4 · 静态反 PPT 守门 + 红队 24+ 帧原图/洋葱皮复核 + 串行候选渲染 + 两遍响度母带
 1. 使用 verify_ship.py 预检，并独立看原图和小屏。预检不构成验收。

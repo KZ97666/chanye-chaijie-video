@@ -1,7 +1,7 @@
 # 半只肥猫 · 16:9 黑棚电影动效引擎 API 速查表（`window.STUDIO` v9.0 + `window.CINEMA_FX`）
 
-> **v9.0 唯一默认主力架构**：`black-studio-cinema.js`（`window.STUDIO` v9.0）+ `cinema-webgl.js`（`window.CINEMA_FX`），由 `scaffold_video.py --profile feimao-3d --style black-studio-cinema` 自动拷贝并接入锁定 4 秒硅晶圆金属片尾。
-> 新片先执行[六期流程](FEIMAO-SIX.md)。停用 Blender 和 D1。旧版照片视差、扫光、闪切与音量驱动高光不接入正文。
+> **v9.0 唯一默认主力架构**：**Google Flow 首尾帧真运动（Track 1 `<video>`，见 [FEIMAO-FLOW-I2V.md](FEIMAO-FLOW-I2V.md)）** + `black-studio-cinema.js`（`window.STUDIO` v9.0 透明 HUD 层）+ 锁定 4 秒硅晶圆金属片尾。
+> 新片先执行[六期流程](FEIMAO-SIX.md)与[Google Flow 真运动流水线](FEIMAO-FLOW-I2V.md)。停用 Blender 和 D1。旧版照片视差、扫光、闪切与音量驱动高光不接入正文；视频时间窗内须 `g.clearRect(0, 0, S.W, S.H)` 透出底层真运动视频。
 
 ---
 
