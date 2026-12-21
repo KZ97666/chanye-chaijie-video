@@ -439,8 +439,15 @@ def main():
     tl_path = os.path.join(args.proj,"assets/audio/timeline.json")
     if os.path.exists(tl_path):
         with open(tl_path,encoding="utf-8") as source:
-            if json.load(source).get("profile") != args.profile:
+            timing=json.load(source)
+            if timing.get("profile") != args.profile:
                 ap.error(f"时间轴不属于 {args.profile}，未写入任何工程文件")
+        if not timing.get("mock") and "total_duration" in timing:
+            from director import check_feimao_length
+            try:
+                check_feimao_length(args.profile,timing["total_duration"],timeline=True)
+            except ValueError as exc:
+                ap.error(str(exc))
     if args.profile in ("heixiang-bef", "feimao-bef"):
         if not args.refresh_bef and (args.overwrite_acts or any(
                 os.path.exists(os.path.join(args.proj,x))

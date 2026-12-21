@@ -9,6 +9,8 @@ description: 做一期半只肥猫的视频、半只肥猫新片或样片，先�
 
 要求「做半只肥猫的视频」「做一期半只肥猫」「给半只肥猫做个芯片短片」等，含空格、语序变化、短版、样片或未写 3D，均先读 `~/.gemini/config/skills/半只肥猫3D视频/SKILL.md` 和 `~/.gemini/config/skills/_video-core/docs/FEIMAO-SIX.md`。默认 feimao-3d、16∶9、30 fps、black-studio-cinema、刘飞 3.0 原速、4 秒硅晶圆片尾。明确要求商业正片或 4∶3 BEF 才走 feimao-bef。不得按时长、题材或目录名猜选 feimao-short、feimao-full、逻辑黑箱、通用快拆或旧建模模板。
 
+半只肥猫新片成片总时长不超过 5 分钟（300 秒），从首帧到片尾全计。三分多钟、四分多钟都可以，没有最低时长。讲完整就收尾，不凑时长，不加速配音，不删关键证据。六期标杆用于质感和讲解，不沿用旧片长度。
+
 横版新片先按全局三行锁定，运行只读预检 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/feimao_start.py"`。自动沿用上述默认值，不要求用户复述。只缺选题且上下文无法确定时只问选题。执行模型为 Gemini Neon / High，按界面或可信元数据核验。拿不到设置时如实标未核，不得伪造核验或改用其他模型。
 
 默认沿用用户已确认的分工，Antigravity 制作，Codex 独立审片。用户可另行指定。无需每次重问分工，制作方不得冒用审片身份。仅在本地整理待审材料，不自动向外发送。

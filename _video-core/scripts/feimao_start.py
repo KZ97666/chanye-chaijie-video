@@ -57,6 +57,7 @@ def main():
     if issues:
         sys.exit('当前步骤缺少条件，保留原工程。\n'+'\n'.join(issues))
     print('半只肥猫 · feimao-3d · 1920×1080 30 fps · black-studio-cinema')
+    print('新片含首尾不超过 5 分钟（300 秒），讲完整就结束，不设最低时长。')
     print('六期母版路径齐全。刘飞 3.0 原速，沿用原声，新增付费须有授权。')
     print('另核 Gemini Neon / High。实物查证 → --design → 无字原图独立审片 → 3 秒真动作 → 三支样片 --pilots → 全部分幕 → --release。')
     print('仅完成本地预检，未生成、未调用配音，未签收。')

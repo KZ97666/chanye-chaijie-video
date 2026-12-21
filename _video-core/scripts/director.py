@@ -16,6 +16,29 @@ NUMBER = r'\d+(?:\.\d+)?%?|[一二三四五六七八九十百千万两零点]+[�
 FLAGS = [('删导读或幕后说明', GUIDE), ('亲历须有本人的记录', r'我(?:自己|亲自)?(?:实测|测了|试了|查了|采访|花了|去了|翻了)'),
          ('换成明确日期或给出处', r'前几天|去年|今年|明年|这个月|上个月|最新|上周'),
          ('核实范围与条件',r'只有.{0,8}能做|全球最|第一大|唯一|必然|直接反超|绝对|腰斩|现金流|净赚|垄断')]
+FEIMAO_LIMIT_SECONDS = 300
+# The voice timeline already includes its lead-in, inter-segment gaps and tail.
+# Only the wide format appends an additional outro.
+FEIMAO_OUTRO = {'feimao-3d':4, 'feimao-bef':0}
+
+
+def check_feimao_length(profile, seconds, *, timeline=False):
+    if profile not in FEIMAO_OUTRO:
+        return
+    total=float(seconds)+(FEIMAO_OUTRO[profile] if timeline else 0)
+    if not math.isfinite(total) or total <= 0:
+        raise ValueError('片长无效，请核对时间轴')
+    if total > FEIMAO_LIMIT_SECONDS:
+        raise ValueError(f'半只肥猫新片含首尾 {total:.3f} 秒，超过 5 分钟上限。'
+                         '先删重复解释、无关背景和次要例子，保留关键条件、证据与结论。禁止提速或截尾。')
+
+
+def estimate_feimao(profile, sections, cfg):
+    voice=sum(max(1.8,round(len(clean(s['text']))*60/SAMPLE_CPM[profile],2)) for s in sections)
+    return round(voice + cfg['cover_dur'] + max(0,len(sections)-1)*cfg['gap']
+                 + cfg['tail_pad'] + FEIMAO_OUTRO[profile],2)
+
+
 def clean(s):
     return re.sub(r'[^\w%\u4e00-\u9fff]', '', s)
 def issues(body):
@@ -123,6 +146,21 @@ def report(p,profile=None,movie=None,cap=None):
         result['实测']=info
         if profile.startswith('feimao-3d') and info.get('dBTP',-99)>-1.5: notes.append('真峰值高于半只肥猫内部目标 −1.5 dBTP')
         if cap and rows and rows[-1][1]>info['片长秒']+.05: notes.append('末条字幕超出成片')
+    if profile in FEIMAO_OUTRO:
+        if movie:
+            total,source=info['片长秒'],'候选片实测'
+        elif 'total_duration' in data:
+            total=float(data['total_duration'])+FEIMAO_OUTRO[profile]
+            source='离线试排' if data.get('mock') else '声音时间轴加片尾'
+        elif script.exists():
+            from vo_batch import PROFILES
+            total=estimate_feimao(profile,sections,PROFILES[profile])
+            source='台本粗估'
+        else:
+            return result
+        result['新片时长']={'依据':source,'含首尾秒':round(total,3),'上限秒':FEIMAO_LIMIT_SECONDS}
+        if total>FEIMAO_LIMIT_SECONDS:
+            notes.append('新片超过 5 分钟预算，先精简重复内容并按原速复核。旧片只读，不截尾。')
     return result
 
 def main():

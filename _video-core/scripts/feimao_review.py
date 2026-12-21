@@ -230,7 +230,13 @@ def plate_signature(path):
 
 
 def plan(root, data, design=False):
+    from director import check_feimao_length
     errors=[]
+    if isinstance(data['frames'],int) and data['frames']>0:
+        try:
+            check_feimao_length('feimao-3d',data['frames']/30)
+        except ValueError as exc:
+            errors.append(str(exc))
     if (data.get('model'),data.get('effort'))!=('Gemini Neon','High'):
         errors.append('Antigravity 应选 Gemini Neon / High，禁止代换')
     cover=data['cover']
@@ -373,6 +379,9 @@ def validate(root, require=False, *, pilots_only=False):
         timeline=root/'assets/audio/timeline.json'
         if timeline.is_file():
             timing=json.loads(timeline.read_text())
+            if 'total_duration' in timing and not timing.get('mock'):
+                from director import check_feimao_length
+                check_feimao_length('feimao-3d',timing['total_duration'],timeline=True)
             if (require or pilots_only) and timing.get('mock'):
                 errors.append('离线试排不得作为三支带原声样片或整片依据')
             if 'cover_dur' in timing and round(float(timing['cover_dur'])*30)!=data['cover']['frames']:

@@ -317,6 +317,8 @@ def main(path, tier=None, brand="heixiang", source=None):
     if tier not in ("short", "long"):
         tier = "short" if total <= SHORT_MAX else "long"
     tier_cn = "短版" if tier == "short" else "完整版（不限时长）"
+    if brand == "feimao":
+        tier_cn = "半只肥猫新片含首尾最多 5 分钟，无最低时长"
     brand_cn = BRANDS.get(brand, "逻辑黑箱")
 
     cl = [L(x) for x in CLAUSE.split(body) if L(x) > 0]
@@ -334,7 +336,7 @@ def main(path, tier=None, brand="heixiang", source=None):
         rows.append((name, ok, detail, target))
 
     add("字数 / 时长", "·", f"{total} 字 ≈ {int(mins)}分{int(mins % 1 * 60):02d}秒（{tier_cn}）",
-        "仅正文，按实读校准")
+        "仅正文估时，另计间隔及首尾，讲完整就收尾" if brand=="feimao" else "仅正文，按实读校准")
 
     keys = sorted(segs.keys(), key=int)
     if not keys or not total:

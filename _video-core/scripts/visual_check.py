@@ -73,6 +73,11 @@ def reference(movie):
 def audit(movie,project,profile,*,record=False,against=None,revision_of=None):
     movie,project = Path(movie).resolve(),Path(project).resolve()
     target = history_for(profile,project)
+    if profile in ("feimao-3d","feimao-bef") and not revision_of and not (project/"revision.json").exists():
+        from director import check_feimao_length
+        duration=subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration",
+                                          "-of","default=nw=1:nk=1",str(movie)],text=True)
+        check_feimao_length(profile,duration)
     current = analyse(movie,strict=True) if profile=="feimao-3d" else analyse(movie)
     current["acts"] = shape(project)
     if (project/"bef.json").exists():

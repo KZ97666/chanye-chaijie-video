@@ -13,6 +13,8 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 
 ## 开工与交片
 
+半只肥猫新片成片总时长不超过 5 分钟（300 秒），从首帧到片尾全计。三分多钟、四分多钟都可以，没有最低时长。讲完整就收尾，不凑时长，不加速配音，不删关键证据。适用于常规片与商业正片，旧片与等时局部修订保持原长。
+
 开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
 
 ### 先看六期原图，停用 Blender、Cycles 与 D1
@@ -30,7 +32,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 
 | 项 | 半只肥猫 v9.0 锁定值 | 说明 |
 |---|---|---|
-| **默认画幅与时长** | **`16:9`（`1920×1080`, 30fps）· 深拆参考 6–9 分钟，按证据调整** | 节奏紧凑零注水；字幕 64px 无框居中 + 底部柔暗幕，单行 `≤18 字` |
+| **默认画幅与时长** | **`16:9`（`1920×1080`, 30fps）· 含封面、停顿及片尾最多 5 分钟，无最低时长** | 节奏紧凑零注水；字幕 64px 无框居中 + 底部柔暗幕，单行 `≤18 字` |
 | **默认主引擎** | **black-studio-cinema.js + cinema-webgl.js** | 固定写实底材与独立运动源，保留原版 4 秒片尾 |
 | **永久品牌片尾资产** | `_video-core/brands/feimao/emblem_b_wafer_master.jpg` + `outro_sfx.wav` | `scaffold_video.py` 一键自动拷贝并接入最后 `4.00s`（预烘焙母版 `feimao_outro_4s.mp4` 同目录归档） |
 | **默认主声纹（H1）** | **豆包 3.0 · 刘飞 3.0**（`--profile feimao-3d` · `rate=0` · `-15.0 LUFS`） | 棚录 EQ + `TTS_PRONUNCIATION_MAP` 纠偏 + `--audit-words auto` 切片抽听；新片固定刘飞，不自动切换音色 |
@@ -44,7 +46,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 ### 关 1 · 同一技术改变了谁的成本或时间
 1. 对照前两期首句、核心动作和结论。重做重复的起手式。先写一笔可复算的账，列证据及什么条件会推翻结果。
 2. 用实际读速排正文，单机制可以缩短，完整论证不硬卡。范围、分数和单位口语化。核对技术名词与日期。
-3. 跑 `python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand feimao`。跟拍稿另加 --source。
+3. 跑 `python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand feimao`。跟拍稿另加 --source。稿件初版、离线试排和取得原声后，运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/director.py" "$proj" --profile feimao-3d`。估时偏长先精简，禁止靠改语速、压缩阅读时间、砍片尾过关。
 
 ### 关 2 · 读音、时间轴与关键动作验证
 1. 优先沿用已确认原声。新稿仅在新目录离线试排，以下命令使用 --mock，不生成正式配音。用户已明确授权本期付费时，才在正式工作副本将 --mock 换成 --allow-paid-tts。不能把试排音轨送审。

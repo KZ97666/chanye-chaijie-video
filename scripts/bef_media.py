@@ -143,6 +143,9 @@ def render(p, items, shots, font, preview, profile="heixiang-bef"):
         raise ValueError("静音预演或占位幕禁止作为成片")
     base, cover = p/"base.mp4", p/"cover.jpg"
     count = inspect_video(base,True)[0]
+    if profile=="feimao-bef" and not preview and not (p/"revision.json").exists():
+        from director import check_feimao_length
+        check_feimao_length(profile,count/24)
     img = probe(cover)[0]
     if (img["width"],img["height"],img["codec_name"])!=(1920,1440,"mjpeg"):
         raise ValueError("请从工作台导出 4∶3 高清 JPG")

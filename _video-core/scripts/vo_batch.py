@@ -715,6 +715,12 @@ def main():
     audio_dir = os.path.join(args.out, "assets", "audio")
     os.makedirs(audio_dir, exist_ok=True)
     sections = parse_script_sections(args.script_md)
+    from director import FEIMAO_OUTRO, FEIMAO_LIMIT_SECONDS, estimate_feimao
+    if args.profile in FEIMAO_OUTRO:
+        estimate=estimate_feimao(args.profile,sections,cfg)
+        print(f'[台本粗估] 含首尾约 {estimate:.1f} 秒，最多 5 分钟，不设最低时长。')
+        if estimate>FEIMAO_LIMIT_SECONDS:
+            print('[提醒] 估时偏长，精简重复内容，按实际原声与成片复核。')
     pron_report = audit_script_pronunciation(sections)
     print("PRONUNCIATION AUDIT:")
     if pron_report["mapped"]:
@@ -753,6 +759,9 @@ def main():
         cursor += data["duration"] + cfg["gap"]
 
     total_dur = round(global_segs[-1]["end"] + cfg["tail_pad"], 2)
+    if args.profile in FEIMAO_OUTRO:
+        length=total_dur+FEIMAO_OUTRO[args.profile]
+        print(f'[含首尾] {length:.2f} 秒。'+('超出 5 分钟，保留音频并回到剪辑复核。' if length>FEIMAO_LIMIT_SECONDS else '讲完整就收尾。'))
     acts = plan_acts(global_segs, cfg["cover_dur"], total_dur)
     timeline = {
         "profile": args.profile,
