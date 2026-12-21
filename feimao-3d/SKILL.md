@@ -20,7 +20,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 ### 先看六期原图，停用 Blender、Cycles 与 D1
 1. 实物查证并列五项可见特征。先按六期标准填 visual-plan.json，执行 feimao_review.py --project "$proj" --design 检查分镜、文字、动作、封面和复用计划。用本期官方照片、手册或授权拆解查结构，用六期同类原图校验加工纹理、材料反差、密度与接触阴影。生成图不作事实依据。
 2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排。独立复核并写 review/first-plate.json 后再扩展素材，失败只重做对应底材。
-3. **先做 3 秒真动作（默认全自动 Google Flow 首尾帧图生视频）**：核心硬件动作镜头（每期 8–14 条，覆盖开场、抽拉、开盖、拆解、环绕与高潮）统一走[Google Flow 首尾帧真运动流水线](../_video-core/docs/FEIMAO-FLOW-I2V.md)——由 Antigravity `browser` 子代理全自动操作已登录的 `https://flow.google.com/`（使用用户现有套餐自带月度 Flow 积分，0 额外花费，默认 `Veo 3.1 - Lite`，复杂首尾帧可选 `Omni 1.2 Flash`，绝不购买积分或调外部付费 API），把审过关的无字黑棚写实首/尾帧转成真运动 `.mp4`，经 `prep_flow_clip.py` 标准化后挂入 HyperFrames Track 1（`actNN.js` 对应时段 `g.clearRect` 透出）。数据/账本/局部巡检段用 HyperFrames + STUDIO 逐帧演算承接。彻底禁止在静图上只叠几道光流/扫光/呼吸光假动，禁止平移静图，禁止擅自回退 Blender/Cycles/Three.js 塑料素模。
+3. **先做 3 秒真动作（默认全自动 Google Flow 首尾帧图生视频）**：核心硬件动作镜头（4 分钟片推荐 12–16 条、占比 35%–50%，任意连续非视频段 ≤18 秒，纯算账段不硬塞无关视频）统一走[Google Flow 首尾帧真运动流水线](../_video-core/docs/FEIMAO-FLOW-I2V.md)——由 Antigravity `browser` 子代理全自动操作已登录的 `https://flow.google.com/`（使用用户现有套餐自带月度 Flow 积分，0 额外花费，默认 `Veo 3.1 - Lite`，复杂首尾帧可选 `Omni 1.2 Flash`，绝不购买积分或调外部付费 API），把审过关的无字黑棚写实首/尾帧转成真运动 `.mp4`，经 `prep_flow_clip.py` 双画幅标准化（`feimao-3d` 16:9 30fps / `feimao-bef` 4:3 24fps 纯黑羽化融边）后挂入 HyperFrames Track 1（`actNN.js` 对应时段 `g.clearRect` 透出，仅叠柔和暗幕与最多 1 组无框大字，渲染前必跑 `--verify-html`）。数据/账本/局部巡检段用 HyperFrames + STUDIO 逐帧演算承接。彻底禁止在静图上只叠几道光流/扫光/呼吸光假动，禁止平移静图，禁止擅自回退 Blender/Cycles/Three.js 塑料素模。
    即便任务写了「真 3D、工业拆解、液冷」也遵守此顺序。历史引擎和其他账号手册不能覆盖本规则。
 4. 默认沿用用户已确认的分工，Antigravity 制作，Codex 独立审片。除非本期另有指定，不重复询问分工。样片阶段只运行 feimao_review.py --project "$proj" --pilots。独立复核三支样片后写 review/pilots.approved，再铺其他分幕。全片素材与脚本齐备后才运行 --release，核对本版工程并写 gateA.approved，最后通过 verify_ship.py 渲染。制作方禁止自批。
 
@@ -71,9 +71,9 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 ### 关 3 · Google Flow 真运动底片入库 + 无框分幕编排 `act01..actNN.js` + 电影混音
 1. **核心硬件镜头全自动生成真运动底片**（完整 SOP 见 [FEIMAO-FLOW-I2V.md](../_video-core/docs/FEIMAO-FLOW-I2V.md)）：
    - 将通过原图审的无字黑棚写实首帧（及可选尾帧）暂存至会话 `browser_sandbox/uploads/`，派 `browser` 子代理（默认 `flash`）全自动操作 `https://flow.google.com/`（`模式→影片→影格`，`16:9`，默认 `Veo 3.1 - Lite`，高难首尾帧切 `Omni 1.2 Flash`）生成并择优下载 `.mp4`；
-   - 运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" <raw.mp4> --out <proj>/assets/clips/flow_XX.mp4 --start <t0> --thumbs <proj>/review/flow_thumbs`，先看首/中/尾抽帧确认零畸变、零伪字、纯黑底，再将输出的 `<video ... muted>` 标签写入 `index.html` Track 1。
+   - 运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" <raw.mp4> --profile feimao-3d --out <proj>/assets/clips/flow_XX.mp4 --start <t0> --thumbs <proj>/review/flow_thumbs`（4:3 商业正片传 `--profile feimao-bef`，默认纯黑 56px 羽化融边，非纯黑背景传 `--fit cover`），先看首/中/尾抽帧确认零畸变、零伪字、纯黑底，再写入 `index.html` Track 1；渲染前必跑 `--verify-html <proj>/index.html` 核验零缺片、零帧率错配、零尾帧冻结。
 2. 按章节分幕编写 `assets/act01.js..actNN.js`（**单文件 ≤220 行、单轮最多写 2 个文件**）：
-   - 在 Flow 真运动视频时间窗内必须调用 `g.clearRect(0, 0, S.W, S.H)` 透出底层 Track 1 视频（严禁 `S.clearBlack(g)` 遮挡），只在暗部安全区叠极简无框大字/核心数；
+   - 在 Flow 真运动视频时间窗内必须调用 `g.clearRect(0, 0, S.W, S.H)` 透出底层 Track 1 视频（严禁 `S.clearBlack(g)` 遮挡），**仅允许叠柔和暗幕 + 最多 1 组极简无框大字/核心数**（禁细圆环、多线框、红框清单）；
    - 需要多少真运动/写实镜头由口播与实物决定，禁止用三四个画面循环铺片。每 30 秒检查主体视角、环境、构图与新证据。
    - 0.8 秒内起动，1 秒无结构推进列入复核，每 2 秒有可解释的状态变化，一个状态段最长 4 秒，同一具体背景机位连续最多 6 秒，切离后至少 30 秒才可用新画面重返该环境。原底图与原视频禁止回放。换字、明暗闪烁、扫光、静图推拉、死图飘光均不计动作。
    - STUDIO.drawText 默认居中。非视频段用 S.drawPlate 或多状态写实图配合实质机理/放大镜演算。检查片尾 feimaoOutro 是否完整加载。

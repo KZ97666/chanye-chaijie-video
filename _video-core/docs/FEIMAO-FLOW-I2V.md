@@ -19,15 +19,18 @@
 
 ---
 
-## 二、每期镜头配额与分工（避免铺张浪费与节奏失衡）
+## 二、每期镜头配额与防断层节奏（既不割裂、也不为动而动）
 
-一条 3–5 分钟（≤300 秒）半只肥猫横版正片，按镜头职责分层生产：
+一条 3–5 分钟（≤300 秒）半只肥猫正片（同时覆盖 `16:9 · 30fps` 横版与 `4:3 · 24fps` 商业正片），按「节奏防断层 + 服务叙事」分层配比：
 
-1. **核心硬件真运动镜头（每期 8–14 条 Flow `.mp4`，占全片 50%–70% 视觉时长）**：
-   - 覆盖：开场黄金定场、托盘/晶圆抽出、机盖打开、芯片多层爆炸拆解、液冷/光路机械动作、高潮收束。
-   - **选 4s / 6s / 8s 原生长度**，严禁把一条 4 秒视频硬拉慢放成 12 秒（杜绝插帧鬼影与机械迟钝）。
-2. **中短程多状态写实切镜 + 光学放大镜 / 机理图（占全片 30%–50%）**：
-   - 仅用于需要读精确大数字、结构对比、数据账本的段落；底材仍为无字黑棚写实图，配合 `drawLoupe` 放大镜、多状态快速切换或纯黑极简大字，**严禁在静态硬件图上只叠几道光束/呼吸光/飘点冒充视频**。
+1. **核心硬件真运动镜头（推荐每期 12–16 条 Flow `.mp4`，覆盖约 35%–50% 全片时长）**：
+   - **节奏防断层硬标**：正文任意连续「非真运动」段落**不超过 15–18 秒**，避免出现“前 5 秒电影、后 20 秒掉回静态图表”的割裂感与大量 `visual-qc` 静止告警。
+   - 覆盖：开场黄金定场、托盘/晶圆抽出、机盖打开、芯片多层爆炸拆解、液冷/光路机械动作、中段转场换景、高潮收束。
+   - **选 4s / 6s / 8s 原生长度**，严禁把一条 4 秒视频硬拉慢放成 12 秒，且 `data-duration` 绝不超过视频实际时长（杜绝尾帧定格冻结）。
+2. **纯算账 / 因果对比段（占全片 50%–65%）**：
+   - 当口播在讲关键数字账本、结构比例或商业逻辑对比时，**保持干净黑底动态数据图，绝不为了凑时长而在底下硬塞无关的旋转机械视频打架**；
+   - 砍掉大块圆角红框与多行清单（如 4 行文字列表），用短而碎的 4–6 秒真运动特写把长解释打断，保持全片呼吸感。
+   - 严禁在静态硬件图上只叠几道光束/呼吸光/飘点冒充视频。
 
 ---
 
@@ -51,21 +54,33 @@
 5. 输入英文/简洁物理运动提示词（遵循下方第四节写法），点击生成并等待完成；
 6. 对生成的 2 个候选结果逐一预览检查（剔除明显形变/融化/穿模/伪字版本），下载最优版本原始 `.mp4`。
 
-### 第 4 步：一键标准化成 HyperFrames 原生 1080p 30fps 静音底片
-运行本机标准化脚本（自动升采至 `1920×1080`、锁定原生 `30 fps`、`yuv420p`、剥离模型自带杂音 `-an`、自动按口播窗口裁剪并输出核验抽帧）：
+### 第 4 步：双画幅一键标准化 + 抽帧排畸变 + HTML 渲染前硬门禁
+运行本机标准化脚本（同时支持 `feimao-3d` 与 `feimao-bef` 双画幅；自动剥离杂音 `-an`、锁定恒定帧率、导出首/中/尾质检帧）：
 
 ```bash
+# 16:9 横版正片（1920×1080 · 30fps · 默认 cover 满屏）
 python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" \
-  "<下载的原始mp4>" \
+  "<下载的原始mp4>" --profile feimao-3d \
   --out "$PROJECT/assets/clips/flow_01_tray.mp4" \
-  --start 0.60 \
-  --trim-end 6.0 \
-  --thumbs "$PROJECT/review/flow_thumbs"
+  --start 0.60 --thumbs "$PROJECT/review/flow_thumbs"
+
+# 4:3 商业正片（1920×1440 · 24fps · 默认 pad 纯黑 56px 羽化融边，不硬裁左右机械臂/端口）
+# 若该镜背景偏灰/非纯黑影棚，改传 --fit cover 铺满防黑边缝
+python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" \
+  "<下载的原始mp4>" --profile feimao-bef \
+  --out "$PROJECT/assets/clips/flow_01_foup.mp4" \
+  --start 0.50 --thumbs "$PROJECT/review/flow_thumbs"
 ```
 
-- 抽查 `$PROJECT/review/flow_thumbs/` 里的首/中/尾原图帧，确认**无畸变、无融化、无伪字、黑棚纯黑底未发灰**才入库；不合格立刻在 Flow 重生成该镜，不带病入片。
+- **抽帧排畸变**：必须 `read_file` 抽查 `$PROJECT/review/flow_thumbs/` 首/中/尾帧，确认**无畸变融化、无伪字、黑棚底未发灰**才入库；不合格立刻在 Flow 重生成该镜。
+- **渲染前 HTML 硬门禁（每次渲染前必跑）**：
+  ```bash
+  python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" \
+    --verify-html "$PROJECT/index.html" --profile feimao-3d   # 或 feimao-bef
+  ```
+  自动拦截：缺文件、视频实际时长短于 `data-duration`（尾帧冻结）、帧率错配（24 vs 30）、混用禁用旧工艺文件名；同时汇报全片 Flow 占比与最长非视频静停跨度。
 
-### 第 5 步：接入 `visual-plan.json` 与 HyperFrames Track 1
+### 第 5 步：接入 `visual-plan.json` 与 HyperFrames Track 1（极简无框叠字铁律）
 1. **`visual-plan.json` 登记**：
    - 整段纯运动镜头设 `"route": "footage"`，`assets` 写入 `"assets/clips/flow_01_tray.mp4"`（若同时留底材校验可保留首帧 JPG 路径）；
    - 文件名与路径严禁含 `blender / cycles / d1`。
@@ -75,11 +90,11 @@ python3 "$HOME/.gemini/config/skills/_video-core/scripts/prep_flow_clip.py" \
           data-start="0.60" data-duration="6.00" data-track-index="1"
           style="z-index:5; object-fit:cover;" muted></video>
    ```
-3. **`actNN.js` 对应时间窗清屏透出视频**：
+3. **`actNN.js` 对应时间窗清屏透出视频 + 极简叠字铁律**：
+   - **Flow 真运动镜头上只允许「柔和局部暗幕 + 最多 1 组极简无框大字/核心数字」**，严禁叠细圆环、装饰引线网、大块圆角红框、多行清单或多余光束扫光干扰硬件本体运动。
    ```js
    if (t >= 0.60 && t < 6.60) {
      g.clearRect(0, 0, S.W, S.H); // 必须 clearRect，严禁 clearBlack 盖住底层视频！
-     // 只在暗部安全区叠极简无框大字或核心数，绝不加光束/扫光干扰真实运动
      S.drawSideScrim(g, "left", 0.55);
      S.drawText(g, "72 颗 GPU", 160, 320, { size: 96, weight: 900, align: "left", shadow: true });
      return;
