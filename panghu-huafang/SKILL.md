@@ -51,7 +51,7 @@ python3 ~/.gemini/config/skills/_video-core/scripts/vo_batch.py <proj>/script.md
 （横屏 `16:9` 改 `--max-chars 18`；长片超 210 字自动按句分块、45s 超时 + 3 次重试 + 缓存复用。）
 
 ### 关 3 · 一键脚手架 + 写分幕创意 `act01..actNN.js` + 整轨拟音
-1. 一键生成工程（自动拷贝静态 `core.js`、对应风格 `engine.js`、`03-inspired.mp3`、28 行 `stage.html`、62 行 `captions.html`、第 0 帧内置封面 `cover.html`、`index.html` 与全部 `actXX.js` 桩文件；封面简洁构图与趣味道具/萌宠隐喻参考 [COVER-DESIGN-PLAYBOOK.md](../_video-core/docs/COVER-DESIGN-PLAYBOOK.md) 的 `01/03/04` 号参考图）：
+1. 一键生成工程（自动拷贝静态 `core.js`、对应风格 `engine.js`、`03-inspired.mp3`、28 行 `stage.html`、62 行 `captions.html`、第 0 帧内置封面 `cover.html`、`index.html` 与全部 `actXX.js` 桩文件；封面简洁构图、巨人×微缩反差、实物化道具、结果卡与暖浅白底流程参考 [COVER-DESIGN-PLAYBOOK.md](../_video-core/docs/COVER-DESIGN-PLAYBOOK.md) V2.1 的 `01/03/04/09/11/12/14` 号参考图，严避蓝紫光污染与左上置顶遮字）：
    ```bash
    python3 ~/.gemini/config/skills/_video-core/scripts/scaffold_video.py \
      --proj <proj> --profile panghu --style <style_id> --aspect 9x16 \
