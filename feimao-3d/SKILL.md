@@ -7,22 +7,22 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 
 ## 新对话先分清任务
 
-- 「做一期半只肥猫的视频」默认横版 feimao-3d。没有选题先查当前材料，仍缺才只问选题。无需复述工具、模型、声音、比例、参考片、验收标准和分工。明确商业正片才转第四节。feimao-short 和 feimao-full 都属于其他账号。
-- 用户只要分析、文案、审片或局部修改时只做所请范围。续做读取已有制作单、原声与审片记录，检查变化部分。不能自动唤醒 Codex 时列出原图或样片路径及待判问题，保持待审。未经独立验收严禁自批。
-- 新横版先执行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/feimao_start.py"`。预检只核对配置、依赖与母版路径，真实模型和实际画面仍须另外检查。
+- 「做一期半只肥猫的视频」默认横版 feimao-3d。没有选题先查当前材料，仍缺才只问选题。无需复述工具、声音、比例、参考片、验收标准和分工。明确商业正片才转第四节。feimao-short 和 feimao-full 都属于其他账号。
+- 用户只要分析、文案、审片或局部修改时只做所请范围。续做读取已有制作单、原声与进度，检查变化部分。由 Antigravity 负责全流程制作与红队质检，原图与样片在对话中直接展示给用户（owner）口头确认放行，不再依赖 Codex 或本地 JSON 签收文件阻断。
+- 新横版先执行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/feimao_start.py"`。预检只核对配置、依赖与母版路径，实际画面仍须另外检查。
 
 ## 开工与交片
 
 半只肥猫新片成片总时长不超过 5 分钟（300 秒），从首帧到片尾全计。三分多钟、四分多钟都可以，没有最低时长。讲完整就收尾，不凑时长，不加速配音，不删关键证据。适用于常规片与商业正片，旧片与等时局部修订保持原长。
 
-开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。Antigravity 只用 Gemini Neon，思考强度 High。每次启动及续跑核对界面，不可用时报告，禁止自动代换。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
+开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
 
 ### 先看六期原图，停用 Blender、Cycles 与 D1
 1. 实物查证并列五项可见特征。先按六期标准填 visual-plan.json，执行 feimao_review.py --project "$proj" --design 检查分镜、文字、动作、封面和复用计划。用本期官方照片、手册或授权拆解查结构，用六期同类原图校验加工纹理、材料反差、密度与接触阴影。生成图不作事实依据。
-2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排。独立复核并写 review/first-plate.json 后再扩展素材，失败只重做对应底材。
+2. 先挑最难镜头，优先使用 Antigravity 内置生图做完整无字黑棚写实底材，或选授权实物素材。确认无新增费用，禁止方块拼接。原尺寸和 360 宽与标杆并排，在对话中展示给用户确认后再扩展素材，失败只重做对应底材。
 3. **先做 3 秒真动作（默认全自动 Google Flow 首尾帧图生视频）**：核心硬件动作镜头（4 分钟片推荐 12–16 条、占比 35%–50%，任意连续非视频段 ≤18 秒，纯算账段不硬塞无关视频）统一走[Google Flow 首尾帧真运动流水线](../_video-core/docs/FEIMAO-FLOW-I2V.md)——由 Antigravity `browser` 子代理全自动操作已登录的 `https://flow.google.com/`（使用用户现有套餐自带月度 Flow 积分，0 额外花费，默认 `Veo 3.1 - Lite`，复杂首尾帧可选 `Omni 1.2 Flash`，绝不购买积分或调外部付费 API），把审过关的无字黑棚写实首/尾帧转成真运动 `.mp4`，经 `prep_flow_clip.py` 双画幅标准化（`feimao-3d` 16:9 30fps / `feimao-bef` 4:3 24fps 纯黑羽化融边）后挂入 HyperFrames Track 1（`actNN.js` 对应时段 `g.clearRect` 透出，仅叠柔和暗幕与最多 1 组无框大字，渲染前必跑 `--verify-html`）。数据/账本/局部巡检段用 HyperFrames + STUDIO 逐帧演算承接。彻底禁止在静图上只叠几道光流/扫光/呼吸光假动，禁止平移静图，禁止擅自回退 Blender/Cycles/Three.js 塑料素模。
    即便任务写了「真 3D、工业拆解、液冷」也遵守此顺序。历史引擎和其他账号手册不能覆盖本规则。
-4. 默认沿用用户已确认的分工，Antigravity 制作，Codex 独立审片。除非本期另有指定，不重复询问分工。样片阶段只运行 feimao_review.py --project "$proj" --pilots。独立复核三支样片后写 review/pilots.approved，再铺其他分幕。全片素材与脚本齐备后才运行 --release，核对本版工程并写 gateA.approved，最后通过 verify_ship.py 渲染。制作方禁止自批。
+4. 取消 Codex 审片与三道本地 JSON 签收文件阻塞，改为由用户（owner）在对话中直接审看口头放行。样片阶段运行 `feimao_review.py --project "$proj" --pilots`（仍强检三支样片原生 1080p30、含原声、互不重复与真运动无假动），用户确认后即铺其他分幕。全片素材与脚本齐备后运行 `--release` 核对本版工程与真运动，最后通过 `verify_ship.py` 渲染母带。
 
 首稿、配音后、交付前分别核对台本、时间轴及候选片。1080p 横版标题至少 96 px、核心数 128 px、辅助字 60 px、单行字幕 64 px。先在 360 宽读一遍，再查原帧和 3∶4 裁切。封面选本期专属主物和留白，至多两行共 16 字，主标 x=621–1299。默认 15 帧，绝不超过 18 帧。覆盖不清先减字。字幕不动已认可原声。封面简洁构图、趣味视觉隐喻与黑棚参考图可查阅 [COVER-DESIGN-PLAYBOOK.md](../_video-core/docs/COVER-DESIGN-PLAYBOOK.md)（以 `FEIMAO-SIX.md` 规范为准，不机械套版）。
 

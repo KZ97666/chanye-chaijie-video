@@ -31,7 +31,7 @@ def check(config, movies):
     for file, markers in (
         (config / 'rules' / ENTRY, ('trigger: always_on', SKILL, ROUTE, 'feimao_start.py')),
         (root / SKILL, ('FEIMAO-SIX.md', 'feimao_start.py', '--design', '--pilots', '--release', '--mock')),
-        (core / 'docs/FEIMAO-SIX.md', ('first-plate.json', 'gateA.approved', *REFS)),
+        (core / 'docs/FEIMAO-SIX.md', ('FEIMAO-FLOW-I2V.md', *REFS)),
         (root / '产业拆解视频/scripts/qc.py', ('feimao',)),
     ):
         if not file.is_file() or not all(key in file.read_text(encoding='utf-8') for key in markers):
@@ -59,8 +59,8 @@ def main():
     print('半只肥猫 · feimao-3d · 1920×1080 30 fps · black-studio-cinema')
     print('新片含首尾不超过 5 分钟（300 秒），讲完整就结束，不设最低时长。')
     print('六期母版路径齐全。刘飞 3.0 原速，沿用原声，新增付费须有授权。')
-    print('另核 Gemini Neon / High。实物查证 → --design → 无字原图独立审片 → 3 秒真动作 → 三支样片 --pilots → 全部分幕 → --release。')
-    print('仅完成本地预检，未生成、未调用配音，未签收。')
+    print('实物查证 → --design → 无字原图对话确认 → 3 秒真动作 → 三支样片 --pilots 确认 → 全部分幕 → --release。')
+    print('仅完成本地预检，未生成、未调用配音。')
 
 
 if __name__ == '__main__':

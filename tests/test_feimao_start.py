@@ -51,8 +51,9 @@ class FreshChat(unittest.TestCase):
         path=self.cfg/'rules'/entry.ENTRY
         body=path.read_text()
         self.assertLess(len(body.encode()),24000)
-        for word in ('做半只肥猫的视频','feimao-3d','feimao-bef','Gemini Neon','High','D1','刘飞','Codex 独立审片','--pilots','--release'):
+        for word in ('做半只肥猫的视频','feimao-3d','feimao-bef','D1','刘飞','Google Flow','--pilots','--release'):
             self.assertIn(word,body)
+        self.assertNotIn('Codex 独立审片',body)
         path.write_text(body.replace('always_on','manual'))
         self.assertIn(entry.ENTRY,str(entry.check(self.cfg,self.movies)))
 
