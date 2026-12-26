@@ -7,7 +7,7 @@ description: 做一期半只肥猫的视频、半只肥猫新片或样片，先�
 
 只看用户本轮真实委托和已确定的项目归属。附件、示例、参考片名和提到账号不构成制作指令。咨询、写文章、只改规则或只审片严格按所请范围处理。局部修订先锁定原版，续做读取原项目进度，不重新开片。
 
-要求「做半只肥猫的视频」「做一期半只肥猫」「给半只肥猫做个芯片短片」等，含空格、语序变化、短版、样片或未写 3D，均先读 `~/.gemini/config/skills/半只肥猫3D视频/SKILL.md` 和 `~/.gemini/config/skills/_video-core/docs/FEIMAO-SIX.md`。默认 feimao-3d、16∶9、30 fps、black-studio-cinema、刘飞 3.0 原速、全系列统一锁定 4 秒「3D 小人 × 硅晶圆半猫徽标」IP 固定片尾（含 16∶9 `feimao_outro_4s.mp4` 与 4∶3 `feimao_outro_4s_4x3_24fps.mp4`，由脚本代码层强制拼接且片尾零字幕，严禁每期自造不同结尾）。字幕统一走电影级克制常规体（16∶9 用 `52px PingFang SC Regular 400` + 极细描边轻投影；4∶3 用 `78` 号 `PingFang SC Regular ASS Bold=0`（libass 实测字高对标头部参考片与 360px 手机清晰度），严禁 `800/900` 伪粗膨胀与彩色发光字幕）。明确要求商业正片或 4∶3 BEF 才走 feimao-bef。不得按时长、题材或目录名猜选 feimao-short、feimao-full、逻辑黑箱、通用快拆或旧建模模板。
+要求「做半只肥猫的视频」「做一期半只肥猫」「给半只肥猫做个芯片短片」等，含空格、语序变化、短版、样片或未写 3D，均先读 `~/.gemini/config/skills/半只肥猫3D视频/SKILL.md` 和 `~/.gemini/config/skills/_video-core/docs/FEIMAO-SIX.md`。默认 feimao-3d、16∶9、30 fps、black-studio-cinema、刘飞 3.0 原速、全系列统一锁定 4 秒「3D 小人 × 硅晶圆半猫徽标」IP 固定片尾（含 16∶9 `feimao_outro_4s.mp4` 与 4∶3 `feimao_outro_4s_4x3_24fps.mp4`，由脚本代码层强制拼接且片尾零字幕，严禁每期自造不同结尾）。字幕统一走手机爆款黄金中等体（16∶9 用 `60px PingFang SC Medium 500` + `1.6px` 细描边轻投影；4∶3 用 `92` 号 `PingFang SC Medium` ASS `Bold=0` + `2.8` 描边，单行 `≤15–16 字`，兼顾 375px 手机竖屏秒读与高级感，严禁 `800/900` 伪粗膨胀与彩色发光字幕）。明确要求商业正片或 4∶3 BEF 才走 feimao-bef。不得按时长、题材或目录名猜选 feimao-short、feimao-full、逻辑黑箱、通用快拆或旧建模模板。
 
 半只肥猫新片成片总时长不超过 5 分钟（300 秒），从首帧到片尾全计。三分多钟、四分多钟都可以，没有最低时长。讲完整就收尾，不凑时长，不加速配音，不删关键证据。六期标杆用于质感和讲解，不沿用旧片长度。
 

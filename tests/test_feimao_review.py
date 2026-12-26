@@ -45,9 +45,9 @@ class TestReview(unittest.TestCase):
         self.assertIn('逐帧演算代码',errors)
 
     def test_mobile(self):
-        self.assertEqual(q.phone([label(),label('subtitle',52,(660,928,600,64))],'A'),[])
+        self.assertEqual(q.phone([label(),label('subtitle',60,(660,928,600,72))],'A'),[])
         for e in ([label(px=48)],[label(box=(80,60,220,100))],[label(),label()],
-                  [label('cover',92,(570,90,700,110))],[label('subtitle',44,(600,939,720,56))]):
+                  [label('cover',92,(570,90,700,110))],[label('subtitle',48,(600,939,720,58))]):
             self.assertTrue(q.phone(e,'B'))
 
     def test_plan_and_cadence(self):

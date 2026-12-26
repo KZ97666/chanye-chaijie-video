@@ -144,7 +144,7 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
         if m_arr:
             try:
                 rows = json.loads(m_arr.group(1).rstrip(";"))
-                max_len = 18 if profile in ("feimao-3d", "feimao-bef", "heixiang-bef") else 15
+                max_len = 16 if profile in ("feimao-3d", "feimao-bef", "heixiang-bef") else 15
                 tl_path = Path(proj) / "assets" / "audio" / "timeline.json"
                 content_end = None
                 if tl_path.is_file():

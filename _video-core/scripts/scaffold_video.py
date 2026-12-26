@@ -22,7 +22,7 @@ ASPECTS = {
     "4x3":  (1920, 1440, 100, 100, 100, 1318, 60),
     "3x4":  (1080, 1440, 64, 64, 150, 1168, 50),
     "9x16": (1080, 1920, 64, 148, 210, 1384, 48),
-    "16x9": (1920, 1080, 110, 110, 84, 922, 52),
+    "16x9": (1920, 1080, 110, 110, 84, 922, 60),
 }
 
 STYLE_THEMES = {
@@ -130,46 +130,46 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     if is3d and w > h:
         is_light = th.get("light", False)
         scrim_bg = (
-            "linear-gradient(to top, rgba(239, 243, 248, 0.72) 0%, rgba(239, 243, 248, 0.25) 58%, rgba(239, 243, 248, 0.0) 100%)"
+            "linear-gradient(to top, rgba(239, 243, 248, 0.78) 0%, rgba(239, 243, 248, 0.28) 58%, rgba(239, 243, 248, 0.0) 100%)"
             if is_light else
-            "linear-gradient(to top, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.0) 100%)"
+            "linear-gradient(to top, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.22) 55%, rgba(0, 0, 0, 0.0) 100%)"
         )
-        fg_col = "#141820" if is_light else "#F5F7FA"
+        fg_col = "#141820" if is_light else "#FFFFFF"
         stroke_css = (
-            "-webkit-text-stroke: 1.0px rgba(255, 255, 255, 0.85); paint-order: stroke fill;"
+            "-webkit-text-stroke: 1.2px rgba(255, 255, 255, 0.88); paint-order: stroke fill;"
             if is_light else
-            "-webkit-text-stroke: 1.2px rgba(0, 0, 0, 0.76); paint-order: stroke fill;"
+            "-webkit-text-stroke: 1.6px rgba(0, 0, 0, 0.82); paint-order: stroke fill;"
         )
         txt_shadow = (
-            "0 2px 10px rgba(255, 255, 255, 0.92), 0 1px 2px rgba(255, 255, 255, 0.9)"
+            "0 2px 12px rgba(255, 255, 255, 0.94), 0 1px 3px rgba(255, 255, 255, 0.95)"
             if is_light else
-            "0 2px 10px rgba(0, 0, 0, 0.88), 0 1px 2px rgba(0, 0, 0, 0.95)"
+            "0 2px 12px rgba(0, 0, 0, 0.92), 0 1px 3px rgba(0, 0, 0, 0.98)"
         )
         hl_col = "#0F172A" if is_light else "#FFFFFF"
-        # 16:9 Cinema Frameless Subtitles: Sleek PingFang Regular (400), mobile-clear & zero faux-bold bloat
+        # 16:9 Mobile-Gold Frameless Subtitles: PingFang SC Medium (500), 60px, crisp mobile feed readability & zero 800/900 bloat
         html = f"""<template>
   <style>
-    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Regular"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 499; }}
-    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 500 900; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 599; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"); font-weight: 600 900; }}
     #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
     .cap-scrim {{
-      position: absolute; left: 0; right: 0; bottom: 0; height: 112px;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 124px;
       background: {scrim_bg};
       opacity: 0;
     }}
     .cap-scrim.show {{ opacity: 1; }}
-    .cap-wrap {{ position: absolute; left: {safe_l}px; top: 954px; width: {cap_w}px; height: 84px; display: flex; align-items: center; justify-content: center; }}
+    .cap-wrap {{ position: absolute; left: {safe_l}px; top: 946px; width: {cap_w}px; height: 92px; display: flex; align-items: center; justify-content: center; }}
     .cap-box {{
       display: none; padding: 0 18px;
       background: transparent; border: none; box-shadow: none;
       color: {fg_col};
-      font-size: {52 if mobile else 48}px; font-weight: 400; line-height: 1.24;
+      font-size: {60 if mobile else 54}px; font-weight: 500; line-height: 1.24;
       letter-spacing: 1.5px; white-space: nowrap; text-align: center;
       {stroke_css}
       text-shadow: {txt_shadow};
     }}
     .cap-box.show {{ display: inline-block; }}
-    .cap-box .hl {{ color: {hl_col}; font-weight: 500; }}
+    .cap-box .hl {{ color: {hl_col}; font-weight: 600; }}
   </style>
   <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
     <div id="scrim" class="cap-scrim"></div>

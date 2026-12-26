@@ -72,7 +72,7 @@ def phone(entries, where):
     # Simultaneously visible spans in actual 1920 x 1080 coordinates.
     issues=[]
     prev=[]
-    floors={'headline':96,'number':128,'label':60,'subtitle':50,'cover':88}
+    floors={'headline':96,'number':128,'label':60,'subtitle':56,'cover':88}
     if not isinstance(entries,list):
         raise ValueError(where+' 缺少文字清单')
     if sum(c['role']!='subtitle' for c in entries)>2:
@@ -87,7 +87,7 @@ def phone(entries, where):
             raise ValueError(where+' 文字/边界无效')
         if role not in floors or size<floors[role] or h<.72*size or w<=0:
             issues.append(where+' 字号/实测字高不足 '+txt)
-        if len(txt)>(18 if role=='subtitle' else 12):
+        if len(txt)>(16 if role=='subtitle' else 12):
             issues.append(where+' 字数过多 '+txt)
         margin=621 if role=='cover' else 116
         if x<margin or x+w>1920-margin or y<54 or y+h>1040:

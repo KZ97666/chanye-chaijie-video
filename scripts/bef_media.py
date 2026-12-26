@@ -28,8 +28,8 @@ def write_feimao_ass(srt_path, ass_path):
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        "Style: Default,PingFang SC,78,&H00FAF7F5,&H00FFFFFF,&H00000000,&H78000000,"
-        "0,0,0,0,100,100,1.5,0,1,2.4,1.6,2,120,120,68,1\n\n"
+        "Style: Default,PingFang SC Medium,92,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,"
+        "0,0,0,0,100,100,1.5,0,1,2.8,1.8,2,100,100,64,1\n\n"
         "[Events]\n"
         "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
