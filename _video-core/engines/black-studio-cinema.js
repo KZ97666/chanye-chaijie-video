@@ -90,7 +90,7 @@
     const alpha = (o.alpha !== undefined ? o.alpha : 1) * clamp(prog * 5, 0, 1);
     const chars = String(str).split("");
     g.save(); g.globalAlpha = clamp(alpha, 0, 1);
-    g.font = `900 ${size}px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "center";
+    g.font = `700 ${size}px ${MONO}`; g.textBaseline = "middle"; g.textAlign = "center";
     const cw = size * 0.62;
     const charWidth = (c) => (/[\u4e00-\u9fff]/.test(c) ? size * 1.04 : (c === "," || c === "." ? cw * 0.45 : (c === " " ? cw * 0.48 : cw)));
     const totalW = chars.reduce((s, c) => s + charWidth(c), 0);
@@ -233,7 +233,7 @@
   function drawText(g, txt, x, y, opts) {
     const o = opts || {};
     g.save(); g.globalAlpha = o.alpha !== undefined ? clamp(o.alpha, 0, 1) : 1;
-    g.font = `${o.weight || 800} ${o.size || 48}px ${o.mono ? MONO : FONT}`;
+    g.font = `${o.weight || 600} ${o.size || 48}px ${o.mono ? MONO : FONT}`;
     g.fillStyle = o.color || "#F8FAFC"; g.textAlign = o.align || "center"; g.textBaseline = o.base || "middle";
     if (o.glow) { g.shadowColor = o.glow; g.shadowBlur = o.blur || 26; g.shadowOffsetX = 0; g.shadowOffsetY = 0; }
     else if (o.shadow) { g.shadowColor = "rgba(0,0,0,0.92)"; g.shadowBlur = 18; g.shadowOffsetX = 0; g.shadowOffsetY = 4; }
@@ -252,9 +252,9 @@
       g.beginPath(); g.arc(tx, ty, rr, 0, Math.PI * 2); g.stroke(); g.restore();
     }
     g.fillStyle = color; g.beginPath(); g.arc(tx, ty, active ? 7.5 + ve * 2.2 : 5, 0, Math.PI * 2); g.fill();
-    drawText(g, title, textX, y - 22, { size: 38, weight: 900, color: active ? color : "#F8FAFC", align, glow: active ? color : null, blur: 16 + ve * 6, shadow: true });
-    if (line1) drawText(g, line1, textX, y + 22, { size: 26, weight: 700, color: active ? "#F1F5F9" : "#CBD5E1", align, shadow: true });
-    if (line2) drawText(g, line2, textX, y + 54, { size: 22, weight: 600, color: "#94A3B8", align, shadow: true });
+    drawText(g, title, textX, y - 22, { size: 38, weight: 600, color: active ? color : "#F8FAFC", align, glow: active ? color : null, blur: 16 + ve * 6, shadow: true });
+    if (line1) drawText(g, line1, textX, y + 22, { size: 26, weight: 500, color: active ? "#F1F5F9" : "#CBD5E1", align, shadow: true });
+    if (line2) drawText(g, line2, textX, y + 54, { size: 22, weight: 400, color: "#94A3B8", align, shadow: true });
     g.restore();
   }
   function drawSideScrim(g, side, alpha) {
@@ -348,10 +348,10 @@
     const sc = lerp(1.9, 1.0, easeOutBack(clamp(prog, 0, 1)));
     g.save(); g.translate(cx, cy); g.rotate(rot || -0.12); g.scale(sc, sc);
     g.globalAlpha = clamp(prog * 2, 0, 1) * (alpha !== undefined ? alpha : 1);
-    g.font = `900 34px ${FONT}`;
+    g.font = `600 34px ${FONT}`;
     const w = Math.ceil(g.measureText(txt).width) + 56;
     fillRoundRect(g, -w * 0.5, -34, w, 68, 10, bg || "rgba(180,83,9,0.94)", col || "#F5B94C", 3);
-    drawText(g, txt, 0, 2, { size: 34, weight: 900, color: "#FFFBEB" });
+    drawText(g, txt, 0, 2, { size: 34, weight: 600, color: "#FFFBEB" });
     g.restore();
   }
   function drawLetterbox(g, barH, alpha) {
@@ -383,7 +383,7 @@
     const o = opts || {}, alpha = o.alpha !== undefined ? o.alpha : 0.14;
     if (alpha <= 0.005) return;
     g.save(); g.globalAlpha = clamp(alpha, 0, 1);
-    g.font = `900 ${o.size || 260}px ${o.mono ? MONO : FONT}`;
+    g.font = `700 ${o.size || 260}px ${o.mono ? MONO : FONT}`;
     g.textAlign = o.align || "center"; g.textBaseline = "middle";
     if (o.stroke) {
       g.strokeStyle = o.color || "#F8FAFC"; g.lineWidth = o.strokeWidth || 2.5;
@@ -433,7 +433,7 @@
     if (textIn > 0.01) {
       g.save(); g.globalAlpha = textIn;
       const ty = H * 0.795 + (1 - textIn) * 14;
-      g.fillStyle = "#F1F5F9"; g.font = `700 44px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
+      g.fillStyle = "#F1F5F9"; g.font = `500 42px ${FONT}`; g.textAlign = "center"; g.textBaseline = "middle";
       const chars = ["半", "只", "肥", "猫"], spacing = 78, startX = W * 0.5 - ((chars.length - 1) * spacing) * 0.5;
       chars.forEach((ch, idx) => g.fillText(ch, startX + idx * spacing, ty));
       const rw = 144 * easeOut(clamp((localT - 1.02) / 0.65, 0, 1));
@@ -474,8 +474,8 @@
     if (dt < 0 || dt > d * 3) return 0;
     return Math.exp(-dt / d);
   }
-  function drawBrandMark(g, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; drawText(g, "半只肥猫", W - 76, 54, { size: 26, weight: 700, color: "rgba(226,232,240,0.42)", align: "right" }); g.restore(); }
-  function drawStationBadge(g, num, name, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; fillRoundRect(g, 92, 46, 5, 34, 3, "#F5B94C"); drawText(g, `${num}  ·  ${name}`, 114, 63, { size: 26, weight: 800, color: "#CBD5E1", align: "left", mono: true, shadow: true }); g.restore(); }
+  function drawBrandMark(g, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; drawText(g, "半只肥猫", W - 76, 54, { size: 26, weight: 500, color: "rgba(226,232,240,0.42)", align: "right" }); g.restore(); }
+  function drawStationBadge(g, num, name, alpha) { if (alpha <= 0.01) return; g.save(); g.globalAlpha = alpha; fillRoundRect(g, 92, 46, 5, 34, 3, "#F5B94C"); drawText(g, `${num}  ·  ${name}`, 114, 63, { size: 26, weight: 500, color: "#CBD5E1", align: "left", mono: true, shadow: true }); g.restore(); }
 
   window.STUDIO = {
     W, H, FONT, MONO, IMGS, setTime, preloadImages, getVoiceEnergy, nearestBeat, beatPulse,

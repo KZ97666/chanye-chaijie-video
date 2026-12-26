@@ -207,13 +207,14 @@ def main():
             raise ValueError("请将私人素材安装在仓库之外")
         install(home, args.stills, args.motion)
     elif args.cmd == "verify":
-        verify(args.movie, args.baseline)
         project = args.project or args.movie.parent
         if not project.is_dir():
             raise ValueError("工程目录不存在")
         if (args.movie.parent/"revision.json").exists() and project.resolve()!=args.movie.parent.resolve():
             raise ValueError("候选片目录已有修改锁，请在该目录验证")
         active_profile = resolve_profile(project, args.profile)
+        outro_frames = 96 if (active_profile == "feimao-bef" and args.baseline) else 0
+        verify(args.movie, args.baseline, profile=active_profile, outro_frames=outro_frames)
         if active(project):
             story(project, verify=True, profile=active_profile)
         revision_of = None

@@ -12,6 +12,42 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/"_video-core/scripts"))
 from visual_check import audit, digest
 
+FEIMAO_OUTRO_4X3 = Path.home() / ".gemini/config/skills/_video-core/brands/feimao/feimao_outro_4s_4x3_24fps.mp4"
+
+
+def write_feimao_ass(srt_path, ass_path):
+    """Convert SRT to locked 1920x1440 PingFang SC Regular (Bold=0) cinema ASS for feimao-bef."""
+    header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 1920\n"
+        "PlayResY: 1440\n"
+        "WrapStyle: 2\n"
+        "ScaledBorderAndShadow: yes\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
+        "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
+        "Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        "Style: Default,PingFang SC,78,&H00FAF7F5,&H00FFFFFF,&H00000000,&H78000000,"
+        "0,0,0,0,100,100,1.5,0,1,2.4,1.6,2,120,120,68,1\n\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    def srt_to_ass_time(tc):
+        h, m, rest = tc.split(":")
+        s, ms = rest.split(",")
+        return f"{int(h)}:{m}:{s}.{int(ms)//10:02d}"
+    rows = []
+    blocks = srt_path.read_text(encoding="utf-8-sig").strip().split("\n\n")
+    for block in blocks:
+        lines = block.splitlines()
+        if len(lines) < 3:
+            continue
+        a, b = lines[1].split(" --> ")
+        txt = r"\N".join(lines[2:]).replace("{", r"\{").replace("}", r"\}")
+        rows.append(f"Dialogue: 0,{srt_to_ass_time(a)},{srt_to_ass_time(b)},Default,,0,0,0,,{txt}\n")
+    ass_path.write_text(header + "".join(rows), encoding="utf-8")
+
 
 def probe(path):
     return json.loads(sp.check_output(["ffprobe","-v","error","-show_streams",
@@ -63,10 +99,16 @@ def audio_hash(path):
                             "-c","copy","-f","hash","-hash","sha256","-"])
 
 
-def verify(path, baseline=None, preview=False):
+def verify(path, baseline=None, preview=False, profile="heixiang-bef", outro_frames=0):
     n, streams = inspect_video(path, True)
-    if baseline and (inspect_video(baseline,True)[0]!=n or audio_hash(path)!=audio_hash(baseline)):
-        raise ValueError("帧数或 AAC 内容发生变化")
+    if baseline:
+        base_n = inspect_video(baseline, True)[0]
+        if outro_frames > 0 and profile == "feimao-bef":
+            if n != base_n + outro_frames:
+                raise ValueError(f"帧数不符：期望底片 {base_n} + 统一片尾 {outro_frames} = {base_n + outro_frames}，实测 {n}")
+        else:
+            if base_n != n or audio_hash(path) != audio_hash(baseline):
+                raise ValueError("帧数或 AAC 内容发生变化")
     cmd = ["ffmpeg","-nostdin","-xerror","-nostats","-i",path,"-map","0:v:0","-map","0:a:0",
            "-vf","scale=480:360,blackdetect=d=0.18:pix_th=0.07",
            "-af","silencedetect=n=-55dB:d=0.8,ebur128=peak=true:framelog=verbose",
@@ -143,15 +185,24 @@ def render(p, items, shots, font, preview, profile="heixiang-bef"):
         raise ValueError("静音预演或占位幕禁止作为成片")
     base, cover = p/"base.mp4", p/"cover.jpg"
     count = inspect_video(base,True)[0]
-    if profile=="feimao-bef" and not preview and not (p/"revision.json").exists():
-        from director import check_feimao_length
-        check_feimao_length(profile,count/24)
     img = probe(cover)[0]
     if (img["width"],img["height"],img["codec_name"])!=(1920,1440,"mjpeg"):
         raise ValueError("请从工作台导出 4∶3 高清 JPG")
+    attach_outro = False
+    outro_frames = 0
+    if profile == "feimao-bef":
+        if FEIMAO_OUTRO_4X3.is_file():
+            outro_frames = inspect_video(FEIMAO_OUTRO_4X3, True)[0]
+            attach_outro = True
+            if count + outro_frames > 7200:
+                raise ValueError(f"成片含 4 秒统一片尾共 {(count + outro_frames)/24:.1f}s，超过 300s 上限")
+        elif not preview:
+            raise ValueError(f"缺少半只肥猫统一 4 秒 4:3 片尾母版，禁止无片尾或自造片尾出片：{FEIMAO_OUTRO_4X3}")
     with tempfile.TemporaryDirectory(dir=p) as tmp:
         wd = Path(tmp)
         captions(p,wd,count)
+        if profile == "feimao-bef":
+            write_feimao_ass(wd/"captions.srt", wd/"captions.ass")
         (wd/"fonts").mkdir()
         shutil.copyfile(font,wd/"fonts/heavy.otf")
         cmd = ["ffmpeg","-nostdin","-v","error","-filter_complex_threads","3","-i",base,"-i",cover]
@@ -171,22 +222,38 @@ def render(p, items, shots, font, preview, profile="heixiang-bef"):
                 size = "850:1170" if portrait else "720:880"
                 chain.append(f"[{i+2}:v]scale={size}:force_original_aspect_ratio=decrease,format=rgba[im{i}]")
             fx = f"[v{i}][im{i}]overlay={where}:enable='{period}'"
-            text = "drawtext=fontfile=fonts/heavy.otf:expansion=none:shadowx=2:shadowy=2:shadowcolor=black@0.7:"
+            font_arg = "font='PingFang SC'" if profile == "feimao-bef" else "fontfile=fonts/heavy.otf"
+            text = f"drawtext={font_arg}:expansion=none:shadowx=2:shadowy=2:shadowcolor=black@0.7:"
             if s.get("label"):
                 (wd/f"{i}.txt").write_text(s["label"],encoding="utf-8")
-                fx += f",{text}textfile={i}.txt:fontsize=85:x=108:y=388:fontcolor=0xffedcb:enable='{period}'"
+                fx += f",{text}textfile={i}.txt:fontsize=78:x=108:y=388:fontcolor=0xffedcb:enable='{period}'"
             top = 58 if x["mode"]=="scene" else 138
             fx += f",{text}text='AI 生成画面':fontsize=30:x=w-tw-80:y={top}:fontcolor=white:enable='{period}'"
             chain.append(fx+f"[v{i+1}]")
-        chain.append(f"[v{len(shots)}]subtitles=captions.srt:fontsdir=fonts:"
-                     "force_style='Fontname=Noto Sans CJK SC Black,FontSize=13,Outline=0.55,MarginV=17,Shadow=0.4'[text]")
-        chain.append("[text][1:v]overlay=0:0:enable='lt(t,0.5)',setsar=1[v]")
-        cmd += ["-filter_complex",";".join(chain),"-map","[v]","-map","0:a:0","-map","1:v:0",
+        if profile == "feimao-bef":
+            chain.append(f"[v{len(shots)}]ass=captions.ass[text]")
+        else:
+            sub_style = "Fontname=Noto Sans CJK SC Black,FontSize=13,Outline=0.55,MarginV=17,Shadow=0.4"
+            chain.append(f"[v{len(shots)}]subtitles=captions.srt:fontsdir=fonts:"
+                         f"force_style='{sub_style}'[text]")
+        if attach_outro:
+            outro_idx = len(shots) + 2
+            cmd.extend(["-i", str(FEIMAO_OUTRO_4X3)])
+            chain.append("[text][1:v]overlay=0:0:enable='lt(t,0.5)',setsar=1,settb=1/24,setpts=PTS-STARTPTS[vmain]")
+            chain.append("[0:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[amain]")
+            chain.append(f"[{outro_idx}:v:0]scale=1920:1440,fps=24,setsar=1,settb=1/24,setpts=PTS-STARTPTS[vout]")
+            chain.append(f"[{outro_idx}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asetpts=PTS-STARTPTS[aout]")
+            chain.append("[vmain][amain][vout][aout]concat=n=2:v=1:a=1[v][a]")
+            audio_map = ["-map","[a]","-c:a","aac","-b:a","192k","-ar","48000"]
+        else:
+            chain.append("[text][1:v]overlay=0:0:enable='lt(t,0.5)',setsar=1[v]")
+            audio_map = ["-map","0:a:0","-c:a","copy"]
+        cmd += ["-filter_complex",";".join(chain),"-map","[v]",*audio_map,"-map","1:v:0",
                 "-map_metadata","0","-map_chapters","0","-c:v:0","libx264","-pix_fmt:v:0","yuv420p",
-                "-preset","veryfast","-crf","16","-threads:v:0","6","-c:a","copy","-c:v:1","copy",
+                "-preset","veryfast","-crf","16","-threads:v:0","6","-c:v:1","copy",
                 "-disposition:v:1","attached_pic","-movflags","+faststart","cut.mp4"]
         sp.run(cmd,cwd=wd,check=True)
-        report = verify(wd/"cut.mp4",base,preview)
+        report = verify(wd/"cut.mp4",base,preview,profile=profile,outro_frames=outro_frames)
         if not preview:
             try:
                 if (p/"revision.json").exists():

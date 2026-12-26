@@ -29,10 +29,16 @@ BAD_RUNTIME_RE = [
     (re.compile(r"shadowBlur\s*=\s*0\s*;(?![^\n]{0,100}shadowColor\s*=\s*[\"']transparent[\"'])"),
      "Canvas shadowBlur=0 without resetting shadowOffsetX/Y=0 and shadowColor='transparent' causes text ghosting"),
 ]
-FEIMAO_BAD_LABELS = ["产业快拆", "60秒拆解", "· 产业拆解", "· 产业快拆"]
+FEIMAO_BAD_LABELS = ["产业快拆", "60秒拆解", "60S", "· 产业拆解", "· 产业快拆", "深度拆解"]
 PANGHU_CROSS_BLEED = ["半只肥猫", "逻辑黑箱", "不声不响的卡点", "排雷三问"]
 FEIMAO_3D_CROSS_BLEED = ["逻辑黑箱", "罗辑黑箱", "胖虎的花房"]
 LUOJI_CROSS_BLEED = ["半只肥猫", "胖虎的花房", "罗辑黑箱"]
+COMPLIANCE_FORBIDDEN = ["A股", "股票代码", "推荐买入", "目标价", "调研纪要", "公告显示", "报告期内", "据公开资料", "投资者关系活动记录表"]
+AI_SLOP_FORBIDDEN = ["怎么盯", "接着看三件事", "底层逻辑", "本文将", "关注我", "带你看懂", "原作者认为"]
+SELF_OUTRO_FORBIDDEN = ["我们下期见", "感谢观看"]
+NEON_STROKE_RE = re.compile(r"#(?:ff00ff|ff00aa|ff0088|00ffff|00ff00)\b", re.I)
+WEIGHT_BLOAT_RE = re.compile(r"\bweight\s*:\s*(?:800|900)\b")
+RAW_SYMBOL_RE = re.compile(r"(?:(?<![\d/])\d{1,2}/\d{1,2}(?![\d/])|[<>≥≤])")
 
 
 def run_static_guard(proj: str, profile: str, max_lines: int = 260):
@@ -76,10 +82,27 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
                 for m in BIG_BOX_RECT_RE.finditer(txt)
                 if int(m.group(1)) >= 260 and int(m.group(2)) >= 120
             ]
-            if len(big_boxes) >= 6:
-                errors.append(f"[ANTI_PPT] {base}: {len(big_boxes)} large fillRoundRect boxes detected (>=6) — verify the underlying action and evidence, not just the box style")
-            elif len(big_boxes) >= 3:
+            if len(big_boxes) >= 4:
+                errors.append(f"[ANTI_PPT] {base}: {len(big_boxes)} large fillRoundRect boxes detected (>=4) — forbidden PPT card grid!")
+            elif len(big_boxes) >= 2:
                 warnings.append(f"[ANTI_PPT_WARN] {base}: {len(big_boxes)} large fillRoundRect boxes detected — verify not slipping back into boxed PPT cards")
+        if base.startswith("act") and base.endswith(".js"):
+            if NEON_STROKE_RE.search(txt):
+                errors.append(f"[NEON_REDLINE] {base}: forbidden high-saturation neon pink/cyan/green stroke/fill")
+            if profile in ("feimao-3d", "feimao-bef"):
+                if WEIGHT_BLOAT_RE.search(txt):
+                    errors.append(f"[TITLE_BLOAT] {base}: forbidden 800/900 font-weight in act (use 600 Semibold for titles, 500 Medium for labels, max 700 for >=110px hero numbers)")
+                for phrase in SELF_OUTRO_FORBIDDEN:
+                    if phrase in txt:
+                        errors.append(f"[SELF_MADE_OUTRO] {base}: forbidden self-made outro phrase '{phrase}' — Feimao uses locked unified 4s IP outro")
+        if base == "captions.html" and re.search(r"font-weight:\s*(?:800|900)", txt):
+            errors.append(f"[SUBTITLE_BLOAT] {base}: forbidden 800/900 bloated subtitle weight (use 400 Regular for 16:9 cinema or 500 Medium)")
+        for w in COMPLIANCE_FORBIDDEN:
+            if w in txt:
+                errors.append(f"[COMPLIANCE_REDLINE] {base}: forbidden compliance/finance/backstage term '{w}'")
+        for w in AI_SLOP_FORBIDDEN:
+            if w in txt:
+                errors.append(f"[AI_SLOP] {base}: forbidden AI-guide/template phrase '{w}'")
         if profile == "panghu":
             for w in PANGHU_CROSS_BLEED:
                 if w in txt:
@@ -93,15 +116,52 @@ def run_static_guard(proj: str, profile: str, max_lines: int = 260):
                 if w in txt:
                     errors.append(f"[BAD_LABEL] {base}: forbidden label/cross-bleed '{w}'")
     if profile == "feimao-3d" and is_black_studio and not has_locked_outro_ref:
-        warnings.append("[OUTRO_WARN] black-studio-cinema project missing locked 4s Feimao silicon-wafer outro (renderLockedOutro / emblem_b_wafer_master.jpg)")
+        errors.append("[OUTRO_MISSING] black-studio-cinema project missing unified locked 4s Feimao IP outro (feimao_outro_4s.mp4 / renderLockedOutro)")
+    if profile == "feimao-bef":
+        outro_4x3 = Path.home() / ".gemini/config/skills/_video-core/brands/feimao/feimao_outro_4s_4x3_24fps.mp4"
+        if not outro_4x3.is_file():
+            errors.append(f"[OUTRO_MISSING] feimao-bef missing unified 4s 4:3 outro master: {outro_4x3}")
     if profile in ("heixiang-bef", "feimao-bef"):
         warnings.extend(f"[{k}] {v}" for k,v in layout_risks(proj).items())
     if repeated(shape(proj)):
         warnings.append("[SAME_ACT] 连续三幕结构重复，成片须复核")
     if profile=="feimao-3d":
         index=Path(proj)/"index.html"
-        if index.is_file() and "04-ambiment" in index.read_text():
-            errors.append("[BGM] 硬件片禁用 04-ambiment")
+        if index.is_file():
+            idx_txt = index.read_text(encoding="utf-8")
+            if "04-ambiment" in idx_txt:
+                errors.append("[BGM] 硬件片禁用 04-ambiment")
+            m_cov = re.search(r'id="cover"[^>]*data-duration="([0-9.]+)"', idx_txt)
+            if not m_cov:
+                errors.append("[COVER_MISSING] index.html 缺少第 0 帧内置封面 clip")
+            elif float(m_cov.group(1)) > 0.65:
+                errors.append(f"[COVER_TOO_LONG] 内置封面时长 {m_cov.group(1)}s > 0.65s，严禁吃掉黄金 3 秒")
+    # Mobile subtitle quality & compliance checks on captions.js
+    cap_js = Path(proj) / "assets" / "captions.js"
+    if cap_js.is_file():
+        raw_cap = cap_js.read_text(encoding="utf-8")
+        m_arr = re.search(r"window\.__CAPTIONS\s*=\s*(\[.*\])", raw_cap, re.S)
+        if m_arr:
+            try:
+                rows = json.loads(m_arr.group(1).rstrip(";"))
+                max_len = 18 if profile in ("feimao-3d", "feimao-bef", "heixiang-bef") else 15
+                tl_path = Path(proj) / "assets" / "audio" / "timeline.json"
+                content_end = None
+                if tl_path.is_file():
+                    content_end = float(json.loads(tl_path.read_text(encoding="utf-8")).get("total_duration", 0))
+                for a, b, htxt in rows:
+                    plain = re.sub(r"<[^>]+>", "", str(htxt)).strip()
+                    if len(plain) > max_len:
+                        errors.append(f"[SUBTITLE_MOBILE_LEN] {a:.2f}s 字幕超手机单行字数 ({len(plain)}>{max_len}): {plain}")
+                    if RAW_SYMBOL_RE.search(plain):
+                        errors.append(f"[PRONUNCIATION_SYMBOL] {a:.2f}s 字幕含未口语化符号: {plain}")
+                    for w in COMPLIANCE_FORBIDDEN:
+                        if w in plain:
+                            errors.append(f"[COMPLIANCE_REDLINE] {a:.2f}s 字幕命中合规禁词 '{w}': {plain}")
+                    if content_end and profile in ("feimao-3d", "feimao-bef") and b > content_end + 0.15:
+                        errors.append(f"[OUTRO_CAPTION_BLEED] {a:.2f}-{b:.2f}s 字幕侵入 4 秒锁定片尾区 (正文结束 {content_end:.2f}s)")
+            except Exception:
+                pass
     if profile in ("feimao-3d", "feimao-bef"):
         errors.extend(production_errors(proj))
     return errors, warnings

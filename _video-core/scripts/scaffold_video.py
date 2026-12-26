@@ -19,10 +19,10 @@ import sys
 CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 ASPECTS = {
-    "4x3":  (1920, 1440, 100, 100, 100, 1318, 64),
-    "3x4":  (1080, 1440, 64, 64, 150, 1204, 52),
-    "9x16": (1080, 1920, 64, 148, 210, 1384, 50),
-    "16x9": (1920, 1080, 110, 110, 84, 922, 50),
+    "4x3":  (1920, 1440, 100, 100, 100, 1318, 60),
+    "3x4":  (1080, 1440, 64, 64, 150, 1168, 50),
+    "9x16": (1080, 1920, 64, 148, 210, 1384, 48),
+    "16x9": (1920, 1080, 110, 110, 84, 922, 52),
 }
 
 STYLE_THEMES = {
@@ -48,11 +48,11 @@ STYLE_THEMES = {
 }
 
 
-def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False, is_cinema: bool = False, outro_start: float = 0.0):
+def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool = False, is_cinema: bool = False, outro_start: float = 0.0, has_outro_video: bool = False):
     font_css = (
         '@font-face { font-family: "CJKDisplay"; src: local("Songti SC"), local("STSong"), local("PingFang SC"); font-weight: 100 900; }'
         if serif else
-        '@font-face { font-family: "CJKDisplay"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; } @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 100 699; }'
+        '@font-face { font-family: "CJKDisplay"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 600 900; } @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 500; } @font-face { font-family: "CJKDisplay"; src: local("PingFang SC Regular"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 499; }'
     )
     if is3d:
         html = f"""<template>
@@ -104,7 +104,7 @@ def write_stage_html(path: str, w: int, h: int, bg: str, serif: bool, is3d: bool
       const g = c.getContext("2d");
       function render(t) {{
         if (window.STUDIO && window.STUDIO.setTime) window.STUDIO.setTime(t);
-        {f'if (t >= {outro_start:.2f} && window.STUDIO && window.STUDIO.renderLockedOutro) {{ window.STUDIO.renderLockedOutro(g, t - {outro_start:.2f}); return; }}' if (is_cinema and outro_start > 0) else ''}
+        {f'if (t >= {outro_start:.2f}) {{ g.clearRect(0, 0, c.width, c.height); return; }}' if (is_cinema and outro_start > 0 and has_outro_video) else (f'if (t >= {outro_start:.2f} && window.STUDIO && window.STUDIO.renderLockedOutro) {{ window.STUDIO.renderLockedOutro(g, t - {outro_start:.2f}); return; }}' if (is_cinema and outro_start > 0) else '')}
         if (window.__STUDIO_ACTS && window.__STUDIO_ACTS.length) {{
           const acts = window.__STUDIO_ACTS;
           let active = acts[acts.length - 1];
@@ -130,44 +130,46 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
     if is3d and w > h:
         is_light = th.get("light", False)
         scrim_bg = (
-            "linear-gradient(to top, rgba(239, 243, 248, 0.90) 0%, rgba(239, 243, 248, 0.45) 58%, rgba(239, 243, 248, 0.0) 100%)"
+            "linear-gradient(to top, rgba(239, 243, 248, 0.72) 0%, rgba(239, 243, 248, 0.25) 58%, rgba(239, 243, 248, 0.0) 100%)"
             if is_light else
-            "linear-gradient(to top, rgba(4, 7, 13, 0.80) 0%, rgba(4, 7, 13, 0.36) 58%, rgba(4, 7, 13, 0.0) 100%)"
+            "linear-gradient(to top, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.18) 55%, rgba(0, 0, 0, 0.0) 100%)"
         )
-        fg_col = "#141820" if is_light else "#F8FAFC"
+        fg_col = "#141820" if is_light else "#F5F7FA"
+        stroke_css = (
+            "-webkit-text-stroke: 1.0px rgba(255, 255, 255, 0.85); paint-order: stroke fill;"
+            if is_light else
+            "-webkit-text-stroke: 1.2px rgba(0, 0, 0, 0.76); paint-order: stroke fill;"
+        )
         txt_shadow = (
-            "0 2px 12px rgba(255, 255, 255, 0.95), 0 1px 2px rgba(255, 255, 255, 0.9)"
+            "0 2px 10px rgba(255, 255, 255, 0.92), 0 1px 2px rgba(255, 255, 255, 0.9)"
             if is_light else
-            "0 4px 18px rgba(0, 0, 0, 0.92), 0 1px 4px rgba(0, 0, 0, 0.95)"
+            "0 2px 10px rgba(0, 0, 0, 0.88), 0 1px 2px rgba(0, 0, 0, 0.95)"
         )
-        hl_shadow = (
-            "0 2px 12px rgba(255, 255, 255, 0.92)"
-            if is_light else
-            "0 0 22px rgba(56, 189, 248, 0.45), 0 3px 14px rgba(0, 0, 0, 0.95)"
-        )
-        # 16:9 Cinema Frameless Subtitles: NO boxy border — adapts cleanly to dark OR bright daylight 3D studio!
+        hl_col = "#0F172A" if is_light else "#FFFFFF"
+        # 16:9 Cinema Frameless Subtitles: Sleek PingFang Regular (400), mobile-clear & zero faux-bold bloat
         html = f"""<template>
   <style>
-    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }}
-    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Regular"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 499; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 500 900; }}
     #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
     .cap-scrim {{
-      position: absolute; left: 0; right: 0; bottom: 0; height: 175px;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 112px;
       background: {scrim_bg};
       opacity: 0;
     }}
     .cap-scrim.show {{ opacity: 1; }}
-    .cap-wrap {{ position: absolute; left: {safe_l}px; top: 938px; width: {cap_w}px; height: 92px; display: flex; align-items: center; justify-content: center; }}
+    .cap-wrap {{ position: absolute; left: {safe_l}px; top: 954px; width: {cap_w}px; height: 84px; display: flex; align-items: center; justify-content: center; }}
     .cap-box {{
       display: none; padding: 0 18px;
       background: transparent; border: none; box-shadow: none;
       color: {fg_col};
-      font-size: {64 if mobile else 52}px; font-weight: 800; line-height: 1.24;
-      letter-spacing: 2.2px; white-space: nowrap; text-align: center;
+      font-size: {52 if mobile else 48}px; font-weight: 400; line-height: 1.24;
+      letter-spacing: 1.5px; white-space: nowrap; text-align: center;
+      {stroke_css}
       text-shadow: {txt_shadow};
     }}
     .cap-box.show {{ display: inline-block; }}
-    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; text-shadow: {hl_shadow}; }}
+    .cap-box .hl {{ color: {hl_col}; font-weight: 500; }}
   </style>
   <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
     <div id="scrim" class="cap-scrim"></div>
@@ -201,19 +203,20 @@ def write_captions_html(path: str, w: int, h: int, safe_l: int, safe_r: int, cap
         return
     html = f"""<template>
   <style>
-    @font-face {{ font-family: "CapFont"; src: local("PingFang SC"), local("Hiragino Sans GB"), local("STHeiti"); font-weight: 100 900; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 599; }}
+    @font-face {{ font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"); font-weight: 600 900; }}
     #cap-root {{ position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }}
     .cap-wrap {{ position: absolute; left: {safe_l}px; top: {cap_y}px; width: {cap_w}px; height: 96px; display: flex; align-items: center; justify-content: center; }}
     .cap-box {{
-      display: none; padding: 14px 32px; border-radius: 18px;
+      display: none; padding: 12px 28px; border-radius: 14px;
       background: {th['cap_bg']}; color: {th['cap_fg']};
-      border: 2px solid rgba(255,255,255,0.14);
-      box-shadow: 0 10px 28px rgba(0,0,0,0.22);
-      font-size: {cap_fs}px; font-weight: 800; line-height: 1.22;
+      border: 1.5px solid rgba(255,255,255,0.12);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      font-size: {cap_fs}px; font-weight: 500; line-height: 1.24;
       letter-spacing: 1px; white-space: nowrap; text-align: center;
     }}
     .cap-box.show {{ display: inline-block; }}
-    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 900; }}
+    .cap-box .hl {{ color: {th['cap_hl']}; font-weight: 600; }}
   </style>
   <div id="cap-root" data-composition-id="captions" data-width="{w}" data-height="{h}">
     <div class="cap-wrap"><div id="cap" class="cap-box"></div></div>
@@ -518,15 +521,19 @@ def main():
         extra_scripts += '  <script src="assets/cinema-webgl.js"></script>\n  <script src="assets/cinema-v8.js"></script>\n'
         if os.path.exists(os.path.join(proj, "assets", "audio_env.js")):
             extra_scripts += '  <script src="assets/audio_env.js"></script>\n'
-        # Auto-copy locked 4s Feimao silicon-wafer metallic outro assets
+        # Auto-copy locked 4s Feimao unified IP + silicon-wafer outro assets
         feimao_brand_dir = os.path.join(CORE_DIR, "brands", "feimao")
         os.makedirs(os.path.join(proj, "assets", "img"), exist_ok=True)
+        os.makedirs(os.path.join(proj, "assets", "clips"), exist_ok=True)
         emblem_src = os.path.join(feimao_brand_dir, "emblem_b_wafer_master.jpg")
         outro_wav_src = os.path.join(feimao_brand_dir, "outro_sfx.wav")
+        outro_mp4_src = os.path.join(feimao_brand_dir, "feimao_outro_4s.mp4")
         if os.path.exists(emblem_src):
             shutil.copyfile(emblem_src, os.path.join(proj, "assets", "img", "emblem_b_wafer_master.jpg"))
         if os.path.exists(outro_wav_src):
             shutil.copyfile(outro_wav_src, os.path.join(proj, "assets", "audio", "outro_sfx.wav"))
+        if os.path.exists(outro_mp4_src):
+            shutil.copyfile(outro_mp4_src, os.path.join(proj, "assets", "clips", "feimao_outro_4s.mp4"))
 
     eng_src = os.path.join(CORE_DIR, "engines", f"{args.style}.js")
     if not os.path.exists(eng_src):
@@ -573,14 +580,15 @@ def main():
     if not os.path.exists(cap_js):
         open(cap_js, "w", encoding="utf-8").write("window.__CAPTIONS = [];\n")
 
-    # Locked 4.0s outro timing for black-studio-cinema (半只肥猫 v9.0)
+    # Locked 4.0s outro timing for black-studio-cinema (半只肥猫 v9.0 · unified IP + wafer outro)
     is_cinema = th.get("cinema", False)
     content_dur = total_dur
-    outro_dur = 4.00 if (is_cinema and os.path.exists(os.path.join(proj, "assets", "img", "emblem_b_wafer_master.jpg"))) else 0.0
+    has_outro_vid = is_cinema and os.path.exists(os.path.join(proj, "assets", "clips", "feimao_outro_4s.mp4"))
+    outro_dur = 4.00 if (has_outro_vid or (is_cinema and os.path.exists(os.path.join(proj, "assets", "img", "emblem_b_wafer_master.jpg")))) else 0.0
     total_dur = round(content_dur + outro_dur, 2)
 
     # 3. Write thin compositions (zero bloat!)
-    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=is_cinema, outro_start=(content_dur if outro_dur > 0 else 0.0))
+    write_stage_html(os.path.join(proj, "compositions", "stage.html"), w, h, th["bg"], th["serif"], is3d=is_3d, is_cinema=is_cinema, outro_start=(content_dur if outro_dur > 0 else 0.0), has_outro_video=has_outro_vid)
     write_captions_html(os.path.join(proj, "compositions", "captions.html"), w, h, safe_l, safe_r, cap_y, cap_fs, th, is3d=is_feimao, mobile=args.profile=="feimao-3d")
     write_cover_html(os.path.join(proj, "compositions", "cover.html"), w, h, th, args.profile, args.company, args.title, args.sub, args.series_tag, args.series_color, args.cover_layout)
 
@@ -654,6 +662,13 @@ def main():
     sfx_tag = ""
     if os.path.exists(os.path.join(proj, "assets", "audio", "sfx.wav")):
         sfx_tag = f'\n  <audio id="sfx-mix" class="clip" src="assets/audio/sfx.wav" data-start="0" data-duration="{content_dur:.2f}" data-volume="0.65" data-track-index="6"></audio>'
+    outro_vid_tag = ""
+    if has_outro_vid and outro_dur > 0:
+        outro_vid_tag = (
+            f'  <video id="feimao-outro-vid" class="clip" src="assets/clips/feimao_outro_4s.mp4"\n'
+            f'         data-start="{content_dur:.2f}" data-duration="{outro_dur:.2f}" data-track-index="1"\n'
+            f'         style="z-index:5; object-fit:cover;" muted></video>\n'
+        )
     outro_tag = ""
     if outro_dur > 0 and os.path.exists(os.path.join(proj, "assets", "audio", "outro_sfx.wav")):
         outro_tag = f'\n  <audio id="outro-sfx" class="clip" src="assets/audio/outro_sfx.wav" data-start="{content_dur:.2f}" data-duration="{outro_dur:.2f}" data-volume="0.85" data-track-index="7"></audio>'
@@ -694,7 +709,7 @@ def main():
 </head>
 <body>
 <div id="root" data-composition-id="main" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}">
-  <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
+{outro_vid_tag}  <div id="stage" class="clip" data-composition-id="stage" data-composition-src="compositions/stage.html"
        data-track-kind="graphics" data-track-index="1" data-start="0" data-duration="{total_dur:.2f}" data-width="{w}" data-height="{h}" style="z-index:10;"></div>
 {overlay_block}{graphics}{chr(10).join(vo_tags)}
 {music}{sfx_tag}{outro_tag}

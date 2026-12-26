@@ -72,7 +72,7 @@ def phone(entries, where):
     # Simultaneously visible spans in actual 1920 x 1080 coordinates.
     issues=[]
     prev=[]
-    floors={'headline':96,'number':128,'label':60,'subtitle':64,'cover':88}
+    floors={'headline':96,'number':128,'label':60,'subtitle':50,'cover':88}
     if not isinstance(entries,list):
         raise ValueError(where+' 缺少文字清单')
     if sum(c['role']!='subtitle' for c in entries)>2:

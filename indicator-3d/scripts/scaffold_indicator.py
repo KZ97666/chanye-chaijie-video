@@ -346,16 +346,17 @@ HUD_HTML = """<template>
 
 CAPTIONS_HTML = """<template>
   <style>
-    @font-face { font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"), local("STHeiti"); font-weight: 700 900; }
-    @font-face { font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"); font-weight: 400 699; }
+    @font-face { font-family: "CapFont"; src: local("PingFang SC Medium"), local("PingFang SC"), local("Hiragino Sans GB W3"); font-weight: 100 599; }
+    @font-face { font-family: "CapFont"; src: local("PingFang SC Semibold"), local("Hiragino Sans GB W6"); font-weight: 600 900; }
     #root { position: absolute; inset: 0; overflow: hidden; pointer-events: none; font-family: "CapFont", sans-serif; }
     #dock {
-      position: absolute; left: 54px; right: 54px; bottom: 82px; height: 144px;
+      position: absolute; left: 54px; right: 54px; bottom: 120px; height: 128px;
       display: flex; align-items: center; justify-content: center; text-align: center;
     }
     #cap-text {
-      color: #F6F8FF; font-size: 56px; font-weight: 700; line-height: 1.24; letter-spacing: 1px;
-      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.94), 0 0 3px rgba(0, 0, 0, 0.96);
+      color: #F6F8FF; font-size: 52px; font-weight: 500; line-height: 1.24; letter-spacing: 1px;
+      -webkit-text-stroke: 1.1px rgba(0, 0, 0, 0.72); paint-order: stroke fill;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.90), 0 1px 2px rgba(0, 0, 0, 0.95);
     }
     #cap-text .hl {
       color: #F7C548;
