@@ -25,7 +25,7 @@ python3 scripts/bef.py story "$p" --verify
 - 先写观众在追问的 `promise`、口播能给的 `answer`、不能推出什么 `boundary`。用 `object` 记录贯穿物件或动作。首尾说法有变可写 `"objectTerms"`，用 `keywords` 保护专名和型号。
 - `route` 选 `return`（角色重现型）时用同一对象串起关系变化，选 `layers`（分层判断型）时逐个解释至少两个问题。不要为了符合路径虚构交易。核对每一段删掉后，下一段是否还成立。
 - `claims` 为每条判断记录来源定位与日期 `source`、统计期与范围 `scope`、限制 `limit`、状态 `status`（`verified` / `reported` / `estimate` / `plan` / `example`）。
-- `script.md` 用 `【1 标题】` 分段。每段一条 `beats`，填 `title`、`anchor`、`expect`、`change`、`visual`、`delivery`、`note`、`claim` 和 `scene`（`flow` / `compare` / `ticket` / `stack` / `custom`）。首段 `open` 包含 `main`，每个问题在后段 `pay` 填口播原句，`main` 与 `answer` 相同。
+- `script.md` 用 `【1 标题】` 分段，文案写法、人格与反假情绪标准见 [COPYWRITING.md](COPYWRITING.md)（不要写成固定套路或公文报数）。每段一条 `beats`，填 `title`、`anchor`、`expect`、`change`、`visual`、`delivery`、`note`、`claim` 和 `scene`（`flow` / `compare` / `ticket` / `stack` / `custom`）。首段 `open` 包含 `main`，每个问题在后段 `pay` 填口播原句，`main` 与 `answer` 相同。
 - 选填 `plate` 仅作辨识和证据素材，在 `assets/plates` 下登记本地 `file`、`source`、`license`、`credit`、`kind`（`实景资料` / `通用示意` / `AI 示意`）。严禁平移静图冒充视频。
 
 ## 从分镜到合成

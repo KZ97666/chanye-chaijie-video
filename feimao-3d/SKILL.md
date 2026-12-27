@@ -15,7 +15,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 
 半只肥猫新片成片总时长不超过 5 分钟（300 秒），从首帧到片尾全计。三分多钟、四分多钟都可以，没有最低时长。讲完整就收尾，不凑时长，不加速配音，不删关键证据。适用于常规片与商业正片，旧片与等时局部修订保持原长。
 
-开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)和[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
+开工先读[六期标杆与逐镜验收](../_video-core/docs/FEIMAO-SIX.md)，按材料、动作、手机三类证据查本地母版。再读[视频制作负面清单](../_video-core/docs/VIDEO-REDLINES.md)、[创意手册](../_video-core/docs/CREATIVE-EXCELLENCE.md)、[导演流程](../_video-core/docs/DIRECTOR.md)、[口播手册](../_video-core/docs/SCRIPT-PLAYBOOK.md)与[半只肥猫文案心法与人格指南](references/COPYWRITING.md)。生图与配音先确认授权和计费。原稿、认可版和原音只读，试排 --mock 使用新目录。
 
 ### 先看六期原图，停用 Blender、Cycles 与 D1
 1. 实物查证并列五项可见特征。先按六期标准填 visual-plan.json，执行 feimao_review.py --project "$proj" --design 检查分镜、文字、动作、封面和复用计划。用本期官方照片、手册或授权拆解查结构，用六期同类原图校验加工纹理、材料反差、密度与接触阴影。生成图不作事实依据。
@@ -43,10 +43,10 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 
 ## 二、v9.0 四关电影工业流水线
 
-### 关 1 · 同一技术改变了谁的成本或时间
-1. 对照前两期首句、核心动作和结论。重做重复的起手式。先写一笔可复算的账，列证据及什么条件会推翻结果。
-2. 用实际读速排正文，单机制可以缩短，完整论证不硬卡。范围、分数和单位口语化。核对技术名词与日期。
-3. 跑 `python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand feimao`。跟拍稿另加 --source。稿件初版、离线试排和取得原声后，运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/director.py" "$proj" --profile feimao-3d`。估时偏长先精简，禁止靠改语速、压缩阅读时间、砍片尾过关。
+### 关 1 · 找准冲突、写活人味台本（遵循 `references/COPYWRITING.md`）
+1. 先按 [半只肥猫文案心法与人格指南](references/COPYWRITING.md) 破题：不止看“技术能不能做”，再追一层**利益（谁掏钱/谁担险）与人性（具体人的处境与两难）**；保留让观众想不通、可猜错的探索空间，有真争议时把正反双方最硬的理由都摊上桌，严禁“假情绪狠话”和固定套路模板。
+2. 遵循**底稿归审计、嘴巴归活人**：核准事实、精确小数点与边界条件留底稿和屏幕角注，口播讲量级与人话换算，戒掉“一二三”公文提纲腔，允许情绪高低起伏与长短句呼吸感。对照前两期首句与切口，避免重复起手式。
+3. 用实际读速排正文，单机制可以缩短，完整论证不硬卡。范围、分数和单位口语化，核对技术名词与日期。跑 `python3 ~/.gemini/config/skills/产业拆解视频/scripts/qc.py <proj>/script.md --tier long --brand feimao`（跟拍稿另加 `--source`），并在初版、离线试排和取得原声后运行 `python3 "$HOME/.gemini/config/skills/_video-core/scripts/director.py" "$proj" --profile feimao-3d`。估时偏长先精简，禁止靠改语速、压缩阅读时间、砍片尾过关。
 
 ### 关 2 · 读音、时间轴与关键动作验证
 1. 优先沿用已确认原声。新稿仅在新目录离线试排，以下命令使用 --mock，不生成正式配音。用户已明确授权本期付费时，才在正式工作副本将 --mock 换成 --allow-paid-tts。不能把试排音轨送审。
@@ -119,7 +119,7 @@ description: 做半只肥猫的视频、给半只肥猫做一期、半只肥猫�
 | **画幅与帧率** | **`4:3`（`1920×1440`）· `24 fps`** | 与 `heixiang-bef` 完全一致 |
 | **封面与首尾** | **首帧 12 帧内置封面（`0.5s`）+ 末尾硬锁 4 秒统一 IP 片尾** | `cover_dur=0.10s`，末尾由 `bef_media.py` 自动强制拼接 `_video-core/brands/feimao/feimao_outro_4s_4x3_24fps.mp4`（3D 小人 × 硅晶圆猫徽标，片尾零字幕，严禁每期自造片尾）；字幕统一走 `PingFang SC Medium` ASS（`PlayResY=1440, Fontsize=92, Bold=0`，单行 `≤15 字`）；封面为真人+3D小人原创脑洞同框 + 笔刷艺术字，详见 [references/BEF.md](references/BEF.md) |
 | **配音与响度** | **豆包 3.0 · 刘飞 3.0（`--profile feimao-bef` · `rate=0`）· `-15.0 LUFS`** | 固定半只肥猫刘飞 3.0 原速，禁止回退 2.0 或大壹 3.0；默认离线试排，付费合成需明确授权 `--allow-paid-tts` |
-| **编导与画面** | **禁套固定视觉模板 · `return` / `layers` 2 种叙事框架 + B＋E＋F 人物 + 六期写实素材与动态机制 拆解** | 完整手册见 [references/BEF.md](references/BEF.md) 与 [references/PIPELINE.md](references/PIPELINE.md) |
+| **编导与画面** | **禁套固定视觉与文案模板 · 口播遵循 [COPYWRITING.md](references/COPYWRITING.md) · `return` / `layers` 2 种叙事框架 + B＋E＋F 人物 + 六期写实素材与动态机制拆解** | 完整手册见 [references/BEF.md](references/BEF.md) 与 [references/PIPELINE.md](references/PIPELINE.md) |
 | **品牌防串台** | 仅署 **`半只肥猫`** | 严禁出现 `逻辑黑箱`、`罗辑黑箱`、`胖虎的花房` |
 
 快速开工命令（在 `/Users/leo/Movies/逻辑黑箱/制作工具` 目录运行）：
