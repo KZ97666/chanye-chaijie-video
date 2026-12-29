@@ -46,6 +46,18 @@
     "锁定区域与本次修改范围": {
       "ok": false,
       "evidence": ""
+    },
+    "与标杆对照片段及本集差异": {
+      "ok": false,
+      "evidence": ""
+    },
+    "开中后三处难镜连续动作和极值": {
+      "ok": false,
+      "evidence": ""
+    },
+    "静音看图与闭眼听数分别成立": {
+      "ok": false,
+      "evidence": ""
     }
   }
 }

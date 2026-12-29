@@ -542,6 +542,10 @@ def main():
 
     ep = args.ep.zfill(2)
     proj = args.dir or os.path.join(SCRATCH_ROOT, f"ai-indicator-{args.slug}-ep{ep}-v2")
+    import benchmark
+    record = benchmark.verify(proj, args.title)
+    os.makedirs(proj, exist_ok=False)
+    shutil.copyfile(record, os.path.join(proj, "开工.json"))
     for sub in ("assets/vendor", "assets/audio", "assets/video", "blender", "compositions", "sfx", "tools"):
         os.makedirs(os.path.join(proj, sub), exist_ok=True)
 

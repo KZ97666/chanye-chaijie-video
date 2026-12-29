@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "indicator-3d/templates/black-studio-3d/vertical"
 sys.path[:0] = [str(PROFILE), str(PROFILE / "ep01")]
 from common import read, check_cues, check_numbers, subtitles, slug, MODEL, SPEAKER
-from production import init, signoff
+from production import benchmark, init, signoff
 from voice import aligned, cache, fields, synth
 from timeline import position, regions, cues, N
 from restore import prepare
@@ -109,10 +109,70 @@ class BlackStudio(unittest.TestCase):
         ]:
             self.assertRaises(ValueError, check_cues, bad, 4)
 
-    def test_no_overwrites(self):
+    def test_benchmark_gate(self):
+        from common import write
+
+        with tempfile.TemporaryDirectory() as d, patch.object(benchmark, "LIB", Path(d)):
+            root = (Path(d) / "job").resolve()
+            self.assertRaises(SystemExit, init, root, "2", "成交量")
+            self.assertFalse(root.exists())
+            self.assertRaises(SystemExit, benchmark.info, "01")
+            local = Path(d) / "标杆片"
+            local.mkdir()
+            (local / benchmark.CAT["01"]["file"]).write_bytes(b"wrong version")
+            self.assertRaises(SystemExit, benchmark.info, "01")
+            with patch.object(benchmark, "info", return_value=local / "test.mp4"):
+                rows = list(benchmark.required("10"))
+                self.assertEqual([r["片号"] for r in rows], ["01", "01", "10"])
+                notes = benchmark.folder(root) / "开工.json"
+                notes.parent.mkdir()
+                doc = dict(工程=str(root), 题名="成交量", 专项="10", 片段=rows,
+                           已逐段实看实听=False, 本集避免照搬="回归测试数据")
+                write(notes, doc)
+                self.assertRaises(SystemExit, init, root, "2", "成交量")
+                for i, row in enumerate(rows):
+                    for key in benchmark.FIELDS:
+                        row[key] = f"仅测试记录格式-{i}-{key}"
+                write(notes, doc)
+                self.assertRaises(SystemExit, benchmark.verify, root)
+                doc["已逐段实看实听"] = True
+                write(notes, doc)
+                self.assertRaises(SystemExit, benchmark.verify, root, "不同题名")
+                self.assertEqual(benchmark.verify(root, "成交量"), notes)
+                rows[-1]["秒"] = [0, 1]
+                write(notes, doc)
+                self.assertRaises(SystemExit, benchmark.verify, root)
+                self.assertFalse(root.exists())
+
+    def test_catalog_matches_player(self):
+        import json
+
+        page = (ROOT / "indicator-3d/references/标杆放映室.html").read_text()
+        data, _ = json.JSONDecoder().raw_decode(page.split("const data=", 1)[1])
+        self.assertEqual(benchmark.CAT["01"]["sha256"], read(PROFILE / "ep01/lock.json")["master"]["mp4"])
+        self.assertEqual(data, {n: {k: v for k, v in row.items() if k != "sha256"}
+                                for n, row in benchmark.CAT.items()})
+
+    def test_extended_examples(self):
+        cases = [
+            dict(type="vwap", input={"trades": [[10, 200], [16, 100]]},
+                 expect=["3600.00", "300", "12.00"]),
+            dict(type="turnover", input=[250, 5000], expect=["5.00"]),
+            dict(type="vol_ratio", input={"history": [50, 150], "today": 120},
+                 expect=["100.00", "1.20"]),
+        ]
+        self.assertEqual(check_numbers(cases), [c["expect"] for c in cases])
+        self.assertRaises(ValueError, check_numbers, [dict(cases[1], input=[250, 0])])
+
+    @patch.object(benchmark, "verify")
+    def test_no_overwrites(self, verify):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d) / "job"
+            verify.return_value = Path(d) / "fixture.json"
+            verify.return_value.write_text("{}")
             init(root, "2", "成交量")
+            verify.assert_called_once_with(root, "成交量")
+            self.assertEqual(read(root / "开工.json"), {})
             self.assertEqual(read(root / "project.json")["episode"], "02")
             self.assertRaises(FileExistsError, init, root, "2", "成交量")
 

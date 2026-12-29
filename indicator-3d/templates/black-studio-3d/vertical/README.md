@@ -4,6 +4,8 @@
 
 ## 开始前
 
+每个工程先按[标杆看片与制作流程](../../../references/制作流程.md)完成本集记录。下方命令中的工程路径和题名要与记录一致。
+
 在制作单写明禁做、锁定不动区、唯一修改范围。给认可版留一份只读副本并记校验值。新项目放在仓库外的本地目录，每个渲染、剪辑和审核版本使用新目录。只将有权保存的脚本、配置、来源和复盘纳入版本控制。成片、音频、参考视频、密钥和授权凭证留在本机。
 
 在仓库根目录进入 `indicator-3d/templates/black-studio-3d/vertical`。以下按 macOS、Python 3.9+、Pillow 9.1+、NumPy、SciPy、FFmpeg 和 ffprobe、Blender 4.5 编写。FFmpeg 需有 libx264、AAC、loudnorm、ebur128。字体使用系统苹方，必要时设置 `PINGFANG` 指向同版本 TTC，核对索引 7 和 11 的实际字重。首集原封面重绘另需 Swift、AppKit 和原系统字体。
@@ -12,6 +14,7 @@
 # 路径和集号均为调用示例。B 指向 Blender 的真实可执行文件
 B=/Applications/Blender.app/Contents/MacOS/Blender
 p="/本地项目目录/02"
+python3 ../../../scripts/benchmark.py verify "$p"
 python3 production.py init "$p" --ep 02 --title 成交量
 ```
 
@@ -95,7 +98,7 @@ python3 production.py audit "$p/cuts/v1" --evidence "$p/reviews/v1"
 
 1. `build` 校验输入与渲染记录，按时间轴合成字幕，双遍响度处理后输出 H.264、yuv420p、AAC 48 kHz 双声道和 faststart。`audit` 完整解码成片，核对帧数、音画起止、封面 12 帧、正文首帧、SRT、黑场、综合响度 −15.5±0.2 LUFS、真峰 ≤−1.3 dBTP。四秒以上疑似静止片段列在 `review_holds`，必须逐处回看。
 2. 依据 `frames.json` 在原尺寸检查字幕中点、片头切换、片尾、标注进出和中间状态。另查动画极值和转场前后，连续静音看一遍。戴耳机、用手机外放听整片，再听 `mono.wav` 检查单声道。错音、错字、错位或数字不符都退回对应环节，修改另起版本。
-3. 在审核目录的 `review.json` 逐项填 11 条实看实听证据，附时间点或文件名。只有全部通过，才填审核人、每项 `ok` 为 true 和总状态“通过”。保留程序写入的四个校验值。技术检查不能代替人审。
+3. 在审核目录的 `review.json` 逐项填 14 条实看实听证据，附时间点或文件名。只有全部通过，才填审核人、每项 `ok` 为 true 和总状态“通过”。保留程序写入的四个校验值。技术检查不能代替人审。
 
 ```sh
 python3 production.py seal "$p/cuts/v1" "$p/reviews/v1/review.json" "$p/approved"

@@ -3,13 +3,18 @@
 import argparse, shutil
 from common import *
 import audit, voice
+import sys
+sys.path.insert(0, str(HOME.parents[2] / "scripts"))
+import benchmark
 
 
 def init(root, ep, title):
     require(
         ep.isdecimal() and int(ep) > 0 and title.strip() and len(title) <= 8, "核对集号与封面短标题"
     )
+    record = benchmark.verify(root,title)
     root.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(record,root/"开工.json")
     for name in ["audio", "sound", "renders", "cuts", "reviews"]:
         (root / name).mkdir()
     write(
@@ -36,7 +41,7 @@ def init(root, ep, title):
     for n in ("brief.md", "release.md", "review.json", "animation.py"):
         shutil.copyfile(HOME / "starter" / n, root / n)
     (root / ".gitignore").write_text(
-        "audio/\nsound/\nrenders/\ncuts/\nreviews/\n*.env\n.env\n*.mp4\n*.wav\n*.mp3\n*.blend*\n__pycache__/\n"
+        "audio/\nsound/\nrenders/\ncuts/\nreviews/\n*.env\n.env\n*.mp4\n*.wav\n*.mp3\n*.blend*\n开工.json\n__pycache__/\n"
     )
 
 
@@ -47,7 +52,9 @@ def editorial(root):
         slug(k)
         voice.fields(v)
         require(v["action"].strip(), f"{k} 尚未设计动作")
-    print("算例", check_numbers(read(root / "cases.json")))
+    cases = read(root / "cases.json")
+    require(cases, "没有本集模拟算例，请填 cases.json")
+    print("算例", check_numbers(cases))
     return script
 
 
@@ -57,6 +64,7 @@ def timed(root, script):
         str(name): digest(root / name)
         for name in ("script.json", "project.json", "cases.json", "animation.py", "design.json")
     }
+    plan["inputs"]["开工.json"] = digest(root/"开工.json")
     for shot in plan["shots"]:
         shot["hash"] = digest(root / shot["file"])
     design = read(root / "design.json")
@@ -150,11 +158,13 @@ def main():
             report = verify(root, plan)
         print(json.dumps(report, ensure_ascii=False))
         if op == "seal":
+            require(digest(root/"开工.json") == plan["inputs"]["开工.json"], "缺少匹配的开工记录")
             review = read(a.review)
             signoff(review, report)
             a.dest.mkdir(parents=True, exist_ok=False)
             for p in files + [root / "timeline.json", root / "head.mp4"]:
                 shutil.copyfile(p, a.dest / p.name)
+            shutil.copyfile(root/"开工.json",a.dest/"开工.json")
             write(a.dest / "review.json", review)
             report["manual"] = "已记录人工复核"
             write(a.dest / "lock.json", report)
@@ -166,6 +176,7 @@ def main():
             write(a.evidence / "review.json", rev)
         return
     meta = read(root / "project.json")
+    require(digest(benchmark.verify(root,meta["title"])) == digest(root/"开工.json"), "开工记录已变，请核查项目版本")
     require(
         meta["brand"] == "指标老掌柜"
         and meta["speaker"] == SPEAKER
@@ -207,6 +218,7 @@ def main():
         "帧序列与时间轴或动画脚本不一致",
     )
     a.dest.mkdir(parents=True, exist_ok=False)
+    shutil.copyfile(root/"开工.json",a.dest/"开工.json")
     write(a.dest / "timeline.json", plan)
     (a.dest / "final.srt").write_bytes(subtitles(plan["cues"]))
     picture.compose(meta, plan, a.frames, a.dest / "body.mp4")

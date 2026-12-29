@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指标老掌柜 · 标杆放映室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f1b;color:#eff4ff;font:16px/1.6 -apple-system,"PingFang SC",sans-serif}main{max-width:1110px;margin:auto;padding:30px 4vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #253548;padding-bottom:15px}strong,small,b,a{color:#ffcb6b}small{font-size:13px;font-weight:600;letter-spacing:1px}h1{font-size:clamp(24px,3vw,34px);line-height:1.3;margin:10px 0}h2{font-size:19px;margin:17px 0 6px}p{margin:6px 0 14px;color:#bfccdd}section{display:grid;grid-template-columns:minmax(245px,36%) 1fr;gap:5%;align-items:start;margin:25px 0}video{display:block;width:100%;aspect-ratio:9/16;background:#030810;max-height:73vh}button{font:inherit;cursor:pointer;background:transparent;color:inherit;text-align:left;border:none;padding:0}button:hover,button:focus-visible,a:hover{color:#ffcb6b}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 24px}nav button{padding:9px 10px;background:#111e30;border:1px solid #253548;border-radius:6px;font-weight:600}nav small{display:block;color:#a6bad1;font-weight:400;letter-spacing:0}button[aria-pressed=true]{background:#342c22;border-color:#dcab53;color:#ffd47d}#clips{display:flex;flex-wrap:wrap;gap:8px}#clips button,#replay,#full{padding:6px 10px;border:1px solid #53637a;border-radius:5px;font-size:14px}#replay{background:#ffcb6b;color:#111927;border-color:#ffcb6b;font-weight:bold}footer{font-size:14px;border-top:1px solid #253548;padding-top:15px;color:#a6bad1}#tip{border-left:2px solid #efbc64;padding-left:14px}#status{font-size:13px;color:#bfccdd;margin-top:8px}a{font-size:14px}#full{margin:0 10px}#titles{font-size:14px}figure{margin:0;position:sticky;top:15px}@media(max-width:720px){section{display:block}figure{position:static}video{max-height:49vh}main{padding:14px}nav{margin:10px 0}nav button{font-size:14px;padding:7px}article{padding-top:10px}header{font-size:14px}#titles{font-size:12px}}
+</style>
+<main><header><strong>指标老掌柜　/　标杆放映室</strong><span id="titles">6 部原片 · 8 个片段</span></header>
+<nav id="menu" aria-label="选择原片"></nav><section><figure><video id="v" controls playsinline preload="auto"></video><div id="status" role="status"></div></figure>
+<article><small id="label"></small><h1 id="question"></h1><p id="route"></p><div id="clips"></div>
+<h2 id="name"></h2><p id="detail"></p><p id="tip"></p><button id="replay">▶ 播放片段</button><button id="full">从头看全片</button><a id="link">打开原片 ↗</a>
+</article></section><footer>每集先看 01 的开场和自测，再选最接近本集难点的一段。对照动作、口播与停顿，写明本集怎样重新设计。只供本机研究，不把参考画面与音轨剪进新片。</footer></main>
+<script>
+const data={"01": {"name": "K线", "tag": "每集必看", "question": "同一根红柱，为什么能说涨也能说跌？", "segments": [[0, 26, 17, "开场与换尺", "第一句就让两个差额碰面，约 4 秒给出第一答。收盘端点留在原位，比较尺从今开换到昨收。", "固定一个观众认得的量，再改变比较对象。第一次回答后，动作要能把理由证明出来。"], [49, 65, 58, "自测与留白", "练习题先用中性色，问题问完再等一拍。答案出现后，分两次说清颜色与涨跌。", "检查文字、颜色和音效有没有提前泄露答案。停顿按题目难度安排。"], [128, 153, 145, "同图异路", "两条路径先后触及高低点的次序相反，最后给出相同的四个价格。", "让观众亲眼看到被图形省略的信息。不要给单根柱子编一条唯一的经历。"]], "file": "01-K线.mp4"}, "03": {"name": "均线", "tag": "滚动窗口", "question": "收盘价回落，为什么均线还会上升？", "segments": [[39, 59, 49, "移出与移入", "第六个读数加入，最早的 16 退出。中间四个数仍保留，新增的 19 和移出的 16 决定总和变化。", "先让观众指出留下的样本，再算差额。讲周期变化时重新计算整条序列。"]], "file": "03-均线.mp4"}, "05": {"name": "MACD", "tag": "差值与方向", "question": "两条线都高于零，柱子为什么向下？", "segments": [[128, 151, 142, "从线差到柱高", "先问颜色和长度，再在零轴下方揭晓。用尺把两线间距移到零轴，按片中两倍口径演示柱高。", "分开线的位置、相减顺序和倍数。先核对本期软件口径，别把画法当成通用定义。"]], "file": "05-MACD.mp4"}, "10": {"name": "分时图", "tag": "加权与对照", "question": "价格没换，均价为何跑到另一边？", "segments": [[98, 125, 106, "只交换两笔的权重", "三笔价格和总股数保持原样，交换前两笔股数。白线保留，黄线先隐去，等观众判断后再重画。", "只改变要解释的变量。总额、均价、字幕和线的落点一起重算，避免提前显示答案。"]], "file": "10-分时图.mp4"}, "13": {"name": "回调", "tag": "多图同步", "question": "三层图指的是同一天吗？", "segments": [[96, 132, 105, "时间针对齐，再补前情", "同一根竖针对齐价格、成交量和 J 值。另一组例子先遮住左侧，再补出此前的大量柱。", "共用同一交易日索引，突出当前一层。保留对齐方法，精简靠近字幕的重复文字。"]], "file": "13-回调.mp4"}, "15": {"name": "量的参照", "tag": "反例与收束", "question": "前半段相同，能确定后来怎么走吗？", "segments": [[152, 175, 162, "展开分支，再退回当时", "相同前情延伸出两条不同的模拟路径。随后撤去后来数据，回到当时收盘那一刻。", "先做出两个能成立的结果，再撤去当时未知的信息。结尾只回答开头能证实的部分。"]], "file": "15-量的参照.mp4"}}, $=id=>document.getElementById(id), v=$('v');
+let current='',idx=0,limit=Infinity;
+const stamp=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':');
+function btn(parent,html,fn){let b=document.createElement('button');b.innerHTML=html;b.onclick=fn;$(parent).appendChild(b);return b}
+for(const n of Object.keys(data).sort()){let m=data[n];btn('menu','<b>'+n+'</b> '+m.name+'<small>'+m.tag+'</small>',()=>choose(n,0,true)).dataset.ep=n}
+function play(a,b,auto=true){
+ v.pause();limit=b;v.currentTime=a;
+ $('status').textContent=limit===Infinity?'全片播放':stamp(a)+' – '+stamp(b)+'　·　片段结束自动暂停';
+ if(auto)v.play().catch(e=>{if(e.name!=='AbortError')$('status').textContent='请点播放器播放，或打开原片。'})
+}
+v.addEventListener('timeupdate',()=>{if(v.currentTime>=limit){v.pause();limit=Infinity;$('status').textContent='片段已结束，点播放可接着看全片。'}});
+v.onerror=()=>{$('status').textContent='无法加载。请保留同目录下的标杆片文件夹，用本机浏览器打开。'};
+function choose(n,i,auto){
+ let m=data[n],s=m.segments[i];idx=i;
+ if(current!==n){current=n;v.src='标杆片/'+m.file;$('link').href=v.src}
+ for(let b of $('menu').children)b.setAttribute('aria-pressed',b.dataset.ep===n);
+ $('label').textContent=n+'　'+m.name+'　/　'+m.tag;
+ $('question').textContent=m.question;
+ $('route').textContent=n==='01'?'前两段每集必看，第三段供讲解图形局限时选看。':'专项参考，按本集最难讲清的关系选用。';
+ $('clips').replaceChildren();m.segments.forEach(([a,b,k,t],j)=>btn('clips',stamp(a)+' '+t,()=>choose(n,j,true)).setAttribute('aria-pressed',j===i));
+ $('name').textContent=s[3];$('detail').textContent=s[4];$('tip').textContent=s[5];
+ $('replay').onclick=()=>play(s[0],s[1]);$('full').onclick=()=>play(0,Infinity);
+ play(s[0],s[1],auto)
+}
+choose('01',0,false)
+</script></html>

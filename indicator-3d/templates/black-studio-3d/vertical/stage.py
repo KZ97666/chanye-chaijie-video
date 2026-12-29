@@ -12,6 +12,9 @@ from common import read, require, digest, write
 folder, dest, *frames = sys.argv[sys.argv.index("--") + 1 :]
 root = Path(folder).resolve()
 out = Path(dest).resolve()
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import benchmark
+require(digest(benchmark.verify(root,read(root/"project.json")["title"])) == digest(root/"开工.json"), "请核对本集开工记录")
 spec = importlib.util.spec_from_file_location("episode", root / "animation.py")
 episode = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(episode)
