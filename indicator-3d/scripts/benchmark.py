@@ -3,7 +3,7 @@ import argparse, hashlib, json, shutil, subprocess
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[1]
-LIB = Path.home() / "Movies/指标老掌柜/制作标准"
+LIB = KIT / "references"
 CAT = json.loads((KIT / "references/标杆.json").read_text())
 FIELDS = ("画面先后", "实听口播与停顿", "本集如何改用")
 TIP = f'请先运行 python3 "{Path(__file__).resolve()}" prepare "工程路径" --title "本集短题" --ref 专项编号，实看实听后填开工记录。'
@@ -74,6 +74,10 @@ def verify(job, title=None, record=None):
         check(len(doc["片段"])==len(req),"缺标杆片段")
         seen=set()
         for r,spec in zip(doc["片段"],req):
+            # Previously prepared jobs can still refer to the original local library.
+            previous = Path.home() / "Movies/指标老掌柜/制作标准/标杆片" / CAT[spec["片号"]]["file"]
+            if r.get("文件") == str(previous) and previous.is_file() and digest(previous) == spec["sha256"]:
+                spec["文件"] = str(previous)
             check(all(r.get(k)==v for k,v in spec.items()), "标杆片源或时间段不符")
             for key in FIELDS:
                 val=r[key].strip()

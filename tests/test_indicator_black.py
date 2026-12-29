@@ -144,6 +144,13 @@ class BlackStudio(unittest.TestCase):
                 self.assertRaises(SystemExit, benchmark.verify, root)
                 self.assertFalse(root.exists())
 
+    def test_portable_reference_library(self):
+        library = ROOT / "indicator-3d/references/标杆片"
+        self.assertEqual(set(benchmark.CAT), {"01", "03", "05", "10", "13", "15"})
+        for ep, item in benchmark.CAT.items():
+            with self.subTest(ep=ep):
+                self.assertEqual(benchmark.info(ep), library / item["file"])
+
     def test_catalog_matches_player(self):
         import json
 

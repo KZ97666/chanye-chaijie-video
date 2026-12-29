@@ -2,3 +2,13 @@
 *.对标/
 开工.json
 标杆片/
+
+# Only the six approved full-length references are distributed.
+!/references/标杆片/
+/references/标杆片/*
+!/references/标杆片/01-K线.mp4
+!/references/标杆片/03-均线.mp4
+!/references/标杆片/05-MACD.mp4
+!/references/标杆片/10-分时图.mp4
+!/references/标杆片/13-回调.mp4
+!/references/标杆片/15-量的参照.mp4
